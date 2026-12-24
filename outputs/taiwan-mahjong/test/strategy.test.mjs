@@ -15,9 +15,9 @@ const W = {
   waitHonor: [-2, -0.5, 0.5, -0.5, 0.5, -0.5],
   waitSuited: [-2.5, 0.5, -0.3, 0.5, 0.3, 0.4, -0.2, -0.5, -0.5, 0.1, 0.5, 0.3, -0.5],
   oppTai: [1, 0.5, 1, 1, 1, 2, 1, 1],
-  win: [0.5, -0.5, -1.5, -2.5, -3.5].map(base => [base, 0.5, 0.3, -0.4, 0.1, -0.3]),
-  laterDealIn: [-2, 0.3, 0.2, 0, -0.3, -0.2, 0.1, 0, 0, 0],
-  oppSelfDraw: [-2.2, 0.2, 0.2, 0, -0.1, 0, -0.1, 0, 0, 0],
+  win: [0.5, -0.5, -1.5, -2.5, -3.5].map(base => [base, 0.5, 0.3, -0.4, 0.1, -0.3, 0.05, -0.1]),
+  laterDealIn: [-2, 0.3, 0.2, 0, -0.3, -0.2, 0.1, 0, 0, 0, -0.05, 0.1],
+  oppSelfDraw: [-2.2, 0.2, 0.2, 0, -0.1, 0, -0.1, 0, 0, 0, -0.05, -0.05],
   ownTai: [1, 1, 1, 0.5, 1, 3, 0.5, 0.1, 1, 2], selfDrawShare: [0.2, 0.4],
 };
 const patch = (key, at, delta) => ({ ...W, [key]: W[key].map((v, i) => i === at ? v + delta : v) });
@@ -303,7 +303,7 @@ test('恆等式與範圍：真實局面的每個候選都對得起來，手寫�
 
 test('機率總和超過 1 時只壓縮失分事件，不改胡牌率', () => {
   const s = fixture({ hands: { 0: [...W02, '7z'] } });
-  const heavy = { ...W, laterDealIn: [3, ...Array(9).fill(0)], oppSelfDraw: [1, ...Array(9).fill(0)] };
+  const heavy = { ...W, laterDealIn: [3, ...Array(11).fill(0)], oppSelfDraw: [1, ...Array(11).fill(0)] };
   const a = report(s), b = report(s, 0, heavy);
   assertReport(b, getObservation(s, 0));
   for (const x of b.options) {
@@ -391,6 +391,12 @@ test('吃碰：過、碰、兩種吃各一個候選；後打牌遵守禁打；�
   }
   const three = r.options.find(x => x.type === 'CHI' && x.intent.ownTiles.map(kindOf).includes('4m'));
   assert.deepEqual(ban(three).sort(), ['2m', '5m']);
+});
+
+test('吃碰：「過」的係數只改變過，「亮出組數」的係數只改變吃碰；少了這兩項會高估吃碰', () => {
+  const s = discard(fixture({ turn: 3, hands: { 0: '22m 134m 147p 147s 12345z', 3: '2m' } }), 3, '2m'), o = getObservation(s, 0);
+  const rates = (at, by) => new Map(evaluateStrategy(o, { ...W, win: W.win.map(row => row.map((x, i) => i === at ? x + by : x)) }).options.map(x => [x.type + x.id, x.winRate])), base = rates(0, 0);
+  for (const [at, by, hit] of [[6, 0.5, k => k.startsWith('PASS')], [7, -0.5, k => !k.startsWith('PASS')]]) for (const [k, x] of rates(at, by)) if (base.has(k)) assert.equal(Math.sign(+(x - base.get(k)).toFixed(9)), hit(k) ? Math.sign(by) : 0, `${at} ${k}`);
 });
 
 test('吃碰：叫牌當下算的數字，等於真的叫成後站在出牌點重算的最佳值；過不含立即放槍', () => {

@@ -110,7 +110,7 @@ exactPool只接剩餘一般牌的唯一實體ID；publicPool扣自家牌、公�
 
 `src/strategy.ts`的evaluateStrategy只接getObservation(state,seat)，回傳每個合法捨牌／吃碰過的進攻期望、防守代價與淨期望分；槓不在模型內。strategy-view.ts供教練、局後檢討與推敲頁共用，文字只能把passed／exhausted說成保證，其他線索一律用機率語氣（本桌規沒有振聽）。推敲頁strategy.html不讀寫任何存檔鍵，牌局只存在記憶體，畫面只拿turnOf()的結果。
 
-係數檔strategy-weights.ts由scripts/strategy-lab.mjs產生，不手改；特徵與係數長度不同會直接丟STRATEGY_WEIGHT_SHAPE。fit／check／duel各用不同種子區段。電腦對手仍是ai.ts；它若改變，校準就失效。教練的收合摘要與推敲頁揭曉前都不得透露建議。局後檢討在顯示當下重算，不寫入決策快照，因此沒有改EVIDENCE_VERSION。算法、結果與限制見[STRATEGY-MODEL](STRATEGY-MODEL.md)。
+係數檔strategy-weights.ts由scripts/strategy-lab.mjs產生，不手改；特徵與係數長度不同會直接丟STRATEGY_WEIGHT_SHAPE。胡牌率、後續放槍與他家自摸的特徵含「這一手是不是過」與「自己亮出幾組」，少了這兩項會高估吃碰。fit／check／duel各用不同種子區段。電腦對手仍是ai.ts；它若改變，校準就失效。教練的收合摘要與推敲頁揭曉前都不得透露建議。局後檢討在顯示當下重算，不寫入決策快照，因此沒有改EVIDENCE_VERSION。算法、結果與限制見[STRATEGY-MODEL](STRATEGY-MODEL.md)。
 
 推敲頁的五個實際牌局案例在`src/strategy-drill.ts`的CASES：只存種子、標題與說明，結局由endings()當場重打同一副牌算出。關鍵手案例必須也在題庫裡。標題不得透露結局；改了係數、桌規或ai.ts後，strategy-drill測試若指出種子或說明不再成立，須重挑案例並改寫文字。
 
