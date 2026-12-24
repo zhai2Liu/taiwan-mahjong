@@ -1,0 +1,191 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { evaluateStrategy, breakEvenDealIn } from '../dist/strategy.js';
+import { strategySection, strategyReason, strategyActionName, strategyScore, strategyGapShort, choiceLoss } from '../dist/strategy-view.js';
+import { reviewStrategy, showHandReview } from '../dist/hand-review-view.js';
+import { buildHandReview } from '../dist/hand-review.js';
+import { captureDecision } from '../dist/decision-snapshot.js';
+import { getObservation } from '../dist/engine.js';
+import { render } from '../dist/view.js';
+import { kindOf } from '../dist/tiles.js';
+import { fixture, discard, WIN } from './fixtures.mjs';
+
+// 只實作畫面程式會用到的 DOM；版面與真瀏覽器行為另以截圖及 e2e 檢查。
+class Element {
+  children = []; listeners = {}; attributes = {}; dataset = {}; style = {}; className = ''; own = ''; hidden = false; open = false;
+  classList = { add: name => { this.className += ` ${name}`; }, toggle() {}, contains: name => this.className.split(' ').includes(name) };
+  constructor(tag) { this.tag = tag; }
+  get textContent() { return this.own + this.children.map(c => c.textContent ?? c).join(''); }
+  set textContent(text) { this.own = text; this.children = []; }
+  append(...items) { for (const item of items) { this.children.push(item); if (item instanceof Element) item.parent = this; } }
+  replaceChildren(...items) { this.own = ''; this.children = []; this.append(...items); }
+  setAttribute(name, value) { this.attributes[name] = value; }
+  addEventListener(type, fn) { this.listeners[type] = fn; }
+  insertAdjacentElement() {} contains() { return false; } focus() {} showModal() {} matches() { return false; }
+  all() { return [this, ...this.children.flatMap(c => c instanceof Element ? c.all() : [])]; }
+  querySelectorAll(selector) {
+    const [, tag, name, data] = /^([a-z0-9]*)(?:\.([\w-]+))?(?:\[data-([\w-]+).*\])?$/.exec(selector) ?? [];
+    return this.all().slice(1).filter(e => (!tag || e.tag === tag) && (!name || e.classList.contains(name)) && (!data || data.replace(/-(.)/g, (_, c) => c.toUpperCase()) in e.dataset));
+  }
+  querySelector(selector) { return this.querySelectorAll(selector)[0] ?? null; }
+}
+globalThis.document = { createElement: tag => new Element(tag), createElementNS: (_ns, tag) => new Element(tag), querySelector: () => null, activeElement: null, body: new Element('body') };
+
+const risk = (seat, tag, dealIn = 0.05) => ({ seat, tag, proven: tag === 'passed' || tag === 'exhausted', wait: dealIn, dealIn });
+/** 手造候選：net 由各欄算出，和引擎同一條公式，不依賴任何模型係數。 */
+function option(id, { type = 'DISCARD', kind = id, winRate = 0.2, winPoints = 100, dealIn = 0.05, dealInLoss = 60, later = 0.1, tags = ['middle', 'middle', 'middle'], ...rest } = {}) {
+  const attack = (1 - dealIn) * winRate * winPoints, defense = dealIn * dealInLoss + (1 - dealIn) * later * 60;
+  return { id, type, kind, intent: type === 'DISCARD' ? { type, tileId: `${kind}#0` } : { type, windowId: 'w', ownTiles: [] }, shanten: 1, improving: 8, closed: true, winRate, winPoints, winTai: 2,
+    dealIn, dealInLoss, laterDealIn: later, laterLoss: 60, oppSelfDraw: 0, oppSelfDrawLoss: 60, attack, defense, net: attack - defense, safeLeft: 3, risks: kind ? tags.map((tag, i) => risk(i + 1, tag, dealIn / 3)) : [], ...rest };
+}
+function reportOf(options, attacker, defender, stance = 'balance') {
+  const sorted = [...options].sort((a, b) => b.net - a.net), by = id => sorted.find(o => o.id === id);
+  return { version: 'test', turnsLeft: 8, options: sorted, balanced: sorted[0], attacker: by(attacker), defender: by(defender), stance,
+    opponents: [1, 2, 3].map(seat => ({ seat, melds: 1, discards: 5, tenpai: 0.3, tai: 2, payment: 60, dealer: seat === 2 })) };
+}
+const sample = () => reportOf([option('5m', { winRate: 0.3, dealIn: 0.4 }), option('9p', { winRate: 0.25, dealIn: 0.02 }), option('1z', { winRate: 0.05, dealIn: 0, dealInLoss: 0, tags: ['exhausted', 'passed', 'exhausted'] })], '5m', '1z');
+const observations = () => [getObservation(fixture(), 0), getObservation(fixture({ hands: { 0: '123m456m123p456p789s1z7z' } }), 0),
+  getObservation(discard(fixture({ hands: { 0: '2m', 1: '1345m67m123p456p789s1z' } }), 0, '2m'), 1)];
+
+test('分數格式：正數加號、一位小數、不出現負零', () => {
+  assert.deepEqual([12.34, 0.04, 0, -0.04, -0, -3.25, 100].map(strategyScore), ['+12.3', '0.0', '0.0', '0.0', '0.0', (-3.25).toFixed(1), '+100.0']);
+});
+
+test('打法名稱涵蓋打牌、過、吃後與碰後', () => {
+  assert.deepEqual([option('5m'), option('p', { type: 'PASS', kind: null }), option('c', { type: 'CHI', kind: '9p' }), option('k', { type: 'PON', kind: '1z' })].map(strategyActionName), ['打五萬', '過', '吃後打九筒', '碰後打東']);
+});
+
+test('選擇差距最小為零，找不到候選時丟錯，不默默當成零', () => {
+  const r = sample();
+  assert.equal(choiceLoss(r, r.balanced.id), 0);
+  assert.ok(Math.abs(choiceLoss(r, '5m') - (r.balanced.net - r.attacker.net)) < 1e-9);
+  assert.equal(choiceLoss({ ...r, balanced: { ...r.balanced, net: -999 } }, '5m'), 0);
+  assert.throws(() => choiceLoss(r, '沒有這張'), /UNKNOWN_STRATEGY_OPTION/);
+});
+
+test('推理用門檻說明取捨；結論方向和引擎的門檻一致', () => {
+  const r = sample(), gate = o => strategyReason(r, o, 0).find(s => s.includes('才比'));
+  const limit = o => `${(breakEvenDealIn(o, r.defender) * 100).toFixed(1)}%`;
+  assert.ok(r.balanced.dealIn < breakEvenDealIn(r.balanced, r.defender)); assert.match(gate(r.balanced), /^這張放槍率 2\.0%，低於 .*值得打。$/); assert.ok(gate(r.balanced).includes(limit(r.balanced)));
+  assert.ok(r.attacker.dealIn > breakEvenDealIn(r.attacker, r.defender)); assert.match(gate(r.attacker), /不值得冒這個險。$/); assert.ok(gate(r.attacker).includes(limit(r.attacker)));
+  assert.match(gate(r.defender), /^均衡建議的「打九筒」放槍率/); // 解釋最守的一張時，說明為什麼可以多冒一點險。
+  const guard = reportOf([option('5m', { winRate: 0.1, dealIn: 0.4 }), option('1z', { winRate: 0.09, dealIn: 0, dealInLoss: 0 })], '5m', '1z', 'defend');
+  assert.match(strategyReason(guard, guard.balanced, 0)[1], /^最攻的「打五萬」放槍率 40\.0%.*不值得冒這個險。$/);
+  const hopeless = reportOf([option('1z', { winRate: 0.2, dealIn: 0, dealInLoss: 0 }), option('5m', { winRate: 0.01 })], '1z', '1z', 'attack');
+  assert.match(strategyReason(hopeless, hopeless.options[1], 0)[1], /^就算這張完全不放槍/);
+});
+
+test('只有已證明的牌能說保證，其餘用機率語氣，並照相對座位稱呼', () => {
+  const text = (tags, own = 0) => { const o = option('5m', { risks: tags.map((tag, i) => risk((own + i + 1) % 4, tag)) }); return strategyReason(reportOf([o], '5m', '5m'), o, own).find(s => s.includes('安全性')); };
+  for (const tag of ['passed', 'exhausted']) assert.match(text([tag, tag, tag]), /保證胡不了/);
+  for (const tag of ['ownDiscard', 'suji', 'fewLeft', 'liveHonor', 'middle', 'edge', 'sameSuit', 'plain']) assert.doesNotMatch(text([tag, tag, tag]).replaceAll('不是保證', ''), /保證|一定|絕對/, tag);
+  assert.match(text(['ownDiscard', 'plain', 'plain']), /對下家，他自己打過這張.*沒有振聽，不是保證；對對家、上家，/);
+  assert.match(text(['passed', 'plain', 'edge'], 3), /^打五萬的安全性：對下家，他上次打牌後.*；對對家，沒有特別.*；對上家，靠邊/);
+});
+
+test('真實局面的每個候選都有 2–4 句完整推理，且不洩漏非數值', () => {
+  for (const o of observations()) {
+    const r = evaluateStrategy(o); assert.ok(r);
+    for (const choice of r.options) {
+      const reasons = strategyReason(r, choice, o.seat);
+      assert.ok(reasons.length >= 2 && reasons.length <= 4, `${choice.id} ${reasons.length}`);
+      for (const s of reasons) { assert.match(s, /。$/); assert.doesNotMatch(s, /undefined|null|NaN|Infinity|-0\.0/); }
+      if (!choice.risks.some(x => x.proven)) assert.doesNotMatch(reasons.join('').replaceAll('不是保證', ''), /保證/);
+    }
+  }
+});
+
+test('攻守區塊：結論、三欄對照、三家威脅、可聚焦的完整候選表與限制說明', () => {
+  const r = sample(), section = strategySection(r, 0, '5m'), text = section.textContent;
+  assert.match(section.querySelector('h4').textContent, /建議：打九筒.*攻守兼顧/);
+  assert.match(section.querySelector('.strategy-gap').textContent, new RegExp(`少 ${choiceLoss(r, '5m').toFixed(1)} 分`));
+  const compare = section.querySelector('.strategy-compare');
+  assert.deepEqual(compare.querySelector('thead').querySelectorAll('.strategy-role').map(e => e.textContent), ['最攻', '均衡', '最守']);
+  assert.deepEqual(compare.querySelector('tbody').querySelectorAll('th').map(e => e.textContent), ['胡牌率', '胡了約拿', '這張放槍率', '淨期望分']);
+  assert.equal(section.querySelector('.strategy-threats').querySelectorAll('li').length, 3); assert.match(text, /對家（莊家）/);
+  const detail = section.querySelector('.strategy-all'), scroll = detail.querySelector('.strategy-scroll'), table = scroll.querySelector('table');
+  assert.equal(detail.open, false); assert.equal(scroll.tabIndex, 0); assert.ok(scroll.attributes['aria-label']); assert.ok(table.querySelector('caption').textContent);
+  assert.ok(table.querySelector('thead').querySelectorAll('th').every(e => e.attributes.scope === 'col'));
+  const rows = table.querySelector('tbody').querySelectorAll('tr'); assert.ok(rows.every(e => e.children[0].tag === 'th' && e.children[0].attributes.scope === 'row'));
+  assert.deepEqual(rows.map(e => e.children[1].textContent), r.options.map(o => strategyScore(o.net)));
+  assert.match(rows.at(-1).textContent + rows[0].textContent, /你的選擇/); assert.match(text, /電腦互打模擬校準.*不是真人統計.*不保證/);
+  assert.equal(strategySection(r, 0).querySelector('.strategy-gap'), null); // 還沒出牌時不談差距。
+});
+
+test('同一選擇合併成一欄；差距在誤差內不判錯', () => {
+  const close = reportOf([option('5m'), option('6m', { winPoints: 99 })], '5m', '5m', 'attack');
+  assert.ok(choiceLoss(close, '6m') > 0 && choiceLoss(close, '6m') < 0.5);
+  const section = strategySection(close, 0, '6m');
+  assert.deepEqual(section.querySelectorAll('.strategy-role').map(e => e.textContent), ['最攻＝均衡＝最守']);
+  assert.match(section.querySelector('.strategy-gap').textContent, /在模型誤差內，視為同樣好/); assert.equal(strategyGapShort(close, '6m'), '同樣好');
+  assert.match(strategySection(close, 0, '5m').querySelector('.strategy-gap').textContent, /就是均衡建議/);
+});
+
+test('尾盤已無胡牌機會：不列最攻，改說只比誰賠得少', () => {
+  const o = getObservation(fixture({ hands: { 0: '147m147p147s1234567z9m' }, available: 0 }), 0), r = evaluateStrategy(o), section = strategySection(r, 0);
+  assert.equal(r.attacker.winRate, 0); assert.equal(r.stance, 'defend');
+  assert.doesNotMatch(section.textContent, /最攻/); assert.match(section.textContent, /已經沒有胡牌機會，只比誰賠得少/);
+});
+
+const model = (game, selectedTile = null) => ({ game, selectedTile, drawnTile: null, busy: false, paused: false, coachEnabled: true, speed: 'normal', status: '', notice: '', hasSave: true });
+function coach(game, selectedTile) { const root = new Element('div'); render(root, model(game, selectedTile), () => {}); return root.querySelector('.coach-panel'); }
+
+test('教練面板帶出均衡建議與所選牌的差距；牌效收進細節', () => {
+  const o = getObservation(fixture(), 0), r = evaluateStrategy(o), last = r.options.at(-1);
+  const panel = coach(o, last.intent.tileId), summary = panel.children[0].textContent;
+  // 收合時不給答案：逐張點選都不能從摘要看出差幾分或哪張是建議。
+  for (const x of r.options) assert.doesNotMatch(coach(o, x.intent.tileId).children[0].textContent.replace('（先自己想，展開看均衡建議）', '').replace('展開看差幾分', ''), /均衡|同樣好|分/);
+  assert.ok(panel.textContent.includes(`建議：${strategyActionName(r.balanced)}`)); assert.ok(summary.includes(`${strategyActionName(last)}：展開看差幾分`));
+  assert.ok(panel.querySelector('.strategy-section')); assert.equal(panel.querySelector('.strategy-gap'), null);
+  for (const reason of strategyReason(r, last, 0)) assert.ok(panel.querySelector('.strategy-choice').textContent.includes(reason));
+  assert.match(panel.querySelector('.strategy-efficiency').textContent, /牌效較佳候選.*攻守比較/);
+});
+
+test('攻守計算丟錯、沒有報告或此刻能胡時，教練照舊顯示牌效且牌局不壞', () => {
+  const o = getObservation(fixture(), 0), broken = { ...o, self: { ...o.self, flowers: null } };
+  assert.throws(() => evaluateStrategy(broken));
+  const win = getObservation(fixture({ hands: { 0: WIN } }), 0); assert.ok(win.legalActions.some(a => a.type === 'WIN'));
+  for (const game of [broken, win]) {
+    const panel = coach(game);
+    assert.equal(panel.querySelector('.strategy-section'), null); assert.equal(panel.querySelector('.strategy-efficiency'), null);
+    assert.match(panel.textContent, /牌效較佳候選/); assert.match(panel.textContent, /這裡只看牌效/);
+  }
+  assert.match(coach(win).children[0].textContent, /此刻可以胡牌/);
+});
+
+const cardOf = (o, chosen) => buildHandReview([captureDecision(o, chosen, 'TW16-CLASSIC-v1')], o.matchId, o.handId, o.seat).cards[0];
+
+test('檢討把打牌、過與兩種吃法各自對到同牌種候選', () => {
+  const [plain, , claim] = observations();
+  for (const [o, intents] of [[plain, plain.legalActions.filter(a => a.type === 'DISCARD')], [claim, claim.legalActions]]) for (const intent of intents) {
+    const result = reviewStrategy(cardOf(o, intent)); assert.ok('report' in result, intent.type);
+    const matched = result.report.options.find(x => x.id === result.chosenId); assert.equal(matched.type, intent.type);
+    if (intent.type === 'DISCARD') assert.equal(matched.kind, kindOf(intent.tileId));
+    if (intent.type === 'CHI') assert.deepEqual(matched.intent.ownTiles.map(kindOf).sort(), intent.ownTiles.map(kindOf).sort());
+  }
+  assert.equal(claim.legalActions.filter(a => a.type === 'CHI').length, 2);
+});
+
+test('胡、放棄胡牌與槓不硬湊分數，改用一句說明並保留原限制', () => {
+  const win = getObservation(fixture({ hands: { 0: WIN } }), 0), kong = getObservation(fixture({ hands: { 0: '1111m' } }), 0);
+  const pick = (o, type) => o.legalActions.find(a => a.type === type);
+  for (const [o, chosen, expected] of [[win, pick(win, 'WIN'), /能胡就先胡/], [win, pick(win, 'DISCARD'), /一律先胡/], [kong, pick(kong, 'KAN_CLOSED'), /槓還沒有攻守模型/]]) {
+    const card = cardOf(o, chosen); assert.match(reviewStrategy(card).note, expected);
+    document.body = new Element('body'); showHandReview(new Element('div'), { cards: [card], retainedForHand: 1, shown: 1, limitation: '' }, 0);
+    const article = document.body.querySelector('.review-card');
+    assert.equal(article.querySelector('.strategy-section'), null); assert.match(article.textContent, /無校準放槍率或完整收益模型/);
+  }
+});
+
+test('多筆決策標出各自差距並預設先看差距最大的一筆，不與舊限制說明矛盾', () => {
+  const o = getObservation(fixture(), 0), r = evaluateStrategy(o), worst = r.options.at(-1);
+  assert.ok(choiceLoss(r, worst.id) > 0);
+  const chosen = [r.balanced, worst, r.options[1]], review = { cards: chosen.map(x => cardOf(o, x.intent)), retainedForHand: 3, shown: 3, limitation: '' };
+  document.body = new Element('body'); showHandReview(new Element('div'), review, 0);
+  const dialog = document.body.querySelector('dialog'), articles = dialog.querySelectorAll('.review-card'), select = dialog.querySelector('select');
+  assert.deepEqual(articles.map(a => a.hidden), [true, false, true]); assert.equal(select.value, '1');
+  select.children.forEach((item, i) => assert.ok(item.textContent.endsWith(strategyGapShort(r, chosen[i].id))));
+  assert.match(dialog.querySelector('.strategy-summary').textContent, /先看差距最大的決策 2/);
+  for (const a of articles) { assert.ok(a.querySelector('.strategy-section')); assert.doesNotMatch(a.textContent, /無校準放槍率/); }
+  select.value = '0'; select.listeners.change(); assert.deepEqual(articles.map(a => a.hidden), [false, true, true]);
+});

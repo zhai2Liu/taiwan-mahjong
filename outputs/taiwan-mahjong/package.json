@@ -16,7 +16,10 @@
     "benchmark:browser": "npm run build && node scripts/browser-baseline.mjs",
     "simulate": "npm run check && node scripts/simulate.mjs",
     "predev": "node scripts/prepare-training.mjs",
-    "stats:ai": "npm run check && node scripts/ai-stats.mjs"
+    "stats:ai": "npm run check && node scripts/ai-stats.mjs",
+    "strategy:fit": "npm run check && node scripts/strategy-lab.mjs fit 6000 && npm run check",
+    "strategy:check": "npm run check && node scripts/strategy-lab.mjs check 6000 --write",
+    "strategy:duel": "npm run check && node scripts/strategy-lab.mjs duel 20000 --write"
   },
   "devDependencies": {
     "@playwright/test": "1.64.0",

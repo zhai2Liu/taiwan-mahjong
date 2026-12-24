@@ -5,6 +5,8 @@ import type { Intent, Seat, ScoreResult } from './model.js';
 import type { getObservation } from './engine.js';
 import { kindOf, seatWind } from './tiles.js';
 import { tileFace } from './tile-face.js';
+import { evaluateStrategy, type StrategyReport } from './strategy.js';
+import { strategyActionName, strategyGap, strategyReason, strategySection } from './strategy-view.js';
 import type { PlayFeedback } from './feedback.js';
 import type { ReviewStatus } from './review-recorder.js';
 
@@ -160,7 +162,12 @@ function home(model: ViewModel, send: Send): HTMLElement {
   const playCard = node('article', 'home-card home-card-play');
   playCard.append(node('span', 'home-card-label', '03 / 直接來一局'), node('h3', '', '入座對戰'), node('p', 'home-card-description', '一位真人，三位公平電腦。\n吃碰槓胡，照你的節奏打。'));
   playCard.append(button(model.hasSave ? '開始新的一將' : '開始一將', 'start', () => send({ type: 'start' }), `button home-action ${model.hasSave ? '' : 'home-action-primary'}`, model.busy), node('p', 'home-card-note', model.hasSave ? '將詢問是否取代上次牌局' : '真人操作不限時・隨時暫停'));
-  cards.append(learnCard, practiceCard, playCard); routes.append(cards);
+  // 借用續玩橫幅的版面，跨滿三張卡片下方。
+  const strategyBand = node('section', 'home-resume'); strategyBand.setAttribute('aria-label', '每手推敲'); strategyBand.style.gridColumn = '1 / -1';
+  const strategyText = node('div'); strategyText.append(node('strong', '', '每一手都想清楚：該攻，還是該守？'), node('p', '', '在完整牌局裡逐手練習：先判斷態勢、選好牌，再對照量化的攻守期望分。'));
+  const strategy = node('a', 'button home-action', '每手推敲'); strategy.href = './strategy.html'; strategy.dataset.focus = 'home-strategy';
+  strategyBand.append(strategyText, strategy);
+  cards.append(learnCard, practiceCard, playCard, strategyBand); routes.append(cards);
   const note = node('div', 'home-assurances');
   note.append(node('p', '', '不需登入・純積分遊玩'), node('p', '', '電腦只看自己的牌與公開資訊'), node('p', '', '進度留在此瀏覽器，請留意保存提示'));
   main.append(routes, note); return main;
@@ -249,12 +256,19 @@ function actionLabel(intent: Intent): string {
 function coachPanel(model: ViewModel) {
   const report = model.coachEnabled === false || model.busy || model.paused ? null : coachAnalysis(model.game!);
   if (!report) return null;
+  const game = model.game!;
+  // 攻守比較算不出來時只顯示牌效，不能讓牌局畫面壞掉；能胡時先胡，不拿放棄胡牌的打法來比。
+  let strategy: StrategyReport | null = null, comparison: HTMLElement | null = null;
+  try { strategy = report.canWin ? null : evaluateStrategy(game); comparison = strategy && strategySection(strategy, game.seat); }
+  catch { strategy = null; comparison = null; }
   const detail = node('details', 'coach-panel'); detail.dataset.persist = 'coach';
   const summary = node('summary'); summary.dataset.focus = 'coach';
   const shape = (a: Analysis) => listeningDistance(a.shanten);
   const distance = shape;
   detail.append(summary);
-  const body = node('div', 'coach-body'), preview = node('div', 'coach-preview'); preview.setAttribute('aria-live', 'polite');
+  const body = node('div', `coach-body${comparison ? ' strategy-host' : ''}`), preview = node('div', 'coach-preview');
+  const choiceBox = node('div', 'strategy-choice'), choiceGap = node('p'), choiceReasons = node('ul');
+  (comparison ? choiceGap : preview).setAttribute('aria-live', 'polite'); choiceBox.append(choiceGap, choiceReasons);
   const describe = (a: Analysis, label: string) => {
     const box = node('div'); box.append(node('strong', '', `${label}：${distance(a)}`));
     if (a.shanten >= 0) box.append(node('p', '', `成胡還需至少 ${a.shanten + 1} 次有效進牌（每次都使牌型更接近胡牌）；不代表實際回合數。`));
@@ -273,21 +287,37 @@ function coachPanel(model: ViewModel) {
   };
   function select(id: string | null) {
     const choice = report!.discards.find(d => d.kind === (id ? kindOf(id) : ''));
-    summary.textContent = `教練 · ${report!.canWin ? '此刻可以胡牌' : choice ? `打出${tileName(choice.kind)}後：${shape(choice.analysis)}` : report!.best.length ? `打牌後最佳 ${shape(report!.best[0].analysis)}` : shape(report!.current)}`;
+    const option = strategy?.options.find(o => o.type === 'DISCARD' && o.kind === choice?.kind);
+    if (strategy) {
+      choiceGap.textContent = option ? `你選的${strategyGap(strategy, option.id)}` : '單擊手牌，先看那張和均衡建議差幾分；雙擊才打出。';
+      choiceReasons.replaceChildren(...(option && option.id !== strategy.balanced.id ? strategyReason(strategy, option, game.seat).map(text => node('li', '', text)) : []));
+    }
+    summary.textContent = `教練 · ${report!.canWin ? '此刻可以胡牌' : strategy ? '攻守推敲（先自己想，展開看均衡建議）' : choice ? `打出${tileName(choice.kind)}後：${shape(choice.analysis)}` : report!.best.length ? `打牌後最佳 ${shape(report!.best[0].analysis)}` : shape(report!.current)}`;
+    // 收合時只認得選了哪張，不給差距，否則逐張點就能試出答案；固定占同一行，雙擊之間手牌才不會移位。
+    if (strategy && report!.discards.length) summary.append(node('span', 'strategy-summary-choice', option ? `${strategyActionName(option)}：展開看差幾分` : '選好牌再展開對照'));
     preview.replaceChildren(choice ? describe(choice.analysis, `打出${tileName(choice.kind)}後`) : report!.discards.length ? node('p', '', '單擊手牌預覽，雙擊才打出。') : describe(report!.current, '目前牌型'));
   }
   select(model.selectedTile);
   if (report.canWin) body.append(node('p', 'coach-claim', '此刻有合法胡牌，先考慮胡牌；放棄會過水。以下吃碰比較是假設你放棄本次胡牌。'));
   else if (report.current.shanten < 0) body.append(node('p', '', '牌型已完成，但此刻沒有合法胡牌。吃碰後與明槓補牌不可自摸，過水亦會限制胡牌；請以合法胡牌按鈕為準。'));
-  if (report.best.length) body.append(node('p', 'coach-candidates', `牌效較佳候選：${report.best.map(d => tileName(d.kind)).join('、')}。先看離聽牌多遠，再比較有效進牌張數；同分都保留。`));
+  // 有攻守比較時牌效收進下方；沒有時照舊直接攤開。
+  const efficiency = comparison ? node('details', 'strategy-efficiency') : body;
+  if (comparison) {
+    if (game.legalActions.some(a => a.type.startsWith('KAN'))) body.append(node('p', 'coach-claim', '此刻也可以槓；槓還沒有攻守模型，下面的比較不包含槓。'));
+    if (report.discards.length) body.append(choiceBox);
+    efficiency.dataset.persist = 'coach-efficiency';
+    const title = node('summary', '', '牌效細節：離聽牌多遠、有效進牌'); title.dataset.focus = 'coach-efficiency';
+    efficiency.append(title); body.append(comparison, efficiency);
+  }
+  if (report.best.length) efficiency.append(node('p', 'coach-candidates', `牌效較佳候選：${report.best.map(d => tileName(d.kind)).join('、')}。先看離聽牌多遠，再比較有效進牌張數；同分都保留。`));
   const effects: Record<string, string> = { unavailable: '無合法打牌', closer: '更接近聽牌：有效進牌', worse: '牌效下降', moreOptions: '離聽牌一樣遠，有效進牌增加', same: '牌效相同' };
   for (const claim of report.claims) {
     const after = claim.best[0]?.analysis;
-    body.append(node('p', 'coach-claim', `${actionLabel(claim.intent)} → ${effects[claim.effect]}${after ? `；打 ${claim.best.map(d => tileName(d.kind)).join('／')} 後 ${distance(after)}，有效 ${after.improving} 張` : ''}${claim.losesClosed ? '；會失去門清' : ''}。`));
+    efficiency.append(node('p', 'coach-claim', `${actionLabel(claim.intent)} → ${effects[claim.effect]}${after ? `；打 ${claim.best.map(d => tileName(d.kind)).join('／')} 後 ${distance(after)}，有效 ${after.improving} 張` : ''}${claim.losesClosed ? '；會失去門清' : ''}。`));
   }
-  body.append(preview);
-  if (model.game!.self.restrictions.passedWin) body.append(node('p', '', '目前過水：牌型聽牌不代表此刻可胡，請以合法胡牌按鈕為準。'));
-  body.append(node('p', 'coach-footnote', '未知牌包含他家暗牌與牌尾，以上比例不是實際摸牌機率。拆法只是一種最近目標分配；不評估台數、防守或槓後補牌風險。'));
+  efficiency.append(preview);
+  if (game.self.restrictions.passedWin) body.append(node('p', '', '目前過水：牌型聽牌不代表此刻可胡，請以合法胡牌按鈕為準。'));
+  efficiency.append(node('p', 'coach-footnote', `未知牌包含他家暗牌與牌尾，有效牌比例不是實際摸牌機率。拆法只是一種最近目標分配；${comparison ? '這一區只看牌效，台數與防守已算在上方的攻守比較，槓後補牌風險仍未納入。' : '這裡只看牌效，不評估台數、防守或槓後補牌風險。'}`));
   detail.append(body); return { element: detail, select };
 }
 

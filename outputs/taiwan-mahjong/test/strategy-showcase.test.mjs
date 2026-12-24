@@ -1,0 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { getObservation } from '../dist/engine.js';
+import { advance } from '../dist/session.js';
+import { startHand } from '../dist/strategy-drill.js';
+import { percent } from '../dist/strategy-view.js';
+import { explain, playRecord } from '../dist/strategy-watch.js';
+import { SHOWCASE } from '../dist/strategy-showcase.js';
+
+const run = work => { let step; do step = work.next(); while (!step.done); return step.value; };
+const records = SHOWCASE.exhibits.map(exhibit => { const frames = run(playRecord(exhibit)); return { exhibit, frames, main: frames.find(f => f.decision?.number === exhibit.main) }; });
+
+test('精選牌譜：照存下的步驟就能重播到同一個結局，每一格不含他家暗手與牌牆', () => {
+  assert.equal(records.length, 12); assert.equal(new Set(SHOWCASE.exhibits.map(e => e.seed)).size, 12);
+  for (const { exhibit, frames } of records) {
+    let session = startHand(exhibit.seed), at = 0;
+    for (const step of [null, ...exhibit.steps]) {
+      if (step) session = advance(session, step.actor, step.intent, session.game.version);
+      const { players, wall } = session.game, frame = frames[at];
+      if (!frame || JSON.stringify(frame.observation) !== JSON.stringify(getObservation(session.game, 0))) continue;
+      const text = JSON.stringify(frame); at++;
+      const hidden = [...players.slice(1).flatMap(p => [...p.concealed, ...p.melds.filter(m => m.kind === 'concealedKong').flatMap(m => m.tiles)]), ...wall.order.slice(wall.head, wall.tail + 1)];
+      for (const id of hidden) assert.ok(!text.includes(`"${id}"`), `種子 ${exhibit.seed} 第 ${at} 格洩漏 ${id}`);
+    }
+    assert.equal(at, frames.length); assert.ok(frames.at(-1).observation.settlement);
+  }
+});
+
+test('精選牌譜不依賴電腦打法與量化模型，之後改模型內容也不變', () => {
+  const body = fs.readFileSync(new URL('../dist/strategy-watch.js', import.meta.url), 'utf8'), code = body.slice(body.indexOf('function* playRecord'));
+  assert.doesNotMatch(code.slice(0, code.indexOf('\n}')), /chooseBalanced|automaticAction|turnOf|evaluateStrategy|markKeys|keyOf/);
+  for (const { exhibit, frames } of records) {
+    const keys = frames.filter(f => f.key);
+    assert.deepEqual(keys.map(f => [f.decision.number, f.key]), exhibit.keys.map(k => [k.number, k.kind])); assert.ok(keys.length >= 3 && keys.length <= 5);
+    for (const { decision: { report } } of keys) for (const end of ['balanced', 'attacker', 'defender']) assert.ok(report.options.includes(report[end]));
+  }
+});
+
+test('主題那一手：對照的選擇有列在解說裡，手牌與結局相符，每類實際差距扣掉誤差仍為正', () => {
+  const summary = JSON.parse(fs.readFileSync(new URL('../STRATEGY-SHOWCASE.json', import.meta.url), 'utf8'));
+  assert.deepEqual(SHOWCASE.exhibits.map(e => [e.theme, e.seed, e.main, e.other.id]), summary.picks.map(p => [p.theme, p.seed, p.main, p.other])); assert.deepEqual(SHOWCASE.themes, summary.themes);
+  for (const { gain, margin, count } of Object.values(SHOWCASE.themes)) { assert.ok(gain - margin > 0); assert.ok(count >= 200); }
+  for (const { exhibit, frames, main } of records) {
+    assert.ok(main.key); assert.deepEqual(exhibit.hand, main.observation.self.concealed);
+    assert.ok(explain(main).candidates.some(c => c.option.id === exhibit.other.id)); assert.notEqual(exhibit.other.id, main.decision.report.balanced.id);
+    assert.notEqual(frames.at(-1).observation.settlement.delta[0], exhibit.other.result.delta[0]);
+  }
+});
+
+test('說明文字：數字都出自當時的報告，標題與提示不透露結局', () => {
+  for (const { exhibit: { seed, title, look, lesson }, main } of records) {
+    const { report: { options, opponents } } = main.decision, { available } = main.observation;
+    const rates = new Set(options.flatMap(o => [percent(o.winRate), percent(o.dealIn)])), counts = new Set([available, ...options.map(o => o.improving), ...options.flatMap(a => options.map(b => Math.abs(a.improving - b.improving)))]);
+    for (const [rate] of lesson.matchAll(/\d+\.\d%/g)) assert.ok(rates.has(rate), `種子 ${seed}：${rate}`);
+    for (const [, n] of `${look}${lesson}`.matchAll(/(\d+) 張/g)) assert.ok(counts.has(Number(n)), `種子 ${seed}：${n} 張`);
+    assert.ok(opponents.length === 3); assert.doesNotMatch(title + look, /自摸|放槍|流局|先胡|這局|後來/);
+  }
+});

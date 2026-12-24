@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="台灣十六張麻將每手推敲：每一手先判斷進攻、攻守兼顧或防守，再選要打的牌，最後對照量化的攻守期望分。只用自己的手牌與公開資訊，同一局可以重練。">
+  <title>每手推敲｜從零到一百的麻將路</title>
+  <link rel="stylesheet" href="/src/strategy-page.css">
+</head>
+<body>
+  <main class="drill-shell">
+    <header class="trial-page-header">
+      <nav aria-label="學習導覽">
+        <a href="./">返回牌室</a>
+        <a href="./learn.html">八課入門</a>
+        <a href="./training.html">決策練習</a>
+      </nav>
+      <span>從零到一百的麻將路 / 台灣十六張</span>
+    </header>
+    <div class="trial-intro">
+      <p class="trial-eyebrow">先想攻守，再看數字</p>
+      <h1>每手推敲</h1>
+      <p>每一手先自己判斷態勢、選好要打的牌，按「確定」後才看量化結果。分數是期望值：把往後可能的得分與失分依機率加總，不是這局的輸贏。係數來自本站電腦互打的模擬，不是真人牌局統計。</p>
+    </div>
+    <p id="drill-status" role="status"></p>
+    <div id="drill"></div>
+    <noscript>請啟用 JavaScript 以進行每手推敲。</noscript>
+  </main>
+  <script type="module" src="/src/strategy-page.ts"></script>
+</body>
+</html>

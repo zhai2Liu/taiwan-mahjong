@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 const build = new URL('../site/', import.meta.url);
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -14,7 +14,9 @@ try {
     if (response.status !== 200) throw Error(`${url}: HTTP ${response.status}`);
     return Buffer.from(await response.arrayBuffer());
   }
-  for (const page of ['index.html', 'training.html', 'learn.html']) {
+  // Vite 建置漏頁會直接失敗，所以以 site 內實際產出的頁面為準。
+  const pages = (await readdir(build)).filter(name => name.endsWith('.html'));
+  for (const page of pages) {
     const local = (await readFile(new URL(page, build), 'utf8')).replace(/\r\n/g, '\n');
     const published = (await remote(new URL(page, base))).toString('utf8').replace(/\r\n/g, '\n');
     if (digest(published) !== digest(local)) throw Error(`${page}與本機site不同；先核對指定提交及部署是否完成。`);
@@ -30,5 +32,5 @@ try {
     }
     console.log(JSON.stringify({ page, status: 200, htmlSha256: digest(published), refs }));
   }
-  console.log(JSON.stringify({ base: base.href, pages: 3, assets: Object.fromEntries(assets), verified: true }));
+  console.log(JSON.stringify({ base: base.href, pages: pages.length, assets: Object.fromEntries(assets), verified: true }));
 } catch (error) { console.error(`發布核對失敗：${error.message}`); process.exitCode = 1; }

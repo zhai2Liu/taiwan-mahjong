@@ -11,5 +11,5 @@ P0 定義：存檔遺失或損壞、遊戲卡死無法繼續、規則判定或�
 - [ ] B05／非 P0：新手理解、陌生題改善與實戰遷移未經真人驗證；位置：[S4人工清單](docs/archive/HUMAN-FEEDBACK-CHECKLIST.md)。
 - [ ] B06／非 P0：手機實機與 Safari 尚未正式驗證；位置：[可及性及支援記錄](docs/archive/S42-ACCESSIBILITY.md)。
 - [ ] B07／非 P0：真人輔具操作尚無驗證紀錄；位置：[可及性及支援記錄](docs/archive/S42-ACCESSIBILITY.md)。
-- [ ] B08／非 P0：人格、完整攻守與阻莊仍是離線研究，未整合正式電腦；位置：[S6設計](docs/archive/HUMAN-AI-DECISION-SPEC.md)、[體驗候選](docs/archive/AI-EXPERIENCE-ASSESSMENT-20261020.md)。
+- [ ] B08／非 P0：學習者用的攻守量化已由使用者於 2026-12-24 指定實作，見[模型說明](STRATEGY-MODEL.md)；電腦對手仍用原本的牌效打法，人格、阻莊與讓電腦改用均衡打法仍是候選；位置：[S6設計](docs/archive/HUMAN-AI-DECISION-SPEC.md)、[體驗候選](docs/archive/AI-EXPERIENCE-ASSESSMENT-20261020.md)。
 - [ ] B09／非 P0：另擬履歷摘要需本人依實際參與選用，已確認分工可沿用；位置：[S5.2](docs/archive/S52-RELEASE-PREPARATION.md)。

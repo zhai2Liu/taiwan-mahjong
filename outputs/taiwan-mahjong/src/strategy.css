@@ -1,0 +1,52 @@
+/* 攻守比較：線條與底色都由文字顏色調淡，深綠的教練面板與米白的檢討對話框共用同一份樣式。 */
+.strategy-section, .strategy-choice { --strategy-line: color-mix(in srgb, currentColor 30%, transparent); --strategy-soft: color-mix(in srgb, currentColor 6%, transparent); line-height: 1.6; overflow-wrap: anywhere; }
+.strategy-section { margin-block: 12px; padding: 12px 16px; border: 1px solid var(--strategy-line); border-top: 3px solid #c6a95e; border-radius: 10px; background: var(--strategy-soft); }
+.strategy-section p, .strategy-section ul, .strategy-choice p, .strategy-choice ul { margin-block: 6px; }
+.strategy-section ul, .strategy-choice ul { padding-left: 1.3em; }
+.strategy-section li, .strategy-choice li { margin-block: 4px; }
+.strategy-verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0; font-size: 1.15em; }
+.strategy-stance { padding: 2px 10px; border: 1px solid currentColor; border-radius: 999px; font-size: .8em; }
+.strategy-gap, .strategy-summary { padding-left: 10px; border-left: 3px solid #c6a95e; font-weight: 700; }
+.strategy-label { font-weight: 700; }
+.strategy-note { font-size: .9em; }
+.strategy-section table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.strategy-section caption { padding-block: 6px; text-align: left; font-size: .9em; }
+.strategy-section th, .strategy-section td { padding: 6px 8px; border-bottom: 1px solid var(--strategy-line); text-align: right; }
+.strategy-section th[scope="row"], .strategy-section thead th:first-child { text-align: left; font-weight: 600; }
+.strategy-main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 0 28px; }
+.strategy-compare { table-layout: fixed; }
+.strategy-compare thead th:first-child { width: 7em; }
+.strategy-compare thead th { vertical-align: bottom; }
+.strategy-compare thead th > span:not(.tile) { display: block; }
+.strategy-compare .strategy-balanced { background: var(--strategy-soft); font-weight: 700; }
+.strategy-compare thead .strategy-balanced { border-top: 3px solid #c6a95e; }
+.strategy-role { font-size: .85em; }
+.strategy-threats li strong { margin-right: .6em; }
+.strategy-all, .strategy-efficiency { margin-block: 8px; }
+.strategy-section summary, .strategy-efficiency summary { min-height: 44px; padding: 10px 4px; cursor: pointer; font-weight: 700; }
+.strategy-scroll { max-width: 100%; overflow-x: auto; border: 1px solid var(--strategy-line); }
+/* 左右捲動時打法名稱留在原位；需要不透明底色，所以只在已知底色的容器啟用。 */
+.coach-body .strategy-scroll tbody th, .review-panel .strategy-scroll tbody th, :is(.drill-reveal, .drill-replay, .drill-ending) .strategy-scroll tbody th { position: sticky; left: 0; background: #193b34; }
+.coach-body .strategy-scroll tbody .strategy-balanced th { background: #264540; }
+.review-panel .strategy-scroll tbody th { background: #eeece3; }
+:is(.drill-reveal, .drill-replay, .drill-ending) .strategy-scroll tbody th { background: #f2f3ec; }
+.review-panel .strategy-scroll tbody .strategy-balanced th { background: #e2e1d8; }
+:is(.drill-reveal, .drill-replay, .drill-ending) .strategy-scroll tbody .strategy-balanced th { background: #e5e8e1; }
+.strategy-scroll:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+.strategy-scroll th, .strategy-scroll td { white-space: nowrap; }
+.strategy-scroll caption { padding-inline: 8px; }
+.strategy-scroll tbody .strategy-balanced { background: var(--strategy-soft); font-weight: 700; }
+.review-panel .strategy-section summary:focus-visible { outline-color: #32755a; }
+.strategy-host { max-height: min(60dvh, 560px); }
+.strategy-host .strategy-section { padding: 10px 12px; }
+.strategy-choice { padding: 6px 12px; border-left: 3px solid #c6a95e; }
+.strategy-choice > p { font-weight: 700; }
+.strategy-summary-choice { margin-left: 1em; padding-left: 1em; border-left: 1px solid currentColor; }
+@media (max-width: 540px) {
+  .strategy-section, .strategy-host .strategy-section { padding: 10px; }
+  .strategy-section th, .strategy-section td { padding-inline: 4px; }
+  .strategy-compare, .strategy-scroll table { font-size: .8rem; }
+  .strategy-scroll tbody th { min-width: 6.5em; white-space: normal; }
+  .strategy-compare thead th:first-child { width: 6em; }
+  .strategy-summary-choice { display: block; margin-left: 0; padding-left: 0; border-left: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}

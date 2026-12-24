@@ -77,6 +77,7 @@ S1.2b：`test/e2e/core.spec.js`與`playwright.config.js`管理真實瀏覽器核
 | 共用牌效分析 | src/analysis.ts、hand.ts；TRAINING-DESIGN.md | analysis：容量、獨立枚舉、比例、合法吃碰及資訊公平 |
 | 純練習流程與預覽 | src/practice.ts、practice-view.ts、main.ts | practice、controller；不放回牌池、重播、模式切換與焦點 |
 | 對戰新手教練 | src/coach.ts、view.ts、main.ts | coach、controller；遮罩資訊、合法決策、偏好保存及預覽同步 |
+| 攻守量化、每手推敲頁 | src/strategy.ts、strategy-policy.ts、strategy-weights.ts、strategy-view.ts、strategy-drill.ts、strategy-watch.ts、strategy-showcase.ts（產生檔）、strategy-page.ts | strategy、strategy-view、strategy-drill、strategy-watch、strategy-showcase、hand-review-view、coach；瀏覽器strategy.spec；改特徵、桌規、計台或ai.ts後重跑下方攻守校準 |
 | 正向回饋、進步里程碑與得分／牌型卡 | src/feedback.ts、main.ts、view.ts、practice-view.ts、style.css | feedback、controller、score-display；仲裁成立、耗盡等待、錯過WIN、分析失敗保存、計台替代及窄畫面；見POSITIVE-FEEDBACK-VALIDATION |
 
 ## 資料流與責任
@@ -105,6 +106,18 @@ exactPool只接剩餘一般牌的唯一實體ID；publicPool扣自家牌、公�
 
 每次決策建立一個analyzer，內部快取共用於各候選；不跨牌局永久保留。介面只在真人可決策時分析，重繪可沿觀察版本重用結果；AI關閉示例生成。M5.2由practice.ts、practice-view.ts與main.ts整合，M5.3由coach.ts、view.ts與main.ts整合。型別以analysis.ts為準，驗證見M5.1-VALIDATION。
 
+## 攻守量化（每手推敲）
+
+`src/strategy.ts`的evaluateStrategy只接getObservation(state,seat)，回傳每個合法捨牌／吃碰過的進攻期望、防守代價與淨期望分；槓不在模型內。strategy-view.ts供教練、局後檢討與推敲頁共用，文字只能把passed／exhausted說成保證，其他線索一律用機率語氣（本桌規沒有振聽）。推敲頁strategy.html不讀寫任何存檔鍵，牌局只存在記憶體，畫面只拿turnOf()的結果。
+
+係數檔strategy-weights.ts由scripts/strategy-lab.mjs產生，不手改；特徵與係數長度不同會直接丟STRATEGY_WEIGHT_SHAPE。fit／check／duel各用不同種子區段。電腦對手仍是ai.ts；它若改變，校準就失效。教練的收合摘要與推敲頁揭曉前都不得透露建議。局後檢討在顯示當下重算，不寫入決策快照，因此沒有改EVIDENCE_VERSION。算法、結果與限制見[STRATEGY-MODEL](STRATEGY-MODEL.md)。
+
+推敲頁的五個實際牌局案例在`src/strategy-drill.ts`的CASES：只存種子、標題與說明，結局由endings()當場重打同一副牌算出。標題不得透露結局；改了係數、桌規或ai.ts後，strategy-drill測試若指出種子或說明不再成立，須重挑案例並改寫文字。畫面上「3,000局、227個關鍵手」是種子1–3000的一次性統計，也要一併重算。
+
+精選實戰是固定牌譜：`src/strategy-showcase.ts`由scripts/strategy-showcase.mjs產生，不手改，每局存種子、全桌每一步與關鍵手當時的量化報告。playRecord()只用引擎重播，不呼叫ai.ts或模型，所以改係數或ai.ts後內容不變；只有改桌規或引擎讓牌譜走不通時，strategy-showcase測試會失敗，才需要重做。頁面只換格，不碰牌局狀態；別家摸牌、放棄或搶輸的意圖不會出現。示範家決定槓時不解說，因為模型不含槓。
+
+重做精選實戰：先`npm run check`，再依序執行`node scripts/strategy-showcase.mjs mine <資料夾>`（9個程序約6分鐘）、`stats <資料夾>`、`build`。挑選條件只有腳本裡的RULES一份；例子換了，scripts/strategy-showcase-texts.mjs的標題與說明也要依新牌局重寫，標題不得透露結局。統計結果見[STRATEGY-MODEL](STRATEGY-MODEL.md)。
+
 ## 存檔與相容性
 
 2026-10-07維護：main.ts以saveFailed／practiceSaveFailed記最近一次保存失敗，透過canRetrySave顯示「重試儲存」。retry-save只保存目前模式並paint，不advance或refresh；保留選牌、暫停、速度及既有timer。成功清除提示；失敗仍保留進度。failed／practiceBlocked時禁止重試，不能覆蓋他頁。結算modal內也要有按鈕，成功移除後回焦點入口。見[AUDIT-2026-10-07](docs/archive/AUDIT-2026-10-07.md)。
@@ -128,8 +141,9 @@ exactPool只接剩餘一般牌的唯一實體ID；publicPool扣自家牌、公�
 | npm run build | check後由Vite產生site/；base目前為./ |
 | npm run dev -- --port 4183 | 獨立開發／fixture來源，避免覆寫實際遊玩的4173存檔 |
 | npm run preview -- --port 4173 | 預覽已建置site/，修改後須重新build |
-| npm run verify:release -- https://zhai2liu.github.io/taiwan-mahjong/ | 指定提交部署成功後，比對本機site與正式三頁HTML／引用資源，非零退出表示尚未核對通過 |
+| npm run verify:release -- https://zhai2liu.github.io/taiwan-mahjong/ | 指定提交部署成功後，比對本機site內全部頁面的HTML／引用資源與正式站，非零退出表示尚未核對通過 |
 | npm run test:history -- chrome | 建置後以已安裝Chrome驗四模式真正快取返回／跨頁更新，另可指定msedge；自開關隔離4231，不計入一般CI回歸 |
+| npm run strategy:fit／strategy:check／strategy:duel | 攻守量化重新擬合、另批牌局準度、同牌強度對照；先跑check產生dist，會用到10個執行緒、各約5–15分鐘；只在特徵、桌規、計台或電腦打法改變時執行，不列入CI |
 | npm run simulate -- --hands 1000 --matches 3 --seed 20261004 | M1測試策略長模擬，輸出SIMULATION.json；不是正式AI策略驗收 |
 | node scripts/verify-m3.mjs M5.1-SIMULATION.json | 正式策略3完整將驗證，需先check；指定輸出檔名以保留歷史；省略時更新M3-SIMULATION.json，非每次修改必跑 |
 
@@ -139,7 +153,7 @@ test/browser.html與test/runner.html為開發來源工具；browser-fixtures、c
 
 純文件修改跑`npm run check:docs`，再人工核對命令與現況一致性。檢查器只用Node標準函式庫，從script位置找Git根目錄，涵蓋根README／AGENTS及遊戲、M0、showcase內追蹤的md；略過圍欄程式碼、外部網址及頁內錨點。檢查本機行內／圖片連結的檔案或追蹤目錄，不驗外部網站、標題錨點、參照式或巢狀連結。新增檔先加入Git索引；只存在本機／被忽略的目標也會失敗，避免發布後才斷鏈。與型別／build分開，讓不含.git的原始碼仍可建置；不為此新增Markdown依賴。
 
-發布工具回歸在`test/release-check.test.mjs`，隨`npm test`執行；可單跑`node --test test/release-check.test.mjs`。複製真實CLI到work/內獨立生成目錄、以合成三頁／資源及本機HTTP驗子路徑、共用資源只取一次、內容不同／非200／轉址與錯誤參數；不依賴先有site或外網。清理前核對生成目錄仍在work/，子程序有逾時，原遊戲／正式網址／玩家資料不會被測試改寫。
+發布工具回歸在`test/release-check.test.mjs`，隨`npm test`執行；可單跑`node --test test/release-check.test.mjs`。複製真實CLI到work/內獨立生成目錄、以合成頁面／資源及本機HTTP驗子路徑、共用資源只取一次、內容不同／非200／轉址與錯誤參數；不依賴先有site或外網。清理前核對生成目錄仍在work/，子程序有逾時，原遊戲／正式網址／玩家資料不會被測試改寫。
 
 `scripts/browser-history.mjs`重用既有fixture與保存編碼，在具名Chrome／Edge核對BFCache返回；需實際persisted=true，未進快取即非零退出。其他分頁更新後，舊對戰／練習停止操作，課程／試讀可明確重讀，四類鍵逐一比對。詳[S42](docs/archive/S42-ACCESSIBILITY.md)。預設headless shell的結果不能代替此項；不為此自動安裝或替換日常瀏覽器，CI仍沿原設定。
 

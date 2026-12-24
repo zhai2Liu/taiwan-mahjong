@@ -7,6 +7,13 @@
 八課互動、第7–8課獨立續學、九題自動保存及單題重練已發布；最近功能交付為[PR #43](https://github.com/zhai2Liu/taiwan-mahjong/pull/43)。
 玩家回饋收集及展示短片後續已取消。
 
+## 每手推敲（攻守量化）交接
+改了什麼：新增每手推敲頁（含五個實際牌局案例與12局精選實戰固定牌譜），對戰教練與局後檢討加入最攻／均衡／最守的淨期望分比較；電腦對手、桌規、計台與存檔格式不變。
+PR：分支 claude/quant-strategy-20261224，合併與發布結果見該分支的PR。
+結果：算法、另批牌局準度與同牌強度對照見[模型說明](STRATEGY-MODEL.md)。
+未驗證：精選實戰沒有另做Codex獨立驗收；真人學習成效、實體手機／Safari、真人輔具；數字只對本專案電腦成立。
+下一步：使用者試用；讓電腦改用均衡打法列在[BACKLOG](BACKLOG.md) B08。
+
 ## v1.0 收尾交接
 改了什麼：完成 v1.0.0 發布、文件狀態同步與 MIT 授權；功能凍結。
 PR：[範圍 #44](https://github.com/zhai2Liu/taiwan-mahjong/pull/44)、[歸檔 #45](https://github.com/zhai2Liu/taiwan-mahjong/pull/45)、[README #46](https://github.com/zhai2Liu/taiwan-mahjong/pull/46)、[授權 #47](https://github.com/zhai2Liu/taiwan-mahjong/pull/47)及本發布文件PR；驗收結果記於PR描述。
@@ -18,7 +25,7 @@ PR：[範圍 #44](https://github.com/zhai2Liu/taiwan-mahjong/pull/44)、[歸檔 
 
 - 桌面優先；手機、Safari與真人輔具沒有正式支援驗證，學習成效沒有真人驗證。
 - 資料保存在目前瀏覽器；第1–6課只存閱讀與完成紀錄，第7–8課段落需明確保存。
-- 正式評量、人格／完整攻守AI及人工教材編審屬未來方向，詳[BACKLOG](BACKLOG.md)。
+- 正式評量、人格AI與電腦改用攻守打法、人工教材編審屬未來方向，詳[BACKLOG](BACKLOG.md)。
 
 ## 維護模式規則
 
