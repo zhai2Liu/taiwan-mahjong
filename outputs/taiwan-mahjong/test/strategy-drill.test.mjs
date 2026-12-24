@@ -8,6 +8,7 @@ import { kindOf } from '../dist/tiles.js';
 import { percent } from '../dist/strategy-view.js';
 import { BANK } from '../dist/strategy-bank.js';
 import { GAP } from '../dist/strategy-gap.js';
+import { DUEL } from '../dist/strategy-duel.js';
 import { CASES, MAX_SEED, bankHand, bankSeed, caseOf, drillUrl, endings, findKey, isKeyMoment, optionOf, play, randomSeed, readParams, rehearse, settle, startHand, summarize, turnOf } from '../dist/strategy-drill.js';
 
 function finish(work, limit = 200_000) {
@@ -87,6 +88,12 @@ test('建議準不準：頁面說的「差越多實際就差越多、總平均�
   assert.equal(bins.reduce((n, b) => n + b.count, 0), all.count); assert.ok(all.count > 50_000);
   assert.ok(Math.abs(all.predicted - all.actual) <= all.margin + 0.1); assert.ok(bins[0].predicted < 1 && Math.abs(bins[0].actual) < 1.5);
   for (const [i, b] of bins.entries()) { if (i) { assert.ok(b.predicted > bins[i - 1].predicted && b.actual > bins[i - 1].actual); assert.ok(b.actual > b.margin); } }
+});
+
+test('照著打有多好：頁面數字和 STRATEGY-DUEL.json 一致，結論由數字撐得住', () => {
+  const { hands, styles } = JSON.parse(fs.readFileSync(new URL('../STRATEGY-DUEL.json', import.meta.url), 'utf8')), { attacker, defender, legacy } = styles;
+  assert.deepEqual(DUEL, { hands, styles });
+  assert.ok(legacy.ci95[0] > 0); assert.ok(attacker.ci95[0] < 0 && attacker.ci95[1] > 0); assert.ok(attacker.dealIn - styles.balanced.dealIn > 0.01); assert.ok(defender.score < -10 && defender.win < 0.01);
 });
 
 test('關鍵手題庫：每一題都指到同一手，重洗結果看得出差別而且原因相符；出題不重複', () => {

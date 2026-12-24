@@ -123,6 +123,19 @@ test('關鍵手題庫：揭曉後列出重洗實測與答題統計，可直接�
   expect(seen.size).toBe(2);
 });
 
+test('題庫抽到案例的牌局仍當題目，從案例清單進去才是案例', async ({ page }) => {
+  // 固定亂數，第一題必定抽到題庫第 10 題（種子 1210，也是案例 1）。
+  await page.addInitScript(() => { const real = crypto.getRandomValues.bind(crypto); crypto.getRandomValues = a => a instanceof Uint32Array && a.length === 1 ? a.fill(8) : real(a); });
+  await page.goto('/strategy.html'); await page.getByRole('button', { name: '從關鍵手開始', exact: true }).click();
+  await expect(title(page)).toHaveText(/^第 \d+ 手：/); expect(page.url()).toContain('seed=1210&from=key'); await decide(page);
+  const skip = page.getByRole('button', { name: '下一題', exact: true }), ending = page.getByRole('button', { name: '直接看案例結局', exact: true });
+  await expect(skip).toBeVisible(); await expect(ending).toHaveCount(0);
+  await skip.click(); await expect(page.locator('.drill-reveal')).toHaveCount(0); await expect(title(page)).toHaveText(/^第 \d+ 手：/); expect(page.url()).not.toContain('seed=1210&');
+  await page.goto('/strategy.html'); await page.getByRole('button', { name: /已經聽牌，左席亮了四組/ }).click();
+  await expect(title(page)).toHaveText(/^第 \d+ 手：/); expect(page.url()).toContain('seed=1210&from=key'); await decide(page);
+  await expect(ending).toBeVisible(); await expect(skip).toHaveCount(0);
+});
+
 test('整局走到結束可看小計、重看與重練，全程不左右捲動', async ({ page }) => {
   test.setTimeout(120_000);
   const original = page.viewportSize();

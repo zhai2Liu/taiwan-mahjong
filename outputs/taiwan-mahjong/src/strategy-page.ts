@@ -7,6 +7,7 @@ import { choiceLoss, dealInText, percent, strategyActionName, strategyScore, str
 import { CASES, SEARCH_HANDS, bankHand, bankSeed, caseOf, drillUrl, endings, findKey, optionOf, play, randomSeed, readParams, rehearse, settle, startHand, summarize, turnOf } from './strategy-drill.js';
 import type { Case, Ending, From, Side, Trial, Turn } from './strategy-drill.js';
 import { BANK } from './strategy-bank.js';
+import { DUEL } from './strategy-duel.js';
 import { GAP } from './strategy-gap.js';
 import { explain, playRecord, type Exhibit, type Frame, type KeyKind } from './strategy-watch.js';
 import { SHOWCASE } from './strategy-showcase.js';
@@ -30,7 +31,9 @@ let session: Session, seed = 0, mode: From = 'key', skipped = 0, entries: Entry[
 const asked = new Set<number>(), tally = { done: 0, move: 0, stance: 0 };
 /** 看過的精選實戰：種子 → 主題那一手是否和示範家選一樣（只記第一次）。 */
 const watched = new Map<number, boolean>();
-const another = (from: From): number => from === 'key' ? bankSeed(asked) : randomSeed();
+/** 最近一次從題庫抽到的種子：題庫含案例的牌局，抽到時當題目，不進案例流程。 */
+let drawn = 0;
+const another = (from: From): number => from === 'key' ? drawn = bankSeed(asked) : randomSeed();
 
 /** 每 12 毫秒讓出一次主執行緒，快轉時畫面仍可回應。 */
 async function run<T>(work: Generator<void, T>): Promise<T> {
@@ -53,6 +56,7 @@ function focusOn(heading: HTMLElement, top: HTMLElement = heading): void {
 const panelOf = (title: string): HTMLElement => { const panel = node('section', 'trial-question'); panel.append(node('h2', '', title)); return panel; };
 
 function showStart(message = '', focus = true): void {
+  drawn = 0;
   status.textContent = message; history.replaceState(null, '', location.pathname);
   const panel = panelOf('怎麼開始？'), choices = node('div', 'drill-starts');
   for (const [from, label, text] of [
@@ -65,7 +69,15 @@ function showStart(message = '', focus = true): void {
     node('p', '', `從電腦互打的 ${SHOWCASE.hands.toLocaleString('en-US')} 局裡挑出 ${SHOWCASE.exhibits.length} 局。看得到其中一家的手牌，遇到關鍵抉擇會停下來解說牌效與攻守。`)); choices.append(watch);
   const cases = node('ul', 'drill-cases');
   CASES.forEach((c, i) => { const item = node('li'); item.append(button(`${i + 1}. ${c.title}`, `case-${i}`, () => begin(c.seed, c.from), 'drill-quiet')); cases.append(item); });
-  panel.append(choices, node('h3', '', '實際牌局案例'), node('p', '', '五個例子都取自電腦互打的牌局。先自己決定，再看同一副牌照不同打法會怎麼結束。'), cases, accuracy()); show(panel, focus);
+  panel.append(choices, node('h3', '', '實際牌局案例'), node('p', '', '五個例子都取自電腦互打的牌局。先自己決定，再看同一副牌照不同打法會怎麼結束。'), cases, strength(), accuracy()); show(panel, focus);
+}
+/** 整局都照同一種打法，差多少。 */
+function strength(): HTMLElement {
+  const section = node('section', 'drill-proof'), scroll = node('div', 'strategy-scroll'), { balanced, attacker, legacy } = DUEL.styles, [low, high] = legacy.ci95!;
+  scroll.append(grid(['整局的打法', '平均每局', '胡牌率', '放槍率'], ([['balanced', '均衡'], ['attacker', '最攻'], ['legacy', '電腦原本'], ['defender', '最守']] as const).map(([key, name]) => { const s = DUEL.styles[key]; return [name, `${s.score > 0 ? '+' : ''}${s.score.toFixed(1)} 分`, percent(s.win), percent(s.dealIn)]; })));
+  section.append(node('h3', '', '照著打有多好？'), node('p', '', `同一副牌打 ${DUEL.hands.toLocaleString('en-US')} 局，只換自己這一家的打法，其他三家都是本站的電腦。`), scroll,
+    node('p', '', `照均衡打，平均每局比電腦原本的打法多 ${legacy.balancedGain!.toFixed(1)} 分（95% 區間 ${low.toFixed(1)}～${high.toFixed(1)}）。和最攻比，得分分不出高下，但放槍率少 ${((attacker.dealIn - balanced.dealIn) * 100).toFixed(1)} 個百分點。每一手都挑最安全的牌，幾乎胡不了，平均大輸。`));
+  return section;
 }
 /** 建議準不準：模型說的分差，對照同一副牌各打到底的實際分差。 */
 function accuracy(): HTMLElement {
@@ -89,7 +101,7 @@ function begin(nextSeed: number, from: From, message = '', focus = true): void {
     if (from === 'key' && !found) message += `往後找了 ${SEARCH_HANDS} 局，沒有遇到攻守取捨夠大的一手，改從第一手開始。`;
     seed = found?.seed ?? nextSeed; asked.add(seed); skipped = found?.skipped ?? 0; entries = [];
     session = found?.session ?? await run(settle(startHand(seed)));
-    sample = caseOf(seed, found ? 'key' : 'start');
+    sample = seed === drawn ? undefined : caseOf(seed, found ? 'key' : 'start');
     compared = sample ? await run(endings(session, seed, sample.from)) : [];
     if (sample) message += `案例：${sample.title}。`;
     if (skipped) message += `前 ${skipped} 手由均衡打法代打，從這一手開始換你。`;
