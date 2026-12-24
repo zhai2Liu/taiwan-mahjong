@@ -1,6 +1,7 @@
 // 精選實戰的製作流程。先跑 npm run check 產生 dist，再依序：
 //   mine <資料夾> [局數=30000]  大量對局，遇到代表性抉擇就用同一副牌改打另一個選擇、同樣照均衡打完，記下兩邊得分（9 個程序約 6 分鐘）
-//   stats <資料夾>              依 RULES 統計各類實際差距，再重洗牌山挑出成效清楚的例子，寫入 STRATEGY-SHOWCASE.json（約 3 分鐘）
+//   stats <資料夾>              依 RULES 統計各類實際差距，再重洗牌山挑出成效清楚的例子，寫入 STRATEGY-SHOWCASE.json（約 9 分鐘）
+//   stops                       主題以外的關鍵抉擇也重洗比較，只留差距清楚的，寫回 STRATEGY-SHOWCASE.json（約 6 分鐘）
 //   build                       依 STRATEGY-SHOWCASE.json 把牌局存成固定牌譜 src/strategy-showcase.ts
 //   bank <資料夾> [局數=80000]  另做關鍵手題庫：找第一個關鍵手，重洗牌山確認選對選錯真的有差，寫入 src/strategy-bank.ts（約 45 分鐘）；改了模型、規則或電腦打法就要重做
 // 牌譜存好後不必跟著模型更新；重跑會換掉內容，TEXTS 的說明也要重寫。
@@ -178,13 +179,24 @@ async function stats(dir) {
   for (const theme of Object.keys(RULES)) console.log(theme, shortlist.filter(x => x.theme === theme).length, screened.filter(x => x.theme === theme).slice(0, 5).map(x => `${x.seed}/${x.main} ${x.trial.gain}±${x.trial.margin}`).join('  '));
   console.table(result.themes); console.table(result.picks.map(({ trial: { own, other: alt, gain, margin }, ...x }) => ({ ...x, gain, margin, own: Object.values(own).join(' '), alt: Object.values(alt).join(' ') }))); writeFileSync(SUMMARY, JSON.stringify(result, null, 1) + '\n');
 }
+/** 主題以外的關鍵抉擇也要看得出成效：和解說裡的另一個選擇重洗比較，分不出高下的就不停下來講。300 次篩選，頁面用另一批 1,000 次。 */
+async function stops() {
+  const summary = JSON.parse(readFileSync(SUMMARY, 'utf8')), clear = ({ trial: { gain, margin } }) => Math.abs(gain) > margin;
+  let list = summary.picks.flatMap(({ seed, main }) => run(watchHand(seed, main)).frames.filter(f => f.key && f.decision.number !== main).flatMap(f => {
+    const own = f.decision.report.balanced, other = explain(f).candidates.find(c => c.option.id !== own.id); return other ? [{ seed, main: f.decision.number, other: other.option.id }] : []; }));
+  console.log('其他關鍵抉擇', list.length);
+  for (const [rounds, salt] of [[300, 6], [1000, 7]]) { list = (await rehearseAll(list.map(x => ({ ...x, rounds, salt })))).filter(clear); console.log(rounds, list.length); }
+  for (const p of summary.picks) p.stops = list.filter(x => x.seed === p.seed).map(({ main, other, trial }) => ({ number: main, other, trial }));
+  writeFileSync(SUMMARY, JSON.stringify(summary, null, 1) + '\n');
+}
 function build() {
   const { picks, ...summary } = JSON.parse(readFileSync(SUMMARY, 'utf8')), short = (_, v) => typeof v === 'number' && !Number.isInteger(v) ? +v.toPrecision(6) : v;
   // 各類輪流排：同類連著放，看完一局就猜得到下一局的答案。
   const nth = p => picks.filter(x => x.theme === p.theme).indexOf(p);
-  const exhibits = [...picks].sort((a, b) => nth(a) - nth(b)).map(({ theme, seed, main, other, trial }) => {
+  const exhibits = [...picks].sort((a, b) => nth(a) - nth(b)).map(({ theme, seed, main, other, trial, stops }) => {
     const text = TEXTS[seed]; if (!text) throw new Error(`種子 ${seed} 沒有說明文字`);
-    const { frames, steps } = run(watchHand(seed, main)), keys = frames.filter(f => f.key).map(({ key, decision: { number, report } }) => ({ number, kind: key, report: { ...report, balanced: report.balanced.id, attacker: report.attacker.id, defender: report.defender.id } }));
+    const { frames, steps } = run(watchHand(seed, main)), effects = new Map(stops.map(({ number, ...effect }) => [number, effect])),
+      keys = frames.filter(f => f.key && (f.decision.number === main || effects.has(f.decision.number))).map(({ key, decision: { number, report } }) => ({ number, kind: key, report: { ...report, balanced: report.balanced.id, attacker: report.attacker.id, defender: report.defender.id }, effect: effects.get(number) }));
     let result; playHand(seed, ({ report }, number, session) => { if (number === main) result = finish(session, report.options.find(o => o.id === other).intent); });
     const { self: { concealed } } = frames.find(f => f.decision?.number === main).observation, mine = frames.at(-1).observation.settlement;
     const ending = s => `${s.delta[0]}（${s.winner === null ? '流局' : `${s.winner} ${s.source}`}${s.externalTile ? ` ${kindOf(s.externalTile)}` : ''}）`;
@@ -202,5 +214,6 @@ else if (command === 'keys') keyShard(args[0], +args[1], +args[2], +args[3]);
 else if (command === 'bank') await bank(args[0], args[1] && +args[1]);
 else if (command === 'rehearse') rehearseShard(args[0], +args[1], +args[2]);
 else if (command === 'stats') await stats(args[0]);
+else if (command === 'stops') await stops();
 else if (command === 'build') build();
-else throw new Error('用法：mine <資料夾> [局數]｜stats <資料夾>｜build｜bank <資料夾> [局數]');
+else throw new Error('用法：mine <資料夾> [局數]｜stats <資料夾>｜stops｜build｜bank <資料夾> [局數]');

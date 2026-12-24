@@ -101,7 +101,7 @@ export type ShowcaseTheme = { name: string; count: number; gain: number; margin:
 export type Exhibit = {
   seed: number; theme: string; title: string; look: string; lesson: string;
   /** 主題那一手是示範家的第幾個決定。 */
-  main: number; hand: TileId[]; steps: Step[]; keys: { number: number; kind: KeyKind; report: SavedReport }[];
+  main: number; hand: TileId[]; steps: Step[]; keys: { number: number; kind: KeyKind; report: SavedReport; effect?: { other: string; trial: Trial } }[];
   /** 同一副牌只把主題那一手換成另一個選擇，之後照均衡打完的結局。 */
   other: { id: string; result: NonNullable<Observation['settlement']> };
   trial: Trial;

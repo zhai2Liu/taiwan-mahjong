@@ -244,7 +244,7 @@ function gapText({ turn: { report }, chosen, loss }: Entry): string {
   const best = strategyActionName(report.balanced);
   if (loss === null) return `你選了槓。量化模型不含槓，這一手不計差距；其餘選擇以「${best}」最划算。`;
   if (chosen === report.balanced.id) return `你選的就是均衡建議：${best}。`;
-  return loss < SAME_SCORE ? `均衡建議是${best}，和你的選擇只差 ${loss.toFixed(1)} 分，在模型誤差內，可以當成一樣好。`
+  return loss < SAME_SCORE ? `均衡建議是${best}，和你的選擇${loss < 0.05 ? '差不到 0.1' : `只差 ${loss.toFixed(1)}`} 分，在模型誤差內，可以當成一樣好。`
     : `均衡建議是${best}，你的選擇期望少 ${loss.toFixed(1)} 分，算${leanNames[leanOf(report, chosen)!].slice(0, 2).join('：')}。`;
 }
 const leanNames: Record<Lean, [name: string, why: string, tip: string]> = {
@@ -402,6 +402,13 @@ function proof(exhibit: Exhibit, frame: Frame, end: Turn['observation']): HTMLEl
   section.append(node('h4', '', '這一手的成效'), effect(exhibit), trialTable([[strategyActionName(balanced), exhibit.trial.own], [strategyActionName(other), exhibit.trial.other]]), node('p', 'drill-note', `停在這一手，各家手牌不變，把還沒摸的牌重洗 ${exhibit.trial.rounds.toLocaleString('en-US')} 次；只換這一手，之後都照均衡打法打完。${struck ? '這局真的有人在等那張危險牌，所以每次都放槍；當時看不到，只能照估計判斷。' : ''}`), node('p', '', `這局實際結局：${ending(balanced, end)}；${ending(other, { settlement: exhibit.other.result })}。`), node('p', '', exhibit.lesson),
     node('p', '', `${evidence(exhibit)}單局來看，${share(better)} 較好、${share(same)} 一樣、${share(1 - better - same)} 較差。`), node('p', 'drill-note', '精選實戰特地挑結局也看得懂的牌局；選對了，單獨一局還是可能輸。')); return section;
 }
+/** 主題以外的關鍵抉擇：另一個選擇重洗後差多少；事後看示範家選差了也照實寫。 */
+function stopProof({ balanced, options }: StrategyReport, { other, trial }: NonNullable<Exhibit['keys'][number]['effect']>): HTMLElement {
+  const section = node('section', 'drill-proof'), rival = options.find(o => o.id === other)!, name = strategyActionName(rival), { gain, margin } = trial;
+  section.append(node('h4', '', '這一手的成效'), trial.other.dealIn > STRUCK ? node('p', 'drill-effect', struck(rival)) : gain > 0 ? gainLine(name, trial)
+    : node('p', '', `事後看，${name}比較好：重洗後平均多 ${(-gain).toFixed(1)} 分（誤差約 ±${margin.toFixed(1)}）。當時估計是${strategyActionName(balanced)}多 ${(balanced.net - rival.net).toFixed(1)} 分；對手的手牌看不到，估計有失準的時候。`),
+    trialTable([[`${strategyActionName(balanced)}（示範家）`, trial.own], [name, trial.other]]), node('p', 'drill-note', `停在這一手，各家手牌不變，把還沒摸的牌重洗 ${trial.rounds.toLocaleString('en-US')} 次；只換這一手，之後都照均衡打法打完。`)); return section;
+}
 function keySection(frame: Frame, order: string): HTMLElement {
   const [title, lead] = keyNames[frame.key!], { candidates, notes } = explain(frame), { intent, number, report } = frame.decision!;
   const section = node('section', 'drill-key'), list = node('ul');
@@ -438,7 +445,7 @@ function showWatch(exhibit: Exhibit, frames: Frame[], focus: boolean): void {
       if (at === main) {
         const { options, balanced } = decision!.report!, mine = options.find(x => x.id === answer)!;
         section.querySelector('.drill-verdict')!.after(node('p', '', mine === balanced ? '你選的和示範家一樣。' : `你選的是${strategyActionName(mine)}，看看下面差在哪裡。`), proof(exhibit, frame, frames[last].observation));
-      }
+      } else { const effect = exhibit.keys.find(k => k.number === decision!.number)?.effect; if (effect) section.querySelector('.drill-verdict')!.after(stopProof(decision!.report!, effect)); }
       stage.append(section);
     }
     else if (o.settlement) {

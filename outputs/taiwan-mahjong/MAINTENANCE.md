@@ -120,7 +120,7 @@ exactPool只接剩餘一般牌的唯一實體ID；publicPool扣自家牌、公�
 
 推敲頁開頭的「這套建議準不準？」讀`src/strategy-gap.ts`，由`node scripts/strategy-gap.mjs <資料夾>`產生；改了係數、桌規或ai.ts就要重跑，頁面結論由strategy-drill測試核對。「照著打有多好？」讀`src/strategy-duel.ts`，`npm run strategy:duel`會連同STRATEGY-DUEL.json一起寫入，不手改。
 
-重做精選實戰：先`npm run check`，再依序執行`node scripts/strategy-showcase.mjs mine <資料夾>`（9個程序約6分鐘）、`stats <資料夾>`（含重洗牌山，約5分鐘）、`build`。分類條件在腳本的RULES，挑例子的條件在telling與fair；主題那一手要先讓人選，選之前畫面不得透露示範家的決定；例子換了，scripts/strategy-showcase-texts.mjs的標題與說明也要依新牌局重寫，標題不得透露結局。統計結果見[STRATEGY-MODEL](STRATEGY-MODEL.md)。
+重做精選實戰：先`npm run check`，再依序執行`node scripts/strategy-showcase.mjs mine <資料夾>`（9個程序約6分鐘）、`stats <資料夾>`（含重洗牌山，約9分鐘）、`stops`（其他關鍵抉擇只留差距清楚的，約6分鐘）、`build`。分類條件在腳本的RULES，挑例子的條件在telling與fair；主題那一手要先讓人選，選之前畫面不得透露示範家的決定；例子換了，scripts/strategy-showcase-texts.mjs的標題與說明也要依新牌局重寫，標題不得透露結局。統計結果見[STRATEGY-MODEL](STRATEGY-MODEL.md)。
 
 ## 存檔與相容性
 

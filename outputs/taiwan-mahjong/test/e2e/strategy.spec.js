@@ -226,15 +226,14 @@ test('精選實戰：清單列出固定牌局，播放停在關鍵抉擇，可�
   // 播到關鍵抉擇會自己停，焦點留在播放鍵。
   await control('下一個關鍵抉擇').click(); await expect(key).toHaveCount(1); await control('上一步').click(); await expect(key).toHaveCount(0);
   await control('播放').click(); await expect(key).toHaveCount(1); await expect(control('播放')).toBeFocused(); await expect(heading).toBeInViewport();
-  await expect(caption).toHaveText(/^關鍵抉擇 1／3・/); const stopped = await caption.textContent(); await page.waitForTimeout(1500); await expect(caption).toHaveText(stopped);
+  await expect(caption).toHaveText(/^關鍵抉擇 1／1・/); const stopped = await caption.textContent(); await page.waitForTimeout(1500); await expect(caption).toHaveText(stopped);
   await expect(page.locator('.drill-proof')).toHaveCount(0);
-  await control('下一個關鍵抉擇').press('Enter'); await expect(heading).toHaveText(/^關鍵抉擇 2／3：/); await expect(heading).toBeFocused(); expect(await fits(page)).toBe(true);
   await page.getByRole('button', { name: '直接看主題那一手', exact: true }).press('Enter');
   // 主題那一手先選再看：選之前不透露示範家的決定與成效。
-  await expect(heading).toHaveText('關鍵抉擇 3／3：換你選'); await expect(heading).toBeFocused(); await expect(control('下一個關鍵抉擇')).toBeDisabled(); await expect(caption).toHaveText(/先選你的打法$/);
+  await expect(heading).toHaveText('關鍵抉擇 1／1：換你選'); await expect(heading).toBeFocused(); await expect(control('下一個關鍵抉擇')).toBeDisabled(); await expect(caption).toHaveText(/先選你的打法$/);
   await expect(page.locator('.drill-proof, .drill-verdict')).toHaveCount(0); await expect(page.locator('#drill')).not.toContainText('示範家決定'); expect(await fits(page)).toBe(true);
   await key.getByRole('button', { name: '過', exact: true }).press('Enter');
-  await expect(heading).toHaveText('關鍵抉擇 3／3：吃碰還是放過'); await expect(heading).toBeFocused(); await expect(key).toContainText('你選的是過，看看下面差在哪裡。');
+  await expect(heading).toHaveText('關鍵抉擇 1／1：吃碰還是放過'); await expect(heading).toBeFocused(); await expect(key).toContainText('你選的是過，看看下面差在哪裡。');
   await expect(key.locator('.drill-verdict')).toHaveText(/^示範家決定：碰/);
   await expect(key.locator('.drill-candidate')).toHaveText([/碰後打九筒（示範家的選擇）.*聽牌，有效牌 2 種 5 張/, /過（另一個選擇）.*有效牌 6 種 15 張/]);
   await expect(page.locator('.drill-proof tbody tr')).toHaveText(['碰後打九筒70%8%+70.7', '過31%9%+1.2']); await expect(page.locator('.drill-proof')).toContainText(/這局實際結局：碰後打九筒，示範家自摸，\+190 分；過，右席胡牌（.*六萬），0 分。/); await expect(page.locator('.drill-proof')).toContainText('胡牌率估計從 32.8% 升到 57.6%');
@@ -245,6 +244,18 @@ test('精選實戰：清單列出固定牌局，播放停在關鍵抉擇，可�
   await page.reload(); await expect(caption).toHaveText(first); await expect(title(page)).toHaveText('右席打出八條，手上正好一對');
   await page.getByRole('button', { name: '回精選清單', exact: true }).click(); await expect(title(page)).toHaveText('精選實戰'); await expect(page).toHaveURL(/\/strategy\.html$/);
   expect(await page.evaluate(() => localStorage.length)).toBe(0);
+});
+
+test('精選實戰：主題以外的每次停下都列出重洗成效，示範家選差了也照實寫', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 }); const heading = page.locator('.drill-key h3').first(), proof = page.locator('.drill-proof'), next = page.getByRole('button', { name: '下一個關鍵抉擇', exact: true });
+  await page.goto('/strategy.html?seed=1144&from=watch');
+  for (const order of ['1／3', '2／3']) {
+    await next.press('Enter'); await expect(heading).toHaveText(new RegExp(`^關鍵抉擇 ${order}：`)); await expect(heading).toBeFocused();
+    await expect(proof).toContainText(/均衡比.+平均多 \d+\.\d 分（誤差約 ±\d+\.\d）/); await expect(proof).toContainText('重洗 1,000 次'); await expect(proof.locator('tbody tr')).toHaveCount(2); expect(await fits(page)).toBe(true);
+  }
+  await next.press('Enter'); await expect(heading).toHaveText('關鍵抉擇 3／3：換你選'); await expect(proof).toHaveCount(0);
+  await page.goto('/strategy.html?seed=253&from=watch'); await next.click();
+  await expect(proof).toContainText(/事後看，打六萬比較好：重洗後平均多 \d+\.\d 分/); await expect(proof).not.toContainText('均衡比'); expect(await fits(page)).toBe(true);
 });
 
 test('精選實戰：每一局都打得開主題那一手；清單外的局號回到清單；離開後自己打仍稱「你」', async ({ page }) => {

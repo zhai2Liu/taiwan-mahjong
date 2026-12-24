@@ -32,7 +32,9 @@ test('精選牌譜不依賴電腦打法與量化模型，之後改模型內容�
   assert.doesNotMatch(code.slice(0, code.indexOf('\n}')), /chooseBalanced|automaticAction|turnOf|evaluateStrategy|markKeys|keyOf/);
   for (const { exhibit, frames } of records) {
     const keys = frames.filter(f => f.key);
-    assert.deepEqual(keys.map(f => [f.decision.number, f.key]), exhibit.keys.map(k => [k.number, k.kind])); assert.ok(keys.length >= 3 && keys.length <= 5);
+    assert.deepEqual(keys.map(f => [f.decision.number, f.key]), exhibit.keys.map(k => [k.number, k.kind])); assert.ok(keys.length >= 1 && keys.length <= 5);
+    // 每次停下來都要有成效可看：主題手看 trial，其餘看 effect，而且差距要超過誤差。
+    for (const { number, effect, report } of exhibit.keys) { assert.equal(!effect, number === exhibit.main); if (effect) { assert.equal(effect.trial.rounds, 1000); assert.ok(Math.abs(effect.trial.gain) > effect.trial.margin); assert.notEqual(effect.other, report.balanced); assert.ok(report.options.some(o => o.id === effect.other)); } }
     for (const { decision: { report } } of keys) for (const end of ['balanced', 'attacker', 'defender']) assert.ok(report.options.includes(report[end]));
   }
 });
