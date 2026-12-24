@@ -1,0 +1,70 @@
+/* 每手推敲：沿用 training.css 的頁首、卡片與按鈕，這裡只放牌面與推敲步驟。
+   用 @import 而非第二個 link，建置後才能保證覆寫順序。 */
+@import './training.css';
+@import './strategy.css';
+html{scroll-padding:12px 0 88px}
+.trial-page-header nav{margin:0;gap:4px 20px}
+#drill-status{margin:0;font-size:14px;scroll-margin-top:12px}#drill-status:not(:empty){padding:12px 16px;border:1px solid #cbd7c2;background:#eaf0e3;border-radius:8px;margin-bottom:16px}
+#drill .trial-question{scroll-margin-top:12px;margin-bottom:24px}#drill h2{margin-bottom:12px}#drill h3{font-size:16px;line-height:1.5;margin:20px 0 8px}
+#drill .drill-reveal>h3{font-size:18px}
+#drill :is(h2,h3):focus{outline:none}#drill :is(h2,h3):focus-visible{outline:3px solid #33744b}
+.drill-quiet{background:#fffef9;color:#28533e;border-color:#92a78e}.drill-quiet:hover:not(:disabled){background:#eaf0e3}
+.drill-link{display:block;margin-top:16px;padding-inline:0;background:none;border-color:transparent;color:#285e49;text-decoration:underline;text-underline-offset:4px}.drill-link:hover:not(:disabled){background:none;text-decoration-thickness:2px}
+.trial-question .drill-note{font-size:12px;color:#58695f;margin:8px 0}
+.drill-starts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}.drill-starts button{width:100%}.drill-starts p{font-size:14px;margin:8px 0 0}
+.drill-cases{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px;list-style:none;margin:0;padding:0}.drill-cases button{width:100%;text-align:left}
+#drill .drill-ending h3{margin-top:4px}.drill-ending :is(td,th):nth-child(3){text-align:left}
+.drill-watch-bar{position:sticky;bottom:0;margin-top:20px;background:#fffef9;border-top:1px solid #d7ddd3}.drill-watch-bar .drill-actions{margin:0;padding:8px 0 12px;border:0}
+.trial-question .drill-caption{margin:8px 0 0;min-height:1.6em;font-weight:650}
+.drill-shown{padding-top:6px}.tile.is-drawn{margin-left:10px}.tile.is-picked{border:3px solid #285c43;transform:translateY(-4px)}
+.drill-key{margin-top:20px;padding-top:4px;border-top:3px solid #c6a95e;scroll-margin-top:12px}#drill .drill-key h4{font-size:15px;margin:16px 0 4px}.drill-key>ul{padding-left:1.3em}
+.drill-candidate{padding:8px 12px;margin-top:8px;border:1px solid #d6ddd2;border-radius:8px;background:#f8f9f1}.trial-question .drill-candidate p{margin:0 0 4px}.drill-candidate p:first-child{font-weight:650}
+.drill-wait{display:inline-flex;flex-direction:column;align-items:center;font-size:12px;line-height:1.5}
+.drill-gallery{list-style:none;margin:16px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
+.drill-gallery li{display:flex;flex-direction:column;align-items:flex-start;padding:16px;border:1px solid #d6ddd2;border-radius:10px;background:#f8f9f1}.trial-question .drill-gallery h3{margin:6px 0 10px}.trial-question .drill-gallery p{margin:10px 0 0}.drill-gallery li>button{margin-top:auto}.drill-gallery .drill-note{padding-bottom:12px}
+.trial-question .drill-gallery .drill-tag{margin:0;padding:2px 10px;border:1px solid #285c43;border-radius:99px;font-size:13px;font-weight:650;color:#285c43}
+.drill-proof{margin-top:16px;padding:4px 16px 12px;border:1px solid #c6a95e;border-radius:10px;background:#fffdf3}
+
+.tile{--tile-width:40px;--tile-height:56px;display:inline-flex;flex:none;width:var(--tile-width);height:var(--tile-height);background:#fffdf6;border:1px solid #b6b7a6;border-bottom:3px solid #8eab9a;border-radius:4px;vertical-align:middle}
+.tile-small{--tile-width:24px;--tile-height:34px;border-radius:3px}
+.tile-back{background:repeating-linear-gradient(45deg,#376b5e 0,#376b5e 3px,#316355 3px,#316355 6px);border-color:#244b3d}
+.tile.is-fresh{border-bottom:5px solid #a5571b}.tile.is-claimed{border:2px dashed #6d7a6c;opacity:.75}
+#drill .tile-row{gap:4px;align-items:center;min-width:0}
+
+.drill-facts{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0 0 16px;padding:0}.drill-facts li{font-size:13px;padding:4px 12px;border:1px solid #cbd7c2;border-radius:99px;background:#eaf0e3}
+.drill-board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.drill-player{min-width:0;padding:12px;border:1px solid #d6ddd2;border-radius:10px;background:#f8f9f1}
+#drill .drill-player h3{font-size:14px;margin:0 0 8px}.drill-dealer{display:inline-block;margin-left:8px;padding:0 8px;border:1px solid #285c43;border-radius:4px;font-size:12px}
+.drill-row{display:grid;grid-template-columns:32px minmax(0,1fr);gap:8px;align-items:start;margin-top:8px;font-size:13px}.drill-label{color:#58695f;font-size:12px;line-height:1.75}
+.drill-meld{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin-right:6px}.drill-meld>span:first-child{font-size:12px;margin-right:2px}
+
+.drill-form{margin-top:20px}.drill-form fieldset{margin-top:16px;padding:12px 16px 16px;background:#fffef9}.drill-form fieldset:disabled{background:#f4f5ec}
+.drill-stances{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.drill-claims{display:flex;flex-wrap:wrap;gap:8px}
+.drill-form .drill-option{min-height:48px;padding:8px 14px;border:1px solid #b2c3a8;border-radius:8px;align-items:center}
+.drill-option strong{display:block}.drill-stances .drill-option span>span{display:block;font-size:12px;line-height:1.5;color:#58695f}
+.drill-option input{margin:0}.drill-option:has(input:checked){border-color:#285c43;box-shadow:inset 0 0 0 1px #285c43;background:#eaf0e3}
+.drill-hand{display:flex;flex-wrap:wrap;gap:4px;padding-top:4px}
+.drill-form .drill-tile{position:relative;flex-direction:column;align-items:center;gap:0;padding:4px 2px 0;border-radius:6px}
+.drill-tile input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.drill-tile input:focus-visible~.tile{outline:3px solid #33744b;outline-offset:3px}
+.drill-tile input:checked~.tile{border:3px solid #285c43;margin-top:-4px;margin-bottom:4px}
+.drill-mark{visibility:hidden;font-size:13px;line-height:20px;font-weight:700;color:#285c43}.drill-tile input:checked~.drill-mark,.is-banned .drill-mark{visibility:visible}
+.is-banned{cursor:default}.is-banned input{cursor:default}.is-banned .tile{opacity:.45}.is-banned .drill-mark{color:#54624f}
+.drill-form .drill-missing{margin:12px 0;color:#8f3222;font-size:14px;font-weight:650}.drill-form .drill-missing:empty{margin:0}
+.drill-form>button.drill-confirm,.drill-confirm{width:min(100%,280px);margin-top:12px;font-size:16px}
+
+.drill-reveal{margin-top:24px;border-top:1px solid #d7ddd3}.drill-reveal>*,.drill-replay>*{min-width:0;max-width:100%}
+.trial-question .drill-verdict{font-size:16px;font-weight:650;padding:12px 16px;border-left:4px solid #285c43;background:#eaf0e3}
+.drill-reveal .drill-actions{position:sticky;bottom:0}.drill-actions{display:flex;flex-wrap:wrap;gap:8px;padding:12px 0;margin-top:16px;background:#fffef9;border-top:1px solid #d7ddd3}.drill-actions button{flex:0 1 240px}
+.drill-replay{border:1px solid #d6ddd2;border-radius:8px;padding:0 16px;margin-top:8px}.drill-replay summary{font-size:14px;font-weight:650}.drill-replay[open]{padding-bottom:16px}
+.drill-ledger{width:100%;border-collapse:collapse;font-size:13px}.drill-ledger :is(th,td){text-align:left;padding:8px 6px;border-top:1px solid #d7ddd3;overflow-wrap:anywhere}.drill-ledger :is(th,td):is(:first-child,:last-child){white-space:nowrap}
+
+@media(max-width:1100px){.drill-board{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){
+  .drill-board,.drill-stances{grid-template-columns:minmax(0,1fr)}.trial-page-header span{display:none}
+  .drill-player{padding:8px 10px}.drill-form fieldset{padding:8px 8px 12px}
+  .drill-hand{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:2px}.drill-hand>.tile{justify-self:center}
+  .tile-hand{--tile-width:34px;--tile-height:48px}.drill-confirm{width:100%}
+  .drill-actions button{flex:1 1 0;padding-inline:4px;font-size:13px}
+}
+@media(forced-colors:active){.drill-option:has(input:checked){outline:3px solid Highlight}.drill-tile input:checked~.tile{outline:3px solid Highlight}.drill-player,.drill-option{border-color:CanvasText}}

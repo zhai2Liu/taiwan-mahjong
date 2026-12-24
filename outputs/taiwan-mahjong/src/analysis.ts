@@ -46,57 +46,64 @@ export function publicPool(o: Observation): TilePool {
   return { source: 'public', counts };
 }
 
-/** One bounded cache per decision. Targets are five groups plus a pair, capped by declared tiles. */
+// 花色拆解只取決於張數與容量，和牌局無關，因此跨決策共用；滿了整批清空，不影響結果。
+// ponytail: whole-cache reset; use an LRU only if a measured workload thrashes.
+const PROFILE_CACHE_LIMIT = 100_000;
+const profileCache = new Map<number, number[]>();
+
+/** Targets are five groups plus a pair, capped by declared tiles. */
 export function createAnalyzer(pool: TilePool) {
   if (!pool || !['exact', 'public'].includes(pool.source) || !Array.isArray(pool.counts) || pool.counts.length !== 34 || Array.from(pool.counts).some(n => !Number.isInteger(n) || n < 0 || n > 4)) throw new Error('INVALID_TILE_POOL');
   const remaining = [...pool.counts], source = pool.source;
   const total = remaining.reduce((a, b) => a + b, 0);
-  const cache = new Map<string, number[]>(), distances = new Map<string, number>();
+  const cache = profileCache;
 
   // Scan target tiles from left to right. a/b are sequence starts from the previous two ranks.
   // Slot = groups*2 + pair; value = minimum missing tiles to that valid suit target.
+  // Three equal sequences use the same tiles as three triplets, so two starts per rank cover every target.
   function profiles(have: number[], cap: number[], suited: boolean, a = 0, b = 0): number[] {
-    const key = `${+suited}:${a}${b}:${have.join('')}:${cap.join('')}`;
+    let h = 1, c = 1; // Leading 1 keeps suffix length in the base-5 code; the key stays below 2^53.
+    for (let i = 0; i < have.length; i++) { h = h * 5 + have[i]; c = c * 5 + cap[i]; }
+    const key = ((c * 3906250 + h) * 9 + a * 3 + b) * 2 + (suited ? 1 : 0);
     const saved = cache.get(key);
     if (saved) return saved;
     const result = Array<number>(12).fill(Infinity);
     if (!have.length) { if (!a && !b) result[0] = 0; }
-    else for (let start = 0; start <= (suited && have.length > 2 ? cap[0] - a - b : 0); start++) {
-      for (let triplet = 0; triplet <= 1; triplet++) for (let pair = 0; pair <= 1; pair++) {
-        const wanted = a + b + start + triplet * 3 + pair * 2;
-        if (wanted > cap[0]) continue;
-        const rest = profiles(have.slice(1), cap.slice(1), suited, start, a);
-        const missing = Math.max(0, wanted - have[0]);
-        for (let slot = 0; slot < 12; slot++) {
-          const m = (slot >> 1) + start + triplet, p = (slot & 1) + pair;
-          if (m <= 5 && p <= 1) result[m * 2 + p] = Math.min(result[m * 2 + p], rest[slot] + missing);
+    else {
+      const restHave = have.slice(1), restCap = cap.slice(1), starts = suited && have.length > 2 ? Math.min(2, cap[0] - a - b) : 0;
+      for (let start = 0; start <= starts; start++) {
+        const rest = a + b + start <= cap[0] ? profiles(restHave, restCap, suited, start, a) : null;
+        if (rest) for (let triplet = 0; triplet <= 1; triplet++) for (let pair = 0; pair <= 1; pair++) {
+          const wanted = a + b + start + triplet * 3 + pair * 2;
+          if (wanted > cap[0]) continue;
+          const missing = Math.max(0, wanted - have[0]);
+          for (let slot = 0; slot < 12; slot++) {
+            const m = (slot >> 1) + start + triplet, p = (slot & 1) + pair;
+            if (m <= 5 && p <= 1) result[m * 2 + p] = Math.min(result[m * 2 + p], rest[slot] + missing);
+          }
         }
       }
     }
+    if (cache.size >= PROFILE_CACHE_LIMIT) cache.clear();
     cache.set(key, result); return result;
   }
+  function merge(x: number[], y: number[]): number[] {
+    const next = Array<number>(12).fill(Infinity);
+    for (let i = 0; i < 12; i++) if (x[i] !== Infinity) for (let j = 0; j < 12; j++) {
+      const m = (i >> 1) + (j >> 1), p = (i & 1) + (j & 1);
+      if (m <= 5 && p <= 1) next[m * 2 + p] = Math.min(next[m * 2 + p], x[i] + y[j]);
+    }
+    return next;
+  }
+  const suitProfile = (have: number[], cap: number[], suit: number) => {
+    const end = suit === 3 ? 34 : suit * 9 + 9;
+    return profiles(have.slice(suit * 9, end), cap.slice(suit * 9, end), suit < 3);
+  };
   function combine(have: number[], cap: number[]) {
     const steps = [Array<number>(12).fill(Infinity)]; steps[0][0] = 0;
-    const parts: number[][] = [];
-    for (let suit = 0; suit < 4; suit++) {
-      const end = suit === 3 ? 34 : suit * 9 + 9;
-      const part = profiles(have.slice(suit * 9, end), cap.slice(suit * 9, end), suit < 3);
-      parts.push(part);
-      const next = Array<number>(12).fill(Infinity);
-      for (let x = 0; x < 12; x++) for (let y = 0; y < 12; y++) {
-        const m = (x >> 1) + (y >> 1), p = (x & 1) + (y & 1);
-        if (m <= 5 && p <= 1) next[m * 2 + p] = Math.min(next[m * 2 + p], steps[suit][x] + part[y]);
-      }
-      steps.push(next);
-    }
+    const parts = [0, 1, 2, 3].map(suit => suitProfile(have, cap, suit));
+    for (const part of parts) steps.push(merge(steps.at(-1)!, part));
     return { steps, parts };
-  }
-  function distance(have: number[], cap: number[], open: number): number {
-    const key = `${open}:${have.join('')}:${cap.join('')}`;
-    const saved = distances.get(key);
-    if (saved !== undefined) return saved;
-    const value = combine(have, cap).steps[4][(5 - open) * 2 + 1] - 1;
-    distances.set(key, value); return value;
   }
   function example(have: number[], cap: number[], melds: Meld[]): ShapeExample {
     const { steps, parts } = combine(have, cap);
@@ -111,7 +118,7 @@ export function createAnalyzer(pool: TilePool) {
     function trace(h: number[], c: number[], suited: boolean, offset: number, wantedSlot: number, a = 0, b = 0): void {
       if (!h.length) return;
       const cost = profiles(h, c, suited, a, b)[wantedSlot];
-      for (let start = 0; start <= (suited && h.length > 2 ? c[0] - a - b : 0); start++) {
+      for (let start = 0; start <= (suited && h.length > 2 ? Math.min(2, c[0] - a - b) : 0); start++) {
         for (let triplet = 0; triplet <= 1; triplet++) for (let pair = 0; pair <= 1; pair++) {
           const n = a + b + start + triplet * 3 + pair * 2;
           const m = (wantedSlot >> 1) - start - triplet, p = (wantedSlot & 1) - pair;
@@ -150,12 +157,21 @@ export function createAnalyzer(pool: TilePool) {
     if (!prepared) throw new Error('INVALID_ANALYSIS_HAND');
     const { counts, capacity } = prepared;
     if (remaining.some((n, i) => n > capacity[i] - counts[i])) throw new Error('POOL_OVERLAPS_OWN_HAND');
-    const shanten = distance(counts, capacity, melds.length), effectiveTiles: Analysis['effectiveTiles'] = [];
+    const { steps, parts } = combine(counts, capacity), slot = (5 - melds.length) * 2 + 1;
+    const shanten = steps[4][slot] - 1, effectiveTiles: Analysis['effectiveTiles'] = [];
     // E17 comparisons must use discards() first; a completed E17 needs no further improvement.
-    if (effective === 16) for (let i = 0; i < 34; i++) if (counts[i] < capacity[i]) {
-      counts[i]++;
-      if (distance(counts, capacity, melds.length) < shanten) effectiveTiles.push({ kind: KINDS[i], count: remaining[i] });
-      counts[i]--;
+    // One draw changes one suit, so the other three are merged once per suit.
+    if (effective === 16) for (let suit = 0; suit < 4; suit++) {
+      const others = parts.reduce((all, part, i) => i === suit ? all : merge(all, part), steps[0]);
+      for (let i = suit * 9; i < (suit === 3 ? 34 : suit * 9 + 9); i++) if (counts[i] < capacity[i]) {
+        counts[i]++;
+        const part = suitProfile(counts, capacity, suit);
+        counts[i]--;
+        for (let j = 0; j < 12; j++) {
+          const m = (slot >> 1) - (j >> 1), p = 1 - (j & 1);
+          if (m >= 0 && part[j] + others[m * 2 + p] - 1 < shanten) { effectiveTiles.push({ kind: KINDS[i], count: remaining[i] }); break; }
+        }
+      }
     }
     const improving = effectiveTiles.reduce((n, t) => n + t.count, 0);
     return { shanten, effective, improving, total, probability: total ? improving / total : null, source, effectiveTiles, example: withExample ? example(counts, capacity, melds) : null };

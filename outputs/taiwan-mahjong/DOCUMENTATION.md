@@ -11,6 +11,7 @@
 | [ROADMAP.md](ROADMAP.md) | v1.0完成條件與未來方向 |
 | [BACKLOG.md](BACKLOG.md) | 只有使用者能啟動的候選 |
 | [MAINTENANCE.md](MAINTENANCE.md) | 模組、規則及保存契約 |
+| [STRATEGY-MODEL.md](STRATEGY-MODEL.md) | 攻守量化的算法、準度、強度與限制 |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | 部署與回復 |
 
 [作品介紹](../../README.md) · [工作規範](../../AGENTS.md)

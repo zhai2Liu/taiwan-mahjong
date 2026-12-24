@@ -1,0 +1,152 @@
+{
+ "hands": 30000,
+ "decisions": 393698,
+ "themes": {
+  "efficiency": {
+   "name": "牌效選擇",
+   "count": 4462,
+   "gain": 5.51,
+   "margin": 2.36,
+   "better": 0.273,
+   "same": 0.519
+  },
+  "waitWide": {
+   "name": "選聽口",
+   "count": 2361,
+   "gain": 19.86,
+   "margin": 3.83,
+   "better": 0.405,
+   "same": 0.329
+  },
+  "callFaster": {
+   "name": "吃碰加速",
+   "count": 9553,
+   "gain": 9.93,
+   "margin": 1.71,
+   "better": 0.404,
+   "same": 0.283
+  },
+  "callTenpai": {
+   "name": "吃碰搶聽牌",
+   "count": 9278,
+   "gain": 18.81,
+   "margin": 1.58,
+   "better": 0.426,
+   "same": 0.319
+  },
+  "hold": {
+   "name": "忍住不吃碰",
+   "count": 1250,
+   "gain": 10.58,
+   "margin": 4.14,
+   "better": 0.35,
+   "same": 0.392
+  },
+  "holdTenpai": {
+   "name": "聽牌後不換聽",
+   "count": 2404,
+   "gain": 22.2,
+   "margin": 3.89,
+   "better": 0.452,
+   "same": 0.28
+  },
+  "dodge": {
+   "name": "避開危險牌",
+   "count": 725,
+   "gain": 4.19,
+   "margin": 3.72,
+   "better": 0.222,
+   "same": 0.618
+  },
+  "retreat": {
+   "name": "退一步防守",
+   "count": 237,
+   "gain": 4.51,
+   "margin": 4.04,
+   "better": 0.186,
+   "same": 0.726
+  },
+  "pushTenpai": {
+   "name": "聽牌值得冒險",
+   "count": 4407,
+   "gain": 17.15,
+   "margin": 2.3,
+   "better": 0.356,
+   "same": 0.44
+  }
+ },
+ "picks": [
+  {
+   "theme": "efficiency",
+   "seed": 44,
+   "main": 13,
+   "other": "DISCARD::8p"
+  },
+  {
+   "theme": "waitWide",
+   "seed": 42,
+   "main": 13,
+   "other": "DISCARD::3s"
+  },
+  {
+   "theme": "callFaster",
+   "seed": 5,
+   "main": 7,
+   "other": "PASS::"
+  },
+  {
+   "theme": "callTenpai",
+   "seed": 7,
+   "main": 14,
+   "other": "PASS::"
+  },
+  {
+   "theme": "hold",
+   "seed": 80,
+   "main": 10,
+   "other": "CHI:1p3p:8m"
+  },
+  {
+   "theme": "holdTenpai",
+   "seed": 22,
+   "main": 16,
+   "other": "CHI:2s3s:8s"
+  },
+  {
+   "theme": "dodge",
+   "seed": 807,
+   "main": 19,
+   "other": "DISCARD::5p"
+  },
+  {
+   "theme": "dodge",
+   "seed": 1357,
+   "main": 15,
+   "other": "DISCARD::4s"
+  },
+  {
+   "theme": "retreat",
+   "seed": 157,
+   "main": 17,
+   "other": "DISCARD::3p"
+  },
+  {
+   "theme": "retreat",
+   "seed": 5196,
+   "main": 15,
+   "other": "DISCARD::7p"
+  },
+  {
+   "theme": "pushTenpai",
+   "seed": 197,
+   "main": 13,
+   "other": "DISCARD::1s"
+  },
+  {
+   "theme": "pushTenpai",
+   "seed": 1210,
+   "main": 18,
+   "other": "DISCARD::7z"
+  }
+ ]
+}

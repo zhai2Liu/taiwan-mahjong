@@ -1,0 +1,43 @@
+{
+  "version": "tw16-balance-1",
+  "hands": 20000,
+  "firstSeed": 80000000,
+  "opponents": "正式電腦 ×3",
+  "styles": {
+    "balanced": {
+      "score": 3.91,
+      "win": 0.2701,
+      "dealIn": 0.1495
+    },
+    "attacker": {
+      "score": 3.71,
+      "win": 0.2777,
+      "dealIn": 0.1743,
+      "balancedGain": 0.2,
+      "ci95": [
+        -0.36,
+        0.76
+      ]
+    },
+    "defender": {
+      "score": -17.25,
+      "win": 0.0008,
+      "dealIn": 0.037,
+      "balancedGain": 21.16,
+      "ci95": [
+        20.25,
+        22.06
+      ]
+    },
+    "legacy": {
+      "score": 0.31,
+      "win": 0.2407,
+      "dealIn": 0.1823,
+      "balancedGain": 3.6,
+      "ci95": [
+        2.59,
+        4.62
+      ]
+    }
+  }
+}

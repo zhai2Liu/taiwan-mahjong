@@ -4,13 +4,13 @@
 
 ![專案合成牌例：中央海底、手牌與吃碰選項](outputs/taiwan-mahjong-showcase/01-table.jpg)
 
-**[立即遊玩](https://zhai2liu.github.io/taiwan-mahjong/) · [新手課程](https://zhai2liu.github.io/taiwan-mahjong/learn.html) · [決策題](https://zhai2liu.github.io/taiwan-mahjong/training.html)**
+**[立即遊玩](https://zhai2liu.github.io/taiwan-mahjong/) · [新手課程](https://zhai2liu.github.io/taiwan-mahjong/learn.html) · [決策題](https://zhai2liu.github.io/taiwan-mahjong/training.html) · [每手推敲](https://zhai2liu.github.io/taiwan-mahjong/strategy.html)**
 
 ## 兩分鐘體驗路徑
 
 首頁「操作說明」看兩種吃法 →「純練習模式」選牌比較進牌、打牌再摸一張 →「決策題試讀」作答並看推導。
 
-## 三個亮點
+## 四個亮點
 
 ### 台灣桌規與公平電腦
 
@@ -26,6 +26,13 @@
 
 八課以實際操作串起認牌、組牌、吃碰槓與完整一局；搭配牌效練習、九道決策題、事後解釋和局後檢討，讓玩家比較自己的選擇。
 [課程互動](outputs/taiwan-mahjong/src/learning.ts) · [課程瀏覽器測試](outputs/taiwan-mahjong/test/e2e/learning-round.spec.js) · [決策題與保存](outputs/taiwan-mahjong/src/training.ts)
+
+### 每一手都能推敲攻守
+
+「每手推敲」先讓玩家自己判斷態勢與選擇，再揭曉最攻、均衡、最守三種打法的胡牌率、放槍率與淨期望分，並說明放槍率低於多少才值得打。對戰教練與局後檢討使用同一套量化。
+「精選實戰」從 30,000 局挑出 12 局，公開其中一家的手牌，停在關鍵抉擇解說牌效與攻守，並對照同一副牌改打另一張的結局。
+數字由本專案的電腦互打校準，不是真人統計；另一批牌局的準度與強度對照公開在說明文件。
+[模型、準度與限制](outputs/taiwan-mahjong/STRATEGY-MODEL.md) · [量化引擎](outputs/taiwan-mahjong/src/strategy.ts) · [規則真值測試](outputs/taiwan-mahjong/test/strategy.test.mjs)
 
 ## 技術棧
 

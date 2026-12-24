@@ -2,6 +2,9 @@ import { listeningDistance } from './terms.js';
 import { button, node, tile, tileName } from './view.js';
 import type { buildHandReview } from './hand-review.js';
 import type { Intent } from './model.js';
+import { evaluateStrategy, type StrategyReport } from './strategy.js';
+import { choiceLoss, strategyGapShort, strategySection } from './strategy-view.js';
+import { kindOf } from './tiles.js';
 
 type Review = ReturnType<typeof buildHandReview>;
 type Card = Review['cards'][number];
@@ -46,7 +49,19 @@ export function reviewSummaryRows(card: Card): Row[] {
   const alternatives = card.rows.filter(r => !r.chosen);
   return [...chosen, ...alternatives.filter(r => r.efficiencyPreferred), ...alternatives.filter(r => !r.efficiencyPreferred)].slice(0, 3);
 }
-function candidateView(row: Row, own: number): HTMLElement {
+/** 把當時的選擇對到攻守候選；對不到（槓、胡、放棄胡牌）時只回一句說明，不硬湊分數。 */
+export function reviewStrategy(card: Card): { report: StrategyReport; chosenId: string } | { note: string } {
+  const { observation, chosen } = card.snapshot;
+  if (chosen.type === 'WIN') return { note: '攻守比較：這次選擇胡牌。能胡就先胡，不需要再比較攻守。' };
+  if (observation.legalActions.some(a => a.type === 'WIN')) return { note: '攻守比較：當時可以合法胡牌，均衡打法一律先胡；放棄胡牌的代價不在模型內，所以不列分數。' };
+  if (chosen.type.startsWith('KAN')) return { note: '攻守比較：槓還沒有攻守模型，這次不列淨期望分。' };
+  let report: StrategyReport | null = null;
+  try { report = evaluateStrategy({ ...observation, settlement: null }); } catch { /* 只影響這一區；牌效與安全證明照常顯示。 */ }
+  const used = (a: Intent) => 'ownTiles' in a ? a.ownTiles.map(kindOf).sort().join() : '';
+  const option = report?.options.find(o => o.type === chosen.type && (chosen.type === 'DISCARD' ? o.kind === kindOf(chosen.tileId) : used(o.intent) === used(chosen)));
+  return report && option ? { report, chosenId: option.id } : { note: '攻守比較：這個局面算不出攻守分數，以下只列牌效與安全證明。' };
+}
+function candidateView(row: Row, own: number, scored: boolean): HTMLElement {
   const c = row.candidate, section = node('section', `review-candidate${row.chosen ? ' review-chosen' : ''}`);
   section.append(node('h4', '', `${reviewActionName(c.intent)}${row.chosen ? ' · 你的原選擇' : ''}`));
   if (row.efficiencyPreferred) section.append(node('p', 'review-tag', '限定牌效候選（可並列）'));
@@ -60,10 +75,10 @@ function candidateView(row: Row, own: number): HTMLElement {
     const choices = node('ul');
     for (const d of c.postClaim.discards) choices.append(node('li', '', `打${tileName(d.kind)}：${reviewMetricsText(d.efficiency)}${c.postClaim.preferredKinds.includes(d.kind) ? '（限定牌效並列候選）' : ''}`));
     post.append(choices, node('p', 'muted', c.postClaim.objective)); section.append(post);
-    section.append(node('p', 'muted', '尚未評估吃碰後打牌的安全與整體收益。'));
-  } else section.append(node('p', 'muted', '此動作尚未提供牌效與安全比較；未提供數值不代表零風險。'));
+    section.append(node('p', 'muted', scored ? '這裡只列牌效；後打的放槍率與淨期望分見上方攻守比較。' : '尚未評估吃碰後打牌的安全與整體收益。'));
+  } else section.append(node('p', 'muted', scored && c.intent.type === 'PASS' ? '過的胡牌率、後續放槍率與淨期望分見上方攻守比較。' : '此動作尚未提供牌效與安全比較；未提供數值不代表零風險。'));
   if (c.safety) {
-    section.append(node('p', '', `普通放槍範圍｜${c.safety.opponents.map(p => `${seatName(p.seat, own)}：${p.status === 'proven' ? '有安全證明' : '未證明安全'}`).join('；')}`));
+    section.append(node('p', '', `${scored ? '只看剩餘牌路的安全證明' : '普通放槍範圍'}｜${c.safety.opponents.map(p => `${seatName(p.seat, own)}：${p.status === 'proven' ? '有安全證明' : '未證明安全'}`).join('；')}`));
   }
   return section;
 }
@@ -101,28 +116,34 @@ export function showHandReview(root: HTMLElement, review: Review | null, pending
   else if (review) {
     dialog.append(node('p', 'muted', context !== 'hand' ? review.limitation : `${review.limitation} 本局保留${review.retainedForHand}筆，顯示${review.shown}筆可比較決策。`));
     if (!review.cards.length) dialog.append(node('p', '', '本局尚無可比較的已保存決策。舊牌局、尚未存妥或只有「過」的記錄可能不會出現在這裡。'));
-    const cards: HTMLElement[] = [];
+    const cards: HTMLElement[] = [], results = review.cards.map(reviewStrategy);
+    const losses = results.map(r => 'report' in r ? choiceLoss(r.report, r.chosenId) : -1), first = Math.max(0, losses.indexOf(Math.max(...losses)));
+    const gap = (r: typeof results[number]) => 'report' in r ? strategyGapShort(r.report, r.chosenId) : '未列攻守分數';
     if (review.cards.length > 1) {
+      dialog.append(node('p', 'strategy-summary', `和均衡建議的差距：${results.map((r, i) => `決策 ${i + 1}（${gap(r)}）`).join('、')}。${losses[first] > 0 ? `先看差距最大的決策 ${first + 1}。` : ''}`));
       const label = node('label', 'review-picker', '選擇要檢討的決策');
       const select = node('select'); select.setAttribute('aria-label', '選擇要檢討的決策');
-      review.cards.forEach((card, index) => { const option = node('option', '', `${index + 1}／${review.cards.length} · ${reviewActionName(card.snapshot.chosen)}`); option.value = String(index); select.append(option); });
+      review.cards.forEach((card, index) => { const option = node('option', '', `${index + 1}／${review.cards.length} · ${reviewActionName(card.snapshot.chosen)} · ${gap(results[index])}`); option.value = String(index); select.append(option); });
+      select.value = String(first);
       select.addEventListener('change', () => { cards.forEach((card, i) => card.hidden = i !== Number(select.value)); });
       label.append(select); dialog.append(label);
     }
     for (const [index, card] of review.cards.entries()) {
-      const section = node('article', 'review-card');
-      section.hidden = index !== 0; cards.push(section);
+      const section = node('article', 'review-card'), result = results[index], scored = 'report' in result;
+      section.hidden = index !== first; cards.push(section);
       section.append(node('h3', '', `決策 ${index + 1} · ${reviewActionName(card.snapshot.chosen)}`), node('p', 'muted', card.selectionNote));
       if (card.claimResolution) section.append(node('p', 'notice', reviewClaimText(card)));
+      section.append('report' in result ? strategySection(result.report, card.snapshot.observation.seat, result.chosenId) : node('p', 'notice', result.note));
       const summary = reviewSummaryRows(card);
-      summary.forEach(row => section.append(candidateView(row, card.snapshot.observation.seat)));
+      summary.forEach(row => section.append(candidateView(row, card.snapshot.observation.seat, scored)));
       const rest = card.rows.filter(row => !summary.includes(row));
       if (rest.length) {
         const more = node('details', 'review-more'); more.append(node('summary', '', `其他 ${rest.length} 個合法候選（同牌種副本已合併）`));
-        rest.forEach(row => more.append(candidateView(row, card.snapshot.observation.seat))); section.append(more);
+        rest.forEach(row => more.append(candidateView(row, card.snapshot.observation.seat, scored))); section.append(more);
       }
       section.append(node('p', 'review-limit', '依可見牌計的有效進牌／尚未看見的一般牌是可見資訊下的張數比，包含他家手牌與牌尾，並非實際摸牌率。安全證明只限當時對指定家普通放槍，不含未來自摸、花胡或續莊；未知不等於危險。'));
-      section.append(node('p', 'review-limit', card.evidence.discardPreference.objective), node('p', 'review-limit', card.evidence.overallStrategy.explanation));
+      section.append(node('p', 'review-limit', card.evidence.discardPreference.objective));
+      if (!scored) section.append(node('p', 'review-limit', card.evidence.overallStrategy.explanation));
       if (card.rows.some(r => r.candidate.postClaim)) section.append(node('p', 'review-limit', card.claimNote));
       section.append(visibleContext(card));
       const practice = node('nav', 'review-practice'); practice.setAttribute('aria-label', '同類觀念練習');

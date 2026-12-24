@@ -26,9 +26,9 @@ S1.2a新增指向main的pull_request檢查，不設PR路徑排除，文件PR也�
 
 Vite保留`base: './'`與`outDir: 'site'`，建置資源使用相對路徑，支援帶repository子路徑的首頁；沒有前端路由或深層網址。dist是測試編譯，不能誤作發布產物。
 
-根目錄`.gitattributes`僅固定三個入口HTML為`text eol=lf`；本機實測CRLF經現用Vite可產生部分CRCRLF，與Linux產物有換行差異。Git屬性讓Windows與雲端checkout沿相同LF，[官方eol說明](https://git-scm.com/docs/gitattributes#_eol)為依據；不重寫其他來源或全域Git設定。該檔亦列入main發布觸發。舊checkout的現存CRLF檔需在確認無本機未存編輯後換成LF，再建置；不要強制重置整個工作區。
+根目錄`.gitattributes`僅固定各入口HTML為`text eol=lf`；本機實測CRLF經現用Vite可產生部分CRCRLF，與Linux產物有換行差異。Git屬性讓Windows與雲端checkout沿相同LF，[官方eol說明](https://git-scm.com/docs/gitattributes#_eol)為依據；不重寫其他來源或全域Git設定。該檔亦列入main發布觸發。舊checkout的現存CRLF檔需在確認無本機未存編輯後換成LF，再建置；不要強制重置整個工作區。
 
-S1.2b在共同build內先安裝Chromium（CI含系統依賴），建置後執行核心瀏覽器回歸，再允許main上傳Pages及部署。檢查失敗時保留test-results的截圖／trace七天；這是測試證據artifact，PR仍不產生Pages artifact或取得Pages／OIDC權限。首次下載瀏覽器需要網路，失敗時不得跳過回歸發布。正式site只含index.html／training.html／learn.html與assets，測試範例由Node端注入隔離瀏覽器，不發布。見[S1.2b驗收](docs/archive/S12B-VALIDATION.md)。
+S1.2b在共同build內先安裝Chromium（CI含系統依賴），建置後執行核心瀏覽器回歸，再允許main上傳Pages及部署。檢查失敗時保留test-results的截圖／trace七天；這是測試證據artifact，PR仍不產生Pages artifact或取得Pages／OIDC權限。首次下載瀏覽器需要網路，失敗時不得跳過回歸發布。正式site只含index.html／training.html／learn.html／strategy.html與assets，測試範例由Node端注入隔離瀏覽器，不發布。見[S1.2b驗收](docs/archive/S12B-VALIDATION.md)。
 
 ## 官方Action來源固定（2026-10-18）
 
@@ -57,7 +57,7 @@ S1.2b在共同build內先安裝Chromium（CI含系統依賴），建置後執行
 
 修改src及相應文件／案例，先驗證；以PR提交時檢查通過後再合併到main，main亦會重新驗證／發布。既有直接main推送仍依路徑規則執行，未由本包禁止；不要直接改site產物。每次部署以提交SHA追蹤，正式驗收後記下該SHA。
 
-需要核對正式資源時，先確認指定main部署成功，再於同一來源與依賴版本下建置，執行`npm run verify:release -- https://zhai2liu.github.io/taiwan-mahjong/`。工具從script位置找site/，比對三個HTML（僅將CRLF正規化為LF）及HTML直接引用JS／CSS的SHA-256；共用資源只讀一次，不假定固定資源數。缺檔、內容／資源不同、無JS／CSS、非預期資源路徑、HTTP非200、逾時或轉址均非零退出，不會自動重試或發布。網址須為明確、以斜線結尾的HTTP(S)專案目錄；帳號或網域異動時傳入最終網址，不由工具猜測或跟隨轉址。只針對目前Vite產物，不遍歷動態載入或其他素材；新增此類資源時改用Vite manifest擴充。
+需要核對正式資源時，先確認指定main部署成功，再於同一來源與依賴版本下建置，執行`npm run verify:release -- https://zhai2liu.github.io/taiwan-mahjong/`。工具從script位置找site/，比對site內每個HTML（僅將CRLF正規化為LF）及HTML直接引用JS／CSS的SHA-256；共用資源只讀一次，不假定固定資源數。缺檔、內容／資源不同、無JS／CSS、非預期資源路徑、HTTP非200、逾時或轉址均非零退出，不會自動重試或發布。網址須為明確、以斜線結尾的HTTP(S)專案目錄；帳號或網域異動時傳入最終網址，不由工具猜測或跟隨轉址。只針對目前Vite產物，不遍歷動態載入或其他素材；新增此類資源時改用Vite manifest擴充。
 
 這項檢查證明「目前網址回傳內容與目前site相符」，不單獨證明Git來源、CI、畫面操作或存檔相容。先核對提交SHA／Actions，驗證範圍依AGENTS分級，結果寫入PR描述；不要以重跑舊site得到成功當新版已上線。工具只讀公開頁面，不讀登入資訊或玩家localStorage；測試頁仍不發布。
 
