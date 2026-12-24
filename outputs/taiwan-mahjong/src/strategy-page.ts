@@ -10,6 +10,7 @@ import { BANK } from './strategy-bank.js';
 import { DUEL } from './strategy-duel.js';
 import { GAP } from './strategy-gap.js';
 import { PUSH } from './strategy-push.js';
+import { CLAIM } from './strategy-claim.js';
 import { explain, playRecord, type Exhibit, type Frame, type KeyKind } from './strategy-watch.js';
 import { SHOWCASE } from './strategy-showcase.js';
 import { listeningDistance } from './terms.js';
@@ -76,7 +77,7 @@ function showStart(message = '', focus = true): void {
     node('p', '', `從電腦互打的 ${SHOWCASE.hands.toLocaleString('en-US')} 局裡挑出 ${SHOWCASE.exhibits.length} 局。看得到其中一家的手牌，遇到關鍵抉擇會停下來解說牌效與攻守。`)); choices.append(watch);
   const cases = node('ul', 'drill-cases');
   CASES.forEach((c, i) => { const item = node('li'); item.append(button(`${i + 1}. ${c.title}`, `case-${i}`, () => begin(c.seed, c.from), 'drill-quiet')); cases.append(item); });
-  panel.append(choices, node('h3', '', '實際牌局案例'), node('p', '', '五個例子都取自電腦互打的牌局。先自己決定，再看同一副牌照不同打法會怎麼結束。'), cases, rules(), strength(), accuracy()); show(panel, focus);
+  panel.append(choices, node('h3', '', '實際牌局案例'), node('p', '', '五個例子都取自電腦互打的牌局。先自己決定，再看同一副牌照不同打法會怎麼結束。'), cases, rules(), claiming(), strength(), accuracy()); show(panel, focus);
 }
 /** 整局都照同一種打法，差多少。 */
 function strength(): HTMLElement {
@@ -87,7 +88,7 @@ function strength(): HTMLElement {
   return section;
 }
 const riskBands = PUSH.edges.map((x, i) => i + 1 < PUSH.edges.length ? `${x * 100}～${PUSH.edges[i + 1]! * 100}%` : `${x * 100}% 以上`), distances = ['聽牌', '差一張', '差兩張以上'];
-const verdict = ({ gain, margin }: typeof PUSH.cells[number][number]) => Math.abs(gain) <= margin ? '差不多' : `${gain > 0 ? '衝' : '退'} +${Math.abs(gain).toFixed(0)}`;
+const verdict = ({ gain, margin }: typeof PUSH.cells[number][number], yes = '衝', no = '退') => Math.abs(gain) <= margin ? '差不多' : `${gain > 0 ? yes : no} +${Math.abs(gain).toFixed(0)}`;
 /** 可以帶走的通則：同一副牌分別衝和退的實測，加上各種牌真的放槍的比例。 */
 function rules(): HTMLElement {
   const section = node('section', 'drill-proof drill-accuracy'), push = node('div', 'strategy-scroll'), danger = node('div', 'strategy-scroll'), whole = (n: number) => n.toLocaleString('en-US');
@@ -100,8 +101,19 @@ function rules(): HTMLElement {
     node('p', 'drill-note', '筋牌：他打過同花色差三號的牌，例如他打過四萬，一萬和七萬就是筋牌。對手是本站的電腦，真人的習慣可能不同。'));
   return section;
 }
+/** 吃碰的通則：同一副牌分別叫和過。 */
+function claiming(): HTMLElement {
+  const section = node('section', 'drill-proof drill-accuracy'), scroll = node('div', 'strategy-scroll'), whole = (n: number) => n.toLocaleString('en-US');
+  scroll.append(grid(['吃碰後', '更近聽牌一步', '沒有更近'], ['就聽牌', '差一張', '差兩張', '差三張以上'].map((name, i) => [name, ...CLAIM.cells[i]!.map(c => verdict(c, '吃碰', '過'))])));
+  section.append(node('h3', '', '該不該吃碰？'), node('p', '', `${whole(CLAIM.hands)} 局裡遇到能吃碰的一手，用同一副牌吃碰和過各打到底，共比了 ${whole(CLAIM.count)} 次。「吃碰 +17」是吃碰平均多 17 分。`), scroll, node('p', '', '吃碰後會更近聽牌一步，平均就值得；能直接聽牌的差最多。沒有更近，只是換一組牌，平均都該放過。離聽牌還遠時差距很小，選哪個都影響不大。')); return section;
+}
 /** 這一手落在通則的哪一格；最攻的打法不比最守的危險時不適用。 */
-function ruleText({ attacker, defender }: StrategyReport): string {
+function ruleText({ attacker, defender, options }: StrategyReport): string {
+  const pass = options.find(o => o.type === 'PASS'), claim = options.find(o => o.type === 'CHI' || o.type === 'PON'); // 候選已依淨期望分排序，第一個就是最好的吃碰。
+  if (pass && claim && pass.shanten >= claim.shanten) {
+    const closer = pass.shanten > claim.shanten, cell = CLAIM.cells[Math.min(claim.shanten, 3)]![closer ? 0 : 1]!;
+    return `該不該吃碰：${strategyActionName(claim)}，${closer ? '會更近聽牌一步' : '離聽牌沒有更近'}。同類情況實測 ${cell.count.toLocaleString('en-US')} 次，${Math.abs(cell.gain) <= cell.margin ? '吃碰和過平均差不多' : `${cell.gain > 0 ? '吃碰比過' : '過比吃碰'}平均多 ${Math.abs(cell.gain).toFixed(0)} 分`}；這一手以下面的數字為準。`;
+  }
   const [low] = PUSH.edges; if (attacker.type !== 'DISCARD' || !attacker.winRate || attacker.dealIn < low! || attacker.dealIn - defender.dealIn < low!) return '';
   const at = PUSH.edges.filter(x => attacker.dealIn >= x).length - 1, row = Math.min(attacker.shanten, 2), cell = PUSH.cells[row]![at]!;
   return `衝還是退：衝是${strategyActionName(attacker)}（放槍率 ${percent(attacker.dealIn)}，打完${['就聽牌', '差一張聽牌', '還差兩張以上聽牌'][row]}），退是${strategyActionName(defender)}。同類情況實測 ${cell.count.toLocaleString('en-US')} 次，${Math.abs(cell.gain) <= cell.margin ? '兩種平均差不多' : `${cell.gain > 0 ? '衝比退' : '退比衝'}平均多 ${Math.abs(cell.gain).toFixed(0)} 分`}；這一手以下面的數字為準。`;

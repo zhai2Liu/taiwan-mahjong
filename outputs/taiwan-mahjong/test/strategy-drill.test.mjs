@@ -9,6 +9,7 @@ import { percent } from '../dist/strategy-view.js';
 import { BANK } from '../dist/strategy-bank.js';
 import { GAP } from '../dist/strategy-gap.js';
 import { PUSH } from '../dist/strategy-push.js';
+import { CLAIM } from '../dist/strategy-claim.js';
 import { DUEL } from '../dist/strategy-duel.js';
 import { CASES, MAX_SEED, bankHand, bankSeed, caseOf, drillUrl, endings, findKey, isKeyMoment, leanOf, optionOf, play, randomSeed, readParams, rehearse, settle, startHand, summarize, turnOf } from '../dist/strategy-drill.js';
 
@@ -98,6 +99,11 @@ test('該衝還是該退：頁面的通則由實測撐得住，放槍率越高�
   for (const row of cells) row.forEach((c, i) => { assert.ok(c.count >= 200); assert.ok(Math.abs(c.gain - c.predicted) <= c.margin * 2); if (i) assert.ok(c.gain < row[i - 1].gain); });
   // 牌的線索：他打過的、字牌最安全，中張最危險；亮兩組同花色的那一門放槍反而比二～八少。
   for (const m of [0, 1, 2]) { const rate = tag => danger[tag][m].rate; for (const tag of ['ownDiscard', 'fewLeft', 'liveHonor']) assert.ok(rate(tag) < rate('edge')); assert.ok(rate('edge') < rate('plain') && rate('plain') < rate('middle')); if (m) assert.ok(rate('sameSuit') < rate('plain')); }
+});
+
+test('該不該吃碰：更近聽牌一步才值得，沒有更近就放過；離聽牌越遠差距越小', () => {
+  const { cells, count } = CLAIM; assert.equal(cells.flat().reduce((n, c) => n + c.count, 0), count); assert.ok(count > 50_000);
+  cells.forEach(([closer, same], i) => { assert.ok(closer.gain > closer.margin); assert.ok(-same.gain > same.margin); assert.equal(Math.sign(closer.predicted), 1); assert.equal(Math.sign(same.predicted), -1); if (i) { assert.ok(closer.gain < cells[i - 1][0].gain); assert.ok(same.gain > cells[i - 1][1].gain); } });
 });
 
 test('照著打有多好：頁面數字和 STRATEGY-DUEL.json 一致，結論由數字撐得住', () => {
