@@ -72,3 +72,4 @@ html{scroll-padding:12px 0 88px}
   .drill-actions button{flex:1 1 0;padding-inline:4px;font-size:13px}
 }
 @media(forced-colors:active){.drill-option:has(input:checked){outline:3px solid Highlight}.drill-tile input:checked~.tile{outline:3px solid Highlight}.drill-player,.drill-option{border-color:CanvasText}}
+.drill-fold{padding-block:0;margin-top:10px}.drill-fold[open]{padding-bottom:12px}.drill-fold summary{padding:12px 0;cursor:pointer}.drill-fold summary h3{display:inline;margin:0 0 0 4px;font-size:16px}.drill-fold summary p{margin:4px 0 0}.drill-fold summary:focus-visible{outline:3px solid #285c43;outline-offset:2px}

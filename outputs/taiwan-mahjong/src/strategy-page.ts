@@ -77,13 +77,17 @@ function showStart(message = '', focus = true): void {
     node('p', '', `從電腦互打的 ${SHOWCASE.hands.toLocaleString('en-US')} 局裡挑出 ${SHOWCASE.exhibits.length} 局。看得到其中一家的手牌，遇到關鍵抉擇會停下來解說牌效與攻守。`)); choices.append(watch);
   const cases = node('ul', 'drill-cases');
   CASES.forEach((c, i) => { const item = node('li'); item.append(button(`${i + 1}. ${c.title}`, `case-${i}`, () => begin(c.seed, c.from), 'drill-quiet')); cases.append(item); });
-  panel.append(choices, node('h3', '', '實際牌局案例'), node('p', '', '五個例子都取自電腦互打的牌局。先自己決定，再看同一副牌照不同打法會怎麼結束。'), cases, rules(), claiming(), strength(), accuracy()); show(panel, focus);
+  panel.append(choices, node('h3', '', '實際牌局案例'), node('p', '', '五個例子都取自電腦互打的牌局。先自己決定，再看同一副牌照不同打法會怎麼結束。'), cases, node('h3', '', '實測出來的結論'), node('p', '', '點開可以看完整數字。'), rules(), claiming(), strength(), accuracy()); show(panel, focus);
 }
 /** 整局都照同一種打法，差多少。 */
+/** 開頭的實測結論：收合時只看一句話，點開才看表格。 */
+function fold(title: string, gist: string, className = ''): HTMLElement {
+  const box = node('details', `drill-proof drill-fold ${className}`), head = node('summary'); head.append(node('h3', '', title), node('p', '', gist)); box.append(head); return box;
+}
 function strength(): HTMLElement {
-  const section = node('section', 'drill-proof'), scroll = node('div', 'strategy-scroll'), { balanced, attacker, legacy } = DUEL.styles, [low, high] = legacy.ci95!;
+  const section = fold('照著打有多好？', `平均每局比電腦原本的打法多 ${DUEL.styles.legacy.balancedGain!.toFixed(1)} 分。`), scroll = node('div', 'strategy-scroll'), { balanced, attacker, legacy } = DUEL.styles, [low, high] = legacy.ci95!;
   scroll.append(grid(['整局的打法', '平均每局', '胡牌率', '放槍率'], ([['balanced', '均衡'], ['attacker', '最攻'], ['legacy', '電腦原本'], ['defender', '最守']] as const).map(([key, name]) => { const s = DUEL.styles[key]; return [name, `${s.score > 0 ? '+' : ''}${s.score.toFixed(1)} 分`, percent(s.win), percent(s.dealIn)]; })));
-  section.append(node('h3', '', '照著打有多好？'), node('p', '', `同一副牌打 ${DUEL.hands.toLocaleString('en-US')} 局，只換自己這一家的打法，其他三家都是本站的電腦。`), scroll,
+  section.append(node('p', '', `同一副牌打 ${DUEL.hands.toLocaleString('en-US')} 局，只換自己這一家的打法，其他三家都是本站的電腦。`), scroll,
     node('p', '', `照均衡打，平均每局比電腦原本的打法多 ${legacy.balancedGain!.toFixed(1)} 分（95% 區間 ${low.toFixed(1)}～${high.toFixed(1)}）。和最攻比，得分分不出高下，但放槍率少 ${((attacker.dealIn - balanced.dealIn) * 100).toFixed(1)} 個百分點。每一手都挑最安全的牌，幾乎胡不了，平均大輸。`));
   return section;
 }
@@ -91,11 +95,11 @@ const riskBands = PUSH.edges.map((x, i) => i + 1 < PUSH.edges.length ? `${x * 10
 const verdict = ({ gain, margin }: typeof PUSH.cells[number][number], yes = '衝', no = '退') => Math.abs(gain) <= margin ? '差不多' : `${gain > 0 ? yes : no} +${Math.abs(gain).toFixed(0)}`;
 /** 可以帶走的通則：同一副牌分別衝和退的實測，加上各種牌真的放槍的比例。 */
 function rules(): HTMLElement {
-  const section = node('section', 'drill-proof drill-accuracy'), push = node('div', 'strategy-scroll'), danger = node('div', 'strategy-scroll'), whole = (n: number) => n.toLocaleString('en-US');
+  const section = fold('該衝還是該退？', '聽牌了就衝。差一張聽牌，放槍率 10% 以下才衝。', 'drill-accuracy'), push = node('div', 'strategy-scroll'), danger = node('div', 'strategy-scroll'), whole = (n: number) => n.toLocaleString('en-US');
   push.append(grid(['放槍率', ...distances], riskBands.map((band, i) => [band, ...PUSH.cells.map(row => verdict(row[i]!))])));
   danger.append(grid(['他亮出幾組', '0～1', '2', '3', '4 以上'], ([['ownDiscard', '他自己打過的牌'], ['fewLeft', '字牌，外面最多剩一張'], ['liveHonor', '字牌，外面還有兩張以上'], ['edge', '一、九'], ['suji', '筋牌'], ['plain', '二、八'], ['middle', '三～七']] as const)
     .map(([tag, name]) => [name, ...PUSH.danger[tag].map(({ rate }) => rate === null ? '—' : percent(rate))])));
-  section.append(node('h3', '', '該衝還是該退？'), node('p', '', `「衝」是選進攻最好的打法，「退」是改打最安全的一張。${whole(PUSH.hands)} 局裡遇到要冒險的一手，就用同一副牌兩種各打到底，共比了 ${whole(PUSH.count)} 次。直欄是衝的那張打完後離聽牌多遠；「衝 +27」是衝平均多 27 分。`), push,
+  section.append(node('p', '', `「衝」是選進攻最好的打法，「退」是改打最安全的一張。${whole(PUSH.hands)} 局裡遇到要冒險的一手，就用同一副牌兩種各打到底，共比了 ${whole(PUSH.count)} 次。直欄是衝的那張打完後離聽牌多遠；「衝 +27」是衝平均多 27 分。`), push,
     node('p', '', '已經聽牌，平均都該衝。差一張聽牌，放槍率 10% 以下衝，10～20% 差不多，20% 以上退。差兩張以上，衝也多不了幾分，放槍率 20% 以上就退。這是平均；手牌特別大或特別小時，看當時的建議。'),
     node('h4', '', '這張牌大概多危險？'), node('p', '', '牌河打了 8 張以後，這種牌真的放槍給其中一家的比例。三家各查一次再加起來，就是這張的放槍率。'), danger,
     node('p', 'drill-note', '筋牌：他打過同花色差三號的牌，例如他打過四萬，一萬和七萬就是筋牌。對手是本站的電腦，真人的習慣可能不同。'));
@@ -103,9 +107,9 @@ function rules(): HTMLElement {
 }
 /** 吃碰的通則：同一副牌分別叫和過。 */
 function claiming(): HTMLElement {
-  const section = node('section', 'drill-proof drill-accuracy'), scroll = node('div', 'strategy-scroll'), whole = (n: number) => n.toLocaleString('en-US');
+  const section = fold('該不該吃碰？', '吃碰後更近聽牌一步才值得，沒有更近就放過。', 'drill-accuracy'), scroll = node('div', 'strategy-scroll'), whole = (n: number) => n.toLocaleString('en-US');
   scroll.append(grid(['吃碰後', '更近聽牌一步', '沒有更近'], ['就聽牌', '差一張', '差兩張', '差三張以上'].map((name, i) => [name, ...CLAIM.cells[i]!.map(c => verdict(c, '吃碰', '過'))])));
-  section.append(node('h3', '', '該不該吃碰？'), node('p', '', `${whole(CLAIM.hands)} 局裡遇到能吃碰的一手，用同一副牌吃碰和過各打到底，共比了 ${whole(CLAIM.count)} 次。「吃碰 +17」是吃碰平均多 17 分。`), scroll, node('p', '', '吃碰後會更近聽牌一步，平均就值得；能直接聽牌的差最多。沒有更近，只是換一組牌，平均都該放過。離聽牌還遠時差距很小，選哪個都影響不大。')); return section;
+  section.append(node('p', '', `${whole(CLAIM.hands)} 局裡遇到能吃碰的一手，用同一副牌吃碰和過各打到底，共比了 ${whole(CLAIM.count)} 次。「吃碰 +17」是吃碰平均多 17 分。`), scroll, node('p', '', '吃碰後會更近聽牌一步，平均就值得；能直接聽牌的差最多。沒有更近，只是換一組牌，平均都該放過。離聽牌還遠時差距很小，選哪個都影響不大。')); return section;
 }
 /** 這一手落在通則的哪一格；最攻的打法不比最守的危險時不適用。 */
 function ruleText({ attacker, defender, options }: StrategyReport): string {
@@ -120,9 +124,9 @@ function ruleText({ attacker, defender, options }: StrategyReport): string {
 }
 /** 建議準不準：模型說的分差，對照同一副牌各打到底的實際分差。 */
 function accuracy(): HTMLElement {
-  const section = node('section', 'drill-proof drill-accuracy'), scroll = node('div', 'strategy-scroll'), whole = (n: number) => n.toLocaleString('en-US');
+  const section = fold('這套建議準不準？', `模型說均衡多 ${GAP.all.predicted.toFixed(1)} 分，實際多 ${GAP.all.actual.toFixed(1)} 分。`, 'drill-accuracy'), scroll = node('div', 'strategy-scroll'), whole = (n: number) => n.toLocaleString('en-US');
   scroll.append(grid(['模型說多', '比較次數', '實際多'], GAP.bins.map(({ predicted, count, actual, margin }) => [`${predicted.toFixed(1)} 分`, whole(count), `${actual.toFixed(1)} 分（±${margin.toFixed(1)}）`])));
-  section.append(node('h3', '', '這套建議準不準？'), node('p', '', `另外打 ${whole(GAP.hands)} 局來驗證：抽出 ${whole(GAP.all.count)} 個決定，把均衡建議和另一個選擇用同一副牌各打到底。`), scroll,
+  section.append(node('p', '', `另外打 ${whole(GAP.hands)} 局來驗證：抽出 ${whole(GAP.all.count)} 個決定，把均衡建議和另一個選擇用同一副牌各打到底。`), scroll,
     node('p', '', `平均下來，模型說均衡多 ${GAP.all.predicted.toFixed(1)} 分，實際多 ${GAP.all.actual.toFixed(1)} 分。模型說差越多，實際就差越多；說差不到 1 分的，選哪個都差不多。`), node('p', 'drill-note', '這是很多局的平均，單獨一局還是看牌運。對手是本站的電腦，不是真人。'));
   return section;
 }

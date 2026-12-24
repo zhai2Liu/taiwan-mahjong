@@ -249,6 +249,7 @@ test('精選實戰：清單列出固定牌局，播放停在關鍵抉擇，可�
 test('該衝還是該退：開頭有實測通則，作答後標出這一手落在哪一格', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 }); await page.goto('/strategy.html');
   const section = page.locator('.drill-proof', { has: page.getByRole('heading', { name: '該衝還是該退？', exact: true }) }), rows = section.locator('table').first().locator('tbody tr');
+  await expect(rows.first()).toBeHidden(); await expect(section.locator('summary')).toContainText('聽牌了就衝'); await section.locator('summary').focus(); await page.keyboard.press('Enter'); await expect(rows.first()).toBeVisible();
   await expect(rows).toHaveText([/^2～5%衝 \+\d+衝 \+\d+衝 \+\d+$/, /^5～10%衝 \+\d+衝 \+\d+差不多$/, /^10～20%衝 \+\d+差不多差不多$/, /^20% 以上衝 \+\d+退 \+\d+退 \+\d+$/]); expect(await section.locator('.strategy-scroll').first().evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   const claim = page.locator('.drill-proof', { has: page.getByRole('heading', { name: '該不該吃碰？', exact: true }) }); await expect(claim.locator('tbody tr')).toHaveText(['就聽牌', '差一張', '差兩張', '差三張以上'].map(name => new RegExp(`^${name}吃碰 \\+\\d+過 \\+\\d+$`)));
   await expect(section.locator('table').nth(1).locator('tbody tr')).toHaveCount(7); await expect(section).not.toContainText('NaN'); expect(await fits(page)).toBe(true);
