@@ -429,7 +429,7 @@ function showWatch(exhibit: Exhibit, frames: Frame[], focus: boolean): void {
       const section = keySection(frame, place);
       if (at === main) {
         const { options, balanced } = decision!.report!, mine = options.find(x => x.id === answer)!;
-        section.querySelector('.drill-verdict')!.after(node('p', '', mine === balanced ? '你選的和示範家一樣。' : `你選的是${strategyActionName(mine)}，看看下面差在哪裡。`)); section.append(proof(exhibit, frame, frames[last].observation));
+        section.querySelector('.drill-verdict')!.after(node('p', '', mine === balanced ? '你選的和示範家一樣。' : `你選的是${strategyActionName(mine)}，看看下面差在哪裡。`), proof(exhibit, frame, frames[last].observation));
       }
       stage.append(section);
     }

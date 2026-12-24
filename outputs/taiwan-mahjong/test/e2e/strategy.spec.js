@@ -133,6 +133,13 @@ test('題庫選了沒列入實測的牌，可以當場重洗自己的選擇', as
   await expect(page.locator('.drill-proof').nth(1).locator('tbody tr')).toHaveText([/（均衡）/, /打三筒【你的選擇】/], { timeout: 20_000 }); expect(await fits(page)).toBe(true);
 });
 
+test('精選實戰選完後，成效緊接在作答結果下面，不必滑過整段解說', async ({ page }) => {
+  await page.goto('/strategy.html?seed=1144&from=watch'); await page.getByRole('button', { name: '直接看主題那一手', exact: true }).click();
+  await page.locator('.drill-key .drill-actions button').first().click();
+  const order = await page.locator('.drill-key').evaluate(key => [...key.children].map(e => e.className || e.textContent));
+  expect(order.indexOf('drill-proof')).toBe(order.indexOf('drill-verdict') + 2); expect(order.indexOf('drill-proof')).toBeLessThan(order.indexOf('牌效怎麼看'));
+});
+
 test('題庫抽到案例的牌局仍當題目，從案例清單進去才是案例', async ({ page }) => {
   // 固定亂數，第一題必定抽到題庫第 10 題（種子 1210，也是案例 1）。
   await page.addInitScript(() => { const real = crypto.getRandomValues.bind(crypto); crypto.getRandomValues = a => a instanceof Uint32Array && a.length === 1 ? a.fill(8) : real(a); });

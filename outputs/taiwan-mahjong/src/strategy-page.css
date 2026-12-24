@@ -9,6 +9,7 @@ html{scroll-padding:12px 0 88px}
 #drill .drill-reveal>h3{font-size:18px}
 #drill :is(h2,h3):focus{outline:none}#drill :is(h2,h3):focus-visible{outline:3px solid #33744b}
 .drill-quiet{background:#fffef9;color:#28533e;border-color:#92a78e}.drill-quiet:hover:not(:disabled){background:#eaf0e3}
+.trial-question>.drill-quiet{margin-bottom:12px}
 .drill-link{display:block;margin-top:16px;padding-inline:0;background:none;border-color:transparent;color:#285e49;text-decoration:underline;text-underline-offset:4px}.drill-link:hover:not(:disabled){background:none;text-decoration-thickness:2px}
 .trial-question .drill-note{font-size:12px;color:#58695f;margin:8px 0}
 .drill-starts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}.drill-starts button{width:100%}.drill-starts p{font-size:14px;margin:8px 0 0}
