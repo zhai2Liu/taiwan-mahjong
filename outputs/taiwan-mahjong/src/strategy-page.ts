@@ -370,6 +370,8 @@ function effect({ theme, trial: { gain, margin } }: Exhibit): HTMLElement {
   else line.append('選對這一手，平均多 ', node('strong', '', gain.toFixed(1)), ` 分（誤差約 ±${margin.toFixed(1)}）`);
   return line;
 }
+/** 沒看過的局只標題型：主題名稱（例如「忍住不吃碰」）和防守類的放槍數字會洩漏答案。 */
+const asksOf = ({ theme }: Exhibit): string => ({ efficiency: '要丟哪一張', waitWide: '要丟哪一張', callFaster: '要不要吃碰', callTenpai: '要不要吃碰', hold: '要不要吃碰', holdTenpai: '要不要吃碰' } as Record<string, string>)[theme] ?? '冒險還是避開';
 /** 精選清單。 */
 function showGallery(message = '', focus = true): void {
   names[0] = '示範家'; mode = 'watch'; status.textContent = message; history.replaceState(null, '', location.pathname);
@@ -380,7 +382,7 @@ function showGallery(message = '', focus = true): void {
   for (const exhibit of SHOWCASE.exhibits) {
     const same = watched.get(exhibit.seed), item = node('li'), hand = tiles(sorted(exhibit.hand)); hand.setAttribute('role', 'img'); hand.setAttribute('aria-label', `主題那一手的手牌：${sorted(exhibit.hand).map(tileName).join('、')}`);
     hand.querySelectorAll('.tile').forEach(face => face.setAttribute('aria-hidden', 'true'));
-    item.append(node('p', 'drill-tag', `${SHOWCASE.themes[exhibit.theme].name}${same === undefined ? '' : same ? '・看過，選一樣' : '・看過，選不同'}`), node('h3', '', exhibit.title), hand, node('p', '', exhibit.look), effect(exhibit), node('p', 'drill-note', evidence(exhibit)),
+    item.append(node('p', 'drill-tag', same === undefined ? asksOf(exhibit) : `${SHOWCASE.themes[exhibit.theme].name}・看過，選${same ? '一樣' : '不同'}`), node('h3', '', exhibit.title), hand, node('p', '', exhibit.look), ...same === undefined && SHOWCASE.themes[exhibit.theme].struck ? [] : [effect(exhibit)], node('p', 'drill-note', evidence(exhibit)),
       button('看這一局', `show-${exhibit.seed}`, () => begin(exhibit.seed, 'watch'), 'drill-quiet'));
     item.querySelector('button')!.setAttribute('aria-label', `看這一局：${exhibit.title}`); list.append(item);
   }
