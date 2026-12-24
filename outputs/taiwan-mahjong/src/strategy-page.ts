@@ -296,28 +296,39 @@ function shownHand({ observation: o, move, decision }: Frame): HTMLElement {
 /** 同類情況的實際平均差距；兩邊都用同一副牌打到底，不是模型估計。 */
 function evidence({ theme }: Exhibit): string {
   const { count, gain, margin } = SHOWCASE.themes[theme];
-  return `${SHOWCASE.hands.toLocaleString('en-US')} 局裡有 ${count.toLocaleString('en-US')} 次類似情況，用同一副牌兩種都打到底，示範家的選法平均多 ${gain.toFixed(1)} 分（誤差約 ±${margin.toFixed(1)}）。`;
+  return `${SHOWCASE.hands.toLocaleString('en-US')} 局裡有 ${count.toLocaleString('en-US')} 次類似情況，示範家的選法平均多 ${gain.toFixed(1)} 分（誤差約 ±${margin.toFixed(1)}）。`;
+}
+const share = (n: number) => `${n > 0 && n < 0.01 ? (n * 100).toFixed(1) : Math.round(n * 100)}%`;
+/** 選對的好處。防守類看危險牌會不會放槍；重洗時對手手牌固定，危險牌次次放槍，平均分差會灌水，所以不拿來當成效。 */
+function effect({ theme, trial: { gain, margin } }: Exhibit): HTMLElement {
+  const line = node('p', 'drill-effect'), { struck } = SHOWCASE.themes[theme];
+  if (struck) line.append('同類情況中，危險牌當場放槍 ', node('strong', '', share(struck[1])), '，示範家的選法只有 ', node('strong', '', share(struck[0])));
+  else line.append('選對這一手，平均多 ', node('strong', '', gain.toFixed(1)), ` 分（誤差約 ±${margin.toFixed(1)}）`);
+  return line;
 }
 /** 精選清單。 */
 function showGallery(message = '', focus = true): void {
   names[0] = '示範家'; mode = 'watch'; status.textContent = message; history.replaceState(null, '', location.pathname);
   const panel = panelOf('精選實戰'), list = node('ul', 'drill-gallery');
-  panel.append(node('p', '', `四家都由電腦打，共 ${SHOWCASE.hands.toLocaleString('en-US')} 局、${Math.round(SHOWCASE.decisions / 10_000)} 萬個決定。先找出「改打另一張，實際平均得分會變差」的情況，每種再從第 1 局往後取第一個符合條件的當例子。只要求兩種打法的結局不同，不管哪邊比較好，所以也會看到選得划算、這局卻輸了的例子。`));
+  panel.append(node('p', '', `四家都由電腦打，共 ${SHOWCASE.hands.toLocaleString('en-US')} 局、${Math.round(SHOWCASE.decisions / 10_000)} 萬個決定。先找出選對選錯平均真的有差的 ${Object.keys(SHOWCASE.themes).length} 種情況，再各挑差別最清楚、結局也看得懂的牌局。`),
+    node('p', 'drill-note', '卡片上「平均多幾分」的算法：停在那一手，各家手牌不變，把還沒摸的牌重洗 1,000 次，兩種打法都打到底，比較平均得失。'));
   for (const exhibit of SHOWCASE.exhibits) {
     const item = node('li'), hand = tiles(sorted(exhibit.hand)); hand.setAttribute('role', 'img'); hand.setAttribute('aria-label', `主題那一手的手牌：${sorted(exhibit.hand).map(tileName).join('、')}`);
     hand.querySelectorAll('.tile').forEach(face => face.setAttribute('aria-hidden', 'true'));
-    item.append(node('p', 'drill-tag', SHOWCASE.themes[exhibit.theme].name), node('h3', '', exhibit.title), hand, node('p', '', exhibit.look), node('p', 'drill-note', evidence(exhibit)),
+    item.append(node('p', 'drill-tag', SHOWCASE.themes[exhibit.theme].name), node('h3', '', exhibit.title), hand, node('p', '', exhibit.look), effect(exhibit), node('p', 'drill-note', evidence(exhibit)),
       button('看這一局', `show-${exhibit.seed}`, () => begin(exhibit.seed, 'watch'), 'drill-quiet'));
     item.querySelector('button')!.setAttribute('aria-label', `看這一局：${exhibit.title}`); list.append(item);
   }
   panel.append(list, button('換開始方式', 'leave', () => showStart(), 'drill-link')); show(panel, focus);
 }
-/** 主題那一手的佐證：這副牌改打另一張的結局，加上同類情況的平均。 */
+/** 主題那一手的成效：重洗牌山的對照、這局實際的結局，加上同類情況的平均。 */
 function proof(exhibit: Exhibit, frame: Frame, end: Turn['observation']): HTMLElement {
-  const section = node('section', 'drill-proof'), scroll = node('div', 'strategy-scroll'), { better, same } = SHOWCASE.themes[exhibit.theme], share = (n: number) => `${Math.round(n * 100)}% `, { options, balanced } = frame.decision!.report!;
-  const line = (option: typeof balanced, o: Pick<Turn['observation'], 'settlement'>) => { const { title, payer } = outcome(o); return [strategyActionName(option), signed(o.settlement!.delta[0]), `${title}${payer ? `（${payer}${o.settlement!.externalTile ? tileName(o.settlement!.externalTile) : ''}）` : ''}`]; };
-  scroll.append(grid(['打法', '得失', '這局結局'], [line(balanced, end), line(options.find(o => o.id === exhibit.other.id)!, { settlement: exhibit.other.result })]));
-  section.append(node('h4', '', '改打另一張會怎樣'), node('p', 'drill-note', '同一副牌，只換這一手，之後都照均衡打法打完。'), scroll, node('p', '', exhibit.lesson), node('p', '', evidence(exhibit)), node('p', 'drill-note', `單局來看：${share(better)}示範家的選法較好、${share(same)}一樣、${share(1 - better - same)}較差。`)); return section;
+  const section = node('section', 'drill-proof'), scroll = node('div', 'strategy-scroll'), { better, same, struck } = SHOWCASE.themes[exhibit.theme], { options, balanced } = frame.decision!.report!;
+  const other = options.find(o => o.id === exhibit.other.id)!, line = (option: typeof balanced, side: Exhibit['trial']['own']) => [strategyActionName(option), share(side.win), share(side.dealIn), `${side.score > 0 ? '+' : ''}${side.score.toFixed(1)}`];
+  const ending = (option: typeof balanced, o: Pick<Turn['observation'], 'settlement'>) => { const { title, payer } = outcome(o); return `${strategyActionName(option)}，${title}${payer ? `（${payer}${o.settlement!.externalTile ? tileName(o.settlement!.externalTile) : ''}）` : ''}，${signed(o.settlement!.delta[0])} 分`; };
+  scroll.append(grid(['打法', '胡牌率', '放槍率', '平均得失'], [line(balanced, exhibit.trial.own), line(other, exhibit.trial.other)]));
+  section.append(node('h4', '', '這一手的成效'), effect(exhibit), scroll, node('p', 'drill-note', `停在這一手，各家手牌不變，把還沒摸的牌重洗 ${exhibit.trial.rounds.toLocaleString('en-US')} 次；只換這一手，之後都照均衡打法打完。${struck ? '這局真的有人在等那張危險牌，所以每次都放槍；當時看不到，只能照估計判斷。' : ''}`), node('p', '', `這局實際結局：${ending(balanced, end)}；${ending(other, { settlement: exhibit.other.result })}。`), node('p', '', exhibit.lesson),
+    node('p', '', `${evidence(exhibit)}單局來看，${share(better)} 較好、${share(same)} 一樣、${share(1 - better - same)} 較差。`), node('p', 'drill-note', '精選實戰特地挑結局也看得懂的牌局；選對了，單獨一局還是可能輸。')); return section;
 }
 function keySection(frame: Frame, order: string): HTMLElement {
   const [title, lead] = keyNames[frame.key!], { candidates, notes } = explain(frame), { intent, number, report } = frame.decision!;

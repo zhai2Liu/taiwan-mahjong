@@ -1,11 +1,11 @@
 // 精選實戰的製作流程。先跑 npm run check 產生 dist，再依序：
 //   mine <資料夾> [局數=30000]  大量對局，遇到代表性抉擇就用同一副牌改打另一個選擇、同樣照均衡打完，記下兩邊得分（9 個程序約 6 分鐘）
-//   stats <資料夾>              依 RULES 統計各類實際差距、依固定規則挑例子，寫入 STRATEGY-SHOWCASE.json
+//   stats <資料夾>              依 RULES 統計各類實際差距，再重洗牌山挑出成效清楚的例子，寫入 STRATEGY-SHOWCASE.json（約 3 分鐘）
 //   build                       依 STRATEGY-SHOWCASE.json 把牌局存成固定牌譜 src/strategy-showcase.ts
 // 牌譜存好後不必跟著模型更新；重跑會換掉內容，TEXTS 的說明也要重寫。
 import { fork } from 'node:child_process';
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { availableParallelism } from 'node:os';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { availableParallelism, tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { settle, startHand, play, turnOf, optionOf } from '../dist/strategy-drill.js';
 import { explain, watchHand } from '../dist/strategy-watch.js';
@@ -77,41 +77,94 @@ function mineShard(from, to, out) {
   }
   writeFileSync(out, lines.join('\n') + '\n');
 }
+const PARTS = Math.max(1, Math.min(9, availableParallelism() - 3));
+/** 分給多個程序同時算；argsOf 給出每一份的指令參數。 */
+const spawn = argsOf => Promise.all(Array.from({ length: PARTS }, (_, i) => new Promise((resolve, reject) => fork(fileURLToPath(import.meta.url), argsOf(i).map(String)).on('exit', code => code ? reject(new Error(`第 ${i} 份失敗`)) : resolve()))));
 async function mine(dir, hands = 30_000) {
-  mkdirSync(dir, { recursive: true }); const parts = Math.max(1, Math.min(9, availableParallelism() - 3)), edge = i => 1 + Math.round(i * hands / parts);
-  await Promise.all(Array.from({ length: parts }, (_, i) => new Promise((resolve, reject) => fork(fileURLToPath(import.meta.url), ['shard', edge(i), edge(i + 1), `${dir}/part-${i}.jsonl`]).on('exit', code => code ? reject(new Error(`第 ${i} 份失敗`)) : resolve()))));
+  mkdirSync(dir, { recursive: true }); const edge = i => 1 + Math.round(i * hands / PARTS);
+  await spawn(i => ['shard', edge(i), edge(i + 1), `${dir}/part-${i}.jsonl`]);
 }
-function stats(dir) {
+
+const reach = (seed, main) => { let start; playHand(seed, ({ report }, number, session) => { if (number === main) start = { session, report }; }); return start; };
+/** 示範家的選擇與對照的選擇，打出去是否當場放槍。 */
+function struck({ seed, main, other }) {
+  const { session, report } = reach(seed, main);
+  return [report.balanced, report.options.find(o => o.id === other)].map(({ intent }) => { const { settlement: s } = turnOf(run(play(session, intent))).observation; return s?.source === 'ron' && s.delta[0] < 0; });
+}
+/** 停在那一手：自己與對手的手牌、牌河都不變，只把還沒摸的牌重洗。兩種打法用同一批牌山，之後都照均衡打完。 */
+function rehearse({ seed, main, other, rounds, salt }) {
+  const start = reach(seed, main);
+  const { session, report } = start, { wall } = session.game, tally = () => ({ win: 0, dealIn: 0, score: 0 }), sides = [tally(), tally()], gaps = [];
+  const intents = [report.balanced.intent, report.options.find(o => o.id === other).intent];
+  let state = (Math.imul(seed * 64 + main, 2654435761) ^ Math.imul(salt, 0x9e3779b1)) >>> 0;
+  const random = () => { state = (state + 0x6d2b79f5) >>> 0; let x = Math.imul(state ^ state >>> 15, 1 | state); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
+  for (let n = 0; n < rounds; n++) {
+    const order = [...wall.order];
+    for (let i = wall.tail; i > wall.head; i--) { const j = wall.head + Math.floor(random() * (i - wall.head + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+    const aiRandom = session.aiRandom.map(() => 1 + Math.floor(random() * 0xfffffffe)), shuffled = { ...session, aiRandom, game: { ...session.game, wall: { ...wall, order } } };
+    const scores = intents.map((intent, side) => { const { winner, source, delta } = finish(shuffled, intent); sides[side].win += winner === 0; sides[side].dealIn += source === 'ron' && delta[0] < 0; sides[side].score += delta[0]; return delta[0]; });
+    gaps.push(scores[0] - scores[1]);
+  }
+  const gain = gaps.reduce((a, b) => a + b, 0) / rounds, spread = Math.sqrt(gaps.reduce((n, g) => n + (g - gain) ** 2, 0) / (rounds - 1));
+  const [own, alt] = sides.map(({ win, dealIn, score }) => ({ win: +(win / rounds).toFixed(3), dealIn: +(dealIn / rounds).toFixed(3), score: +(score / rounds).toFixed(1) }));
+  return { rounds, gain: +gain.toFixed(1), margin: +(1.96 * spread / Math.sqrt(rounds)).toFixed(1), own, other: alt };
+}
+async function rehearseAll(tasks) {
+  const dir = mkdtempSync(`${tmpdir()}/showcase-`); writeFileSync(`${dir}/tasks.json`, JSON.stringify(tasks));
+  await spawn(i => ['rehearse', dir, i, PARTS]);
+  return Array.from({ length: PARTS }, (_, i) => JSON.parse(readFileSync(`${dir}/done-${i}.json`, 'utf8'))).flat().sort((a, b) => a.at - b.at).map(({ trial }, at) => ({ ...tasks[at], trial }));
+}
+function rehearseShard(dir, part, parts) {
+  const tasks = JSON.parse(readFileSync(`${dir}/tasks.json`, 'utf8'));
+  writeFileSync(`${dir}/done-${part}.json`, JSON.stringify(tasks.flatMap((task, at) => at % parts === part ? [{ at, trial: task.rounds ? rehearse(task) : struck(task) }] : [])));
+}
+/** 例子要讓人看得懂為什麼，所以挑實際結局也說得通的：進攻類是示範家胡牌、另一種打法沒得分；防守類是示範家沒失分、另一種打法失分。 */
+const DEFENSE = ['dodge', 'retreat'], TWO = ['callTenpai', 'pushTenpai', 'dodge'], SHORTLIST = 36;
+/** 重洗時各家手牌固定，另一張牌若剛好是對手等的牌就會次次放槍，那是事後才知道的事。進攻類要靠胡牌率拉開差距，不收這種例子。 */
+const fair = (theme, { own, other }) => DEFENSE.includes(theme) || other.dealIn < 0.5 && own.win < 0.9 && own.win - other.win >= 0.1;
+const telling = (theme, { got, other }) => DEFENSE.includes(theme) ? got >= 0 && other < 0 : got > 0 && other <= 0;
+async function stats(dir) {
   const rows = readdirSync(dir).filter(f => /^part-\d+\.jsonl$/.test(f)).flatMap(f => readFileSync(`${dir}/${f}`, 'utf8').trim().split('\n').map(line => JSON.parse(line)));
-  const hands = rows.filter(r => r.hand), used = new Set(), result = { hands: hands.length, decisions: hands.reduce((n, r) => n + r.decisions, 0), themes: {}, picks: [] };
+  const hands = rows.filter(r => r.hand), shortlist = [], result = { hands: hands.length, decisions: hands.reduce((n, r) => n + r.decisions, 0), themes: {}, picks: [] };
   for (const [theme, [name, fits]] of Object.entries(RULES)) {
     const hits = rows.filter(r => r.theme === theme && fits(r.b, r.a)).sort((x, y) => x.seed - y.seed || x.number - y.number), gain = hits.reduce((n, h) => n + h.got - h.other, 0) / hits.length, groups = {};
     // 同一局的多次命中彼此相關，誤差以局為單位計算。
     for (const h of hits) groups[h.seed] = (groups[h.seed] ?? 0) + h.got - h.other - gain;
     const margin = 1.96 * Math.sqrt(Object.values(groups).reduce((n, x) => n + x * x, 0)) / hits.length, share = f => +(hits.filter(f).length / hits.length).toFixed(3);
     result.themes[theme] = { name, count: hits.length, gain: +gain.toFixed(2), margin: +margin.toFixed(2), better: share(h => h.got > h.other), same: share(h => h.got === h.other) };
-    // 挑例子：從種子 1 往後，差 8 分以上、兩種打法在這副牌結局不同（不管哪邊好）、整局有 3–5 個關鍵抉擇；攻守類各取兩局，其他各一局。
-    let want = ['dodge', 'retreat', 'pushTenpai'].includes(theme) ? 2 : 1;
+    // 防守類的成效看那張牌會不會當場放槍。
+    if (DEFENSE.includes(theme)) { const all = await rehearseAll(hits.map(h => ({ seed: h.seed, main: h.number, other: h.id }))); result.themes[theme].struck = [0, 1].map(side => +(all.filter(x => x.trial[side]).length / all.length).toFixed(3)); }
+    // 從種子 1 往後收進候選：淨期望分差 8 分以上、第 3 手以後、還有牌可摸、結局說得通、整局有 3–5 個關鍵抉擇。
+    let room = SHORTLIST;
     for (const h of hits) {
-      if (!want) break;
-      if (used.has(h.seed) || h.b.net - h.a.net < CLEAR_GAP || h.got === h.other || h.number < 3) continue;
+      if (!room) break;
+      if (h.b.net - h.a.net < CLEAR_GAP || h.number < 3 || !telling(theme, h)) continue;
       const { frames } = run(watchHand(h.seed, h.number)), keys = frames.filter(f => f.key), main = frames.find(f => f.decision?.number === h.number);
-      if (!main.key || keys.length < 3 || keys.length > 5 || !explain(main).candidates.some(c => c.option.id === h.id)) continue;
-      used.add(h.seed); want--; result.picks.push({ theme, seed: h.seed, main: h.number, other: h.id });
+      if (!main.key || !main.observation.available || keys.length < 3 || keys.length > 5 || !explain(main).candidates.some(c => c.option.id === h.id)) continue;
+      room--; shortlist.push({ theme, seed: h.seed, main: h.number, other: h.id });
     }
   }
-  console.table(result.themes); console.table(result.picks); writeFileSync(SUMMARY, JSON.stringify(result, null, 1) + '\n');
+  // 各重洗 60 次，每類留下差距最大的 4 局再洗 400 次決定人選，最後換一批牌山洗 1,000 次；頁面只用最後這批，避免挑到剛好運氣好的數字。
+  const ranked = async (list, rounds, salt) => (await rehearseAll(list.map(x => ({ ...x, rounds, salt })))).filter(x => fair(x.theme, x.trial)).sort((x, y) => y.trial.gain - x.trial.gain);
+  const wide = await ranked(shortlist, 60, 1), screened = await ranked(Object.keys(RULES).flatMap(theme => wide.filter(x => x.theme === theme).slice(0, 4)), 400, 2), used = new Set(), chosen = [];
+  for (const theme of Object.keys(RULES).sort((x, y) => result.themes[y].gain - result.themes[x].gain)) {
+    let want = TWO.includes(theme) ? 2 : 1;
+    for (const x of screened) if (want && x.theme === theme && !used.has(x.seed)) { used.add(x.seed); want--; chosen.push(x); }
+  }
+  result.picks = (await rehearseAll(chosen.map(x => ({ ...x, rounds: 1000, salt: 3 })))).map(({ theme, seed, main, other, trial }) => ({ theme, seed, main, other, trial }));
+  for (const theme of Object.keys(RULES)) console.log(theme, shortlist.filter(x => x.theme === theme).length, screened.filter(x => x.theme === theme).slice(0, 5).map(x => `${x.seed}/${x.main} ${x.trial.gain}±${x.trial.margin}`).join('  '));
+  console.table(result.themes); console.table(result.picks.map(({ trial: { own, other: alt, gain, margin }, ...x }) => ({ ...x, gain, margin, own: Object.values(own).join(' '), alt: Object.values(alt).join(' ') }))); writeFileSync(SUMMARY, JSON.stringify(result, null, 1) + '\n');
 }
 function build() {
   const { picks, ...summary } = JSON.parse(readFileSync(SUMMARY, 'utf8')), short = (_, v) => typeof v === 'number' && !Number.isInteger(v) ? +v.toPrecision(6) : v;
-  const exhibits = picks.map(({ theme, seed, main, other }) => {
+  const exhibits = picks.map(({ theme, seed, main, other, trial }) => {
     const text = TEXTS[seed]; if (!text) throw new Error(`種子 ${seed} 沒有說明文字`);
     const { frames, steps } = run(watchHand(seed, main)), keys = frames.filter(f => f.key).map(({ key, decision: { number, report } }) => ({ number, kind: key, report: { ...report, balanced: report.balanced.id, attacker: report.attacker.id, defender: report.defender.id } }));
     let result; playHand(seed, ({ report }, number, session) => { if (number === main) result = finish(session, report.options.find(o => o.id === other).intent); });
     const { self: { concealed } } = frames.find(f => f.decision?.number === main).observation, mine = frames.at(-1).observation.settlement;
     const ending = s => `${s.delta[0]}（${s.winner === null ? '流局' : `${s.winner} ${s.source}`}${s.externalTile ? ` ${kindOf(s.externalTile)}` : ''}）`;
     console.log(seed, theme, `第${main}手`, '示範家', ending(mine), '改打', other, ending(result));
-    return { seed, theme, ...text, main, hand: concealed, steps, keys, other: { id: other, result } };
+    return { seed, theme, ...text, main, hand: concealed, steps, keys, other: { id: other, result }, trial };
   });
   const body = exhibits.map(e => ` ${JSON.stringify(e, short)}`).join(',\n');
   writeFileSync(new URL('../src/strategy-showcase.ts', import.meta.url), `// 由 scripts/strategy-showcase.mjs build 產生的固定牌譜，請勿手改。\nimport type { Exhibit, ShowcaseTheme } from './strategy-watch.js';\nexport const SHOWCASE: { hands: number; decisions: number; themes: Record<string, ShowcaseTheme>; exhibits: Exhibit[] } = { ${JSON.stringify(summary).slice(1, -1)}, "exhibits": [\n${body}\n] };\n`);
@@ -120,6 +173,7 @@ function build() {
 const [command, ...args] = process.argv.slice(2);
 if (command === 'shard') mineShard(+args[0], +args[1], args[2]);
 else if (command === 'mine') await mine(args[0], args[1] && +args[1]);
-else if (command === 'stats') stats(args[0]);
+else if (command === 'rehearse') rehearseShard(args[0], +args[1], +args[2]);
+else if (command === 'stats') await stats(args[0]);
 else if (command === 'build') build();
 else throw new Error('用法：mine <資料夾> [局數]｜stats <資料夾>｜build');

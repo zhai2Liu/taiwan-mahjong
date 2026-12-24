@@ -37,14 +37,18 @@ test('精選牌譜不依賴電腦打法與量化模型，之後改模型內容�
   }
 });
 
-test('主題那一手：對照的選擇有列在解說裡，手牌與結局相符，每類實際差距扣掉誤差仍為正', () => {
+test('主題那一手：對照的選擇有列在解說裡，手牌與結局相符；同類統計、重洗結果與實際結局都看得出成效', () => {
   const summary = JSON.parse(fs.readFileSync(new URL('../STRATEGY-SHOWCASE.json', import.meta.url), 'utf8'));
-  assert.deepEqual(SHOWCASE.exhibits.map(e => [e.theme, e.seed, e.main, e.other.id]), summary.picks.map(p => [p.theme, p.seed, p.main, p.other])); assert.deepEqual(SHOWCASE.themes, summary.themes);
+  assert.deepEqual(SHOWCASE.exhibits.map(e => [e.theme, e.seed, e.main, e.other.id, e.trial]), summary.picks.map(p => [p.theme, p.seed, p.main, p.other, p.trial])); assert.deepEqual(SHOWCASE.themes, summary.themes);
   for (const { gain, margin, count } of Object.values(SHOWCASE.themes)) { assert.ok(gain - margin > 0); assert.ok(count >= 200); }
   for (const { exhibit, frames, main } of records) {
     assert.ok(main.key); assert.deepEqual(exhibit.hand, main.observation.self.concealed);
     assert.ok(explain(main).candidates.some(c => c.option.id === exhibit.other.id)); assert.notEqual(exhibit.other.id, main.decision.report.balanced.id);
-    assert.notEqual(frames.at(-1).observation.settlement.delta[0], exhibit.other.result.delta[0]);
+    const got = frames.at(-1).observation.settlement.delta[0], other = exhibit.other.result.delta[0], { rounds, gain, margin, own, other: alt } = exhibit.trial, { struck } = SHOWCASE.themes[exhibit.theme];
+    assert.equal(rounds, 1000); assert.ok(gain - margin >= 10, `種子 ${exhibit.seed} 差距不清楚`);
+    // 防守類看危險牌當場放槍；進攻類要靠胡牌率拉開，不能是另一張剛好必放槍。
+    if (struck) { assert.ok(got >= 0 && other < 0); assert.ok(struck[1] >= 0.1 && struck[0] <= 0.01); }
+    else { assert.ok(got > 0 && other <= 0); assert.ok(own.win - alt.win >= 0.1 && alt.dealIn < 0.5); }
   }
 });
 

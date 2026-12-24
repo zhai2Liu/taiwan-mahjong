@@ -114,9 +114,9 @@ exactPool只接剩餘一般牌的唯一實體ID；publicPool扣自家牌、公�
 
 推敲頁的五個實際牌局案例在`src/strategy-drill.ts`的CASES：只存種子、標題與說明，結局由endings()當場重打同一副牌算出。標題不得透露結局；改了係數、桌規或ai.ts後，strategy-drill測試若指出種子或說明不再成立，須重挑案例並改寫文字。畫面上「3,000局、227個關鍵手」是種子1–3000的一次性統計，也要一併重算。
 
-精選實戰是固定牌譜：`src/strategy-showcase.ts`由scripts/strategy-showcase.mjs產生，不手改，每局存種子、全桌每一步與關鍵手當時的量化報告。playRecord()只用引擎重播，不呼叫ai.ts或模型，所以改係數或ai.ts後內容不變；只有改桌規或引擎讓牌譜走不通時，strategy-showcase測試會失敗，才需要重做。頁面只換格，不碰牌局狀態；別家摸牌、放棄或搶輸的意圖不會出現。示範家決定槓時不解說，因為模型不含槓。
+精選實戰是固定牌譜：`src/strategy-showcase.ts`由scripts/strategy-showcase.mjs產生，不手改，每局存種子、全桌每一步、關鍵手當時的量化報告，以及主題那一手重洗牌山1,000次的結果。playRecord()只用引擎重播，不呼叫ai.ts或模型，所以改係數或ai.ts後內容不變；只有改桌規或引擎讓牌譜走不通時，strategy-showcase測試會失敗，才需要重做。頁面只換格，不碰牌局狀態；別家摸牌、放棄或搶輸的意圖不會出現。示範家決定槓時不解說，因為模型不含槓。
 
-重做精選實戰：先`npm run check`，再依序執行`node scripts/strategy-showcase.mjs mine <資料夾>`（9個程序約6分鐘）、`stats <資料夾>`、`build`。挑選條件只有腳本裡的RULES一份；例子換了，scripts/strategy-showcase-texts.mjs的標題與說明也要依新牌局重寫，標題不得透露結局。統計結果見[STRATEGY-MODEL](STRATEGY-MODEL.md)。
+重做精選實戰：先`npm run check`，再依序執行`node scripts/strategy-showcase.mjs mine <資料夾>`（9個程序約6分鐘）、`stats <資料夾>`（含重洗牌山，約5分鐘）、`build`。分類條件在腳本的RULES，挑例子的條件在telling與fair；例子換了，scripts/strategy-showcase-texts.mjs的標題與說明也要依新牌局重寫，標題不得透露結局。統計結果見[STRATEGY-MODEL](STRATEGY-MODEL.md)。
 
 ## 存檔與相容性
 

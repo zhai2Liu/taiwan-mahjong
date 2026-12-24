@@ -21,7 +21,7 @@
 - [固定桌規](../taiwan-mahjong-m0/RULES.md)、[台灣用詞](docs/archive/LOCAL-TERMS.md)：規則與玩家文字的權威。
 
 - [決策題試讀](https://zhai2liu.github.io/taiwan-mahjong/training.html)：9題草案，牌效／吃碰取捨／安全牌／莊家連莊四類導引；作答與位置自動保存在此瀏覽器，下次同版續答，先作答再看推導，可單題重練，不計牌技總分；備份與原檔復原放在本機保存工具內，不要求交回。歷史[續答格式](docs/archive/S33-VALIDATION.md)、[內容版本](docs/archive/S31-VALIDATION.md)、[最初驗收](docs/archive/L3B0-TRIAL-VALIDATION.md)。
-- [每手推敲](https://zhai2liu.github.io/taiwan-mahjong/strategy.html)：每一手先判斷態勢、選動作，再看最攻／均衡／最守的胡牌率、放槍率與淨期望分；可從關鍵手或五個實際牌局案例開始，案例能對照同一副牌換打法的結局；也可看精選實戰：從30,000局挑出12局存成固定牌譜，四家都由電腦打，公開其中一家的手牌，停在關鍵抉擇解說牌效與攻守，並列出同一副牌改打另一張的結局；也可用同一副牌重練，不讀寫任何存檔。對戰教練與局後檢討共用同一套數字；算法、準度與限制見[攻守量化模型](STRATEGY-MODEL.md)。
+- [每手推敲](https://zhai2liu.github.io/taiwan-mahjong/strategy.html)：每一手先判斷態勢、選動作，再看最攻／均衡／最守的胡牌率、放槍率與淨期望分；可從關鍵手或五個實際牌局案例開始，案例能對照同一副牌換打法的結局；也可看精選實戰：從30,000局挑出12局存成固定牌譜，四家都由電腦打，公開其中一家的手牌，停在關鍵抉擇解說牌效與攻守，並比較兩種打法重洗牌山1,000次的胡牌率、放槍率與得失；也可用同一副牌重練，不讀寫任何存檔。對戰教練與局後檢討共用同一套數字；算法、準度與限制見[攻守量化模型](STRATEGY-MODEL.md)。
 - [歷史新手試用任務](docs/archive/BEGINNER-TRIAL.md)：供維護者查閱先前驗證設計，不再要求玩家填寫或提交；真人理解仍待驗。
 
 全部工程證據、研究與歷史交接統一收錄在[完整文件分類索引](DOCUMENTATION.md)。階段驗收保留當時版本；最新進度以HANDOFF／ROADMAP為準。

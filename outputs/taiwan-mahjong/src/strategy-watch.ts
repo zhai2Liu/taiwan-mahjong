@@ -95,15 +95,20 @@ export function* watchHand(seed: number, main?: number): Generator<void, { frame
 type Ends = 'balanced' | 'attacker' | 'defender';
 /** 三個代表選擇只存 id，重播時接回同一份 options。 */
 export type SavedReport = Omit<StrategyReport, Ends> & Record<Ends, string>;
-/** 同類情況的實際統計：示範家的選法平均多幾分、95% 誤差，以及單局較好與一樣的比例。 */
-export type ShowcaseTheme = { name: string; count: number; gain: number; margin: number; better: number; same: number };
+/** 同類情況的實際統計：示範家的選法平均多幾分、95% 誤差，以及單局較好與一樣的比例。
+ * struck 只有防守類有：示範家的選擇與另一張牌，打出去當場放槍的比例。 */
+export type ShowcaseTheme = { name: string; count: number; gain: number; margin: number; better: number; same: number; struck?: number[] };
 export type Exhibit = {
   seed: number; theme: string; title: string; look: string; lesson: string;
   /** 主題那一手是示範家的第幾個決定。 */
   main: number; hand: TileId[]; steps: Step[]; keys: { number: number; kind: KeyKind; report: SavedReport }[];
   /** 同一副牌只把主題那一手換成另一個選擇，之後照均衡打完的結局。 */
   other: { id: string; result: NonNullable<Observation['settlement']> };
+  trial: Trial;
 };
+/** 停在主題那一手，各家手牌不變、只把還沒摸的牌重洗 rounds 次，兩種打法都打到底的胡牌率、放槍率與平均得失。 */
+type Side = { win: number; dealIn: number; score: number };
+export type Trial = { rounds: number; gain: number; margin: number; own: Side; other: Side };
 export function* playRecord({ seed, steps, keys }: Exhibit): Generator<void, Frame[]> {
   let at = 0;
   const linked = ({ balanced, attacker, defender, ...rest }: SavedReport): StrategyReport => { const of = (id: string) => rest.options.find(o => o.id === id)!; return { ...rest, balanced: of(balanced), attacker: of(attacker), defender: of(defender) }; };

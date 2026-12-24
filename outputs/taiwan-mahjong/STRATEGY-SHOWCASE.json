@@ -20,15 +20,15 @@
   },
   "callFaster": {
    "name": "吃碰加速",
-   "count": 9553,
-   "gain": 9.93,
-   "margin": 1.71,
+   "count": 9456,
+   "gain": 10.01,
+   "margin": 1.72,
    "better": 0.404,
    "same": 0.283
   },
   "callTenpai": {
    "name": "吃碰搶聽牌",
-   "count": 9278,
+   "count": 9276,
    "gain": 18.81,
    "margin": 1.58,
    "better": 0.426,
@@ -52,101 +52,289 @@
   },
   "dodge": {
    "name": "避開危險牌",
-   "count": 725,
-   "gain": 4.19,
-   "margin": 3.72,
-   "better": 0.222,
-   "same": 0.618
+   "count": 710,
+   "gain": 4.73,
+   "margin": 3.74,
+   "better": 0.224,
+   "same": 0.62,
+   "struck": [
+    0,
+    0.168
+   ]
   },
   "retreat": {
    "name": "退一步防守",
-   "count": 237,
-   "gain": 4.51,
-   "margin": 4.04,
-   "better": 0.186,
-   "same": 0.726
+   "count": 235,
+   "gain": 4.55,
+   "margin": 4.07,
+   "better": 0.187,
+   "same": 0.723,
+   "struck": [
+    0.004,
+    0.183
+   ]
   },
   "pushTenpai": {
    "name": "聽牌值得冒險",
-   "count": 4407,
-   "gain": 17.15,
+   "count": 4403,
+   "gain": 17.21,
    "margin": 2.3,
-   "better": 0.356,
+   "better": 0.357,
    "same": 0.44
   }
  },
  "picks": [
   {
-   "theme": "efficiency",
-   "seed": 44,
-   "main": 13,
-   "other": "DISCARD::8p"
+   "theme": "holdTenpai",
+   "seed": 253,
+   "main": 14,
+   "other": "PON:3m3m:3p",
+   "trial": {
+    "rounds": 1000,
+    "gain": 65.4,
+    "margin": 5.7,
+    "own": {
+     "win": 0.817,
+     "dealIn": 0.045,
+     "score": 75.1
+    },
+    "other": {
+     "win": 0.286,
+     "dealIn": 0.028,
+     "score": 9.6
+    }
+   }
   },
   {
    "theme": "waitWide",
-   "seed": 42,
+   "seed": 2336,
    "main": 13,
-   "other": "DISCARD::3s"
-  },
-  {
-   "theme": "callFaster",
-   "seed": 5,
-   "main": 7,
-   "other": "PASS::"
+   "other": "DISCARD::6m",
+   "trial": {
+    "rounds": 1000,
+    "gain": 35.4,
+    "margin": 4.2,
+    "own": {
+     "win": 0.791,
+     "dealIn": 0.04,
+     "score": 46.2
+    },
+    "other": {
+     "win": 0.305,
+     "dealIn": 0.065,
+     "score": 10.8
+    }
+   }
   },
   {
    "theme": "callTenpai",
-   "seed": 7,
-   "main": 14,
-   "other": "PASS::"
+   "seed": 54,
+   "main": 8,
+   "other": "PASS::",
+   "trial": {
+    "rounds": 1000,
+    "gain": 69.5,
+    "margin": 7.1,
+    "own": {
+     "win": 0.703,
+     "dealIn": 0.075,
+     "score": 70.7
+    },
+    "other": {
+     "win": 0.309,
+     "dealIn": 0.091,
+     "score": 1.2
+    }
+   }
+  },
+  {
+   "theme": "callTenpai",
+   "seed": 76,
+   "main": 10,
+   "other": "PASS::",
+   "trial": {
+    "rounds": 1000,
+    "gain": 46.9,
+    "margin": 5.1,
+    "own": {
+     "win": 0.687,
+     "dealIn": 0.028,
+     "score": 26.9
+    },
+    "other": {
+     "win": 0.149,
+     "dealIn": 0.172,
+     "score": -20
+    }
+   }
+  },
+  {
+   "theme": "pushTenpai",
+   "seed": 18721,
+   "main": 16,
+   "other": "DISCARD::3p",
+   "trial": {
+    "rounds": 1000,
+    "gain": 65.6,
+    "margin": 6.1,
+    "own": {
+     "win": 0.514,
+     "dealIn": 0.001,
+     "score": 60.4
+    },
+    "other": {
+     "win": 0.04,
+     "dealIn": 0.006,
+     "score": -5.2
+    }
+   }
+  },
+  {
+   "theme": "pushTenpai",
+   "seed": 12820,
+   "main": 17,
+   "other": "DISCARD::8s",
+   "trial": {
+    "rounds": 1000,
+    "gain": 49.4,
+    "margin": 3.7,
+    "own": {
+     "win": 0.647,
+     "dealIn": 0.052,
+     "score": 36.5
+    },
+    "other": {
+     "win": 0.042,
+     "dealIn": 0.045,
+     "score": -12.9
+    }
+   }
   },
   {
    "theme": "hold",
-   "seed": 80,
-   "main": 10,
-   "other": "CHI:1p3p:8m"
+   "seed": 9412,
+   "main": 9,
+   "other": "CHI:6p7p:2s",
+   "trial": {
+    "rounds": 1000,
+    "gain": 44.3,
+    "margin": 5.4,
+    "own": {
+     "win": 0.693,
+     "dealIn": 0.04,
+     "score": 49.4
+    },
+    "other": {
+     "win": 0.172,
+     "dealIn": 0.181,
+     "score": 5
+    }
+   }
   },
   {
-   "theme": "holdTenpai",
-   "seed": 22,
+   "theme": "callFaster",
+   "seed": 549,
+   "main": 6,
+   "other": "PASS::",
+   "trial": {
+    "rounds": 1000,
+    "gain": 34.5,
+    "margin": 5.8,
+    "own": {
+     "win": 0.386,
+     "dealIn": 0.146,
+     "score": 31.4
+    },
+    "other": {
+     "win": 0.128,
+     "dealIn": 0.213,
+     "score": -3.1
+    }
+   }
+  },
+  {
+   "theme": "efficiency",
+   "seed": 3599,
+   "main": 14,
+   "other": "DISCARD::6p",
+   "trial": {
+    "rounds": 1000,
+    "gain": 17.6,
+    "margin": 4.3,
+    "own": {
+     "win": 0.245,
+     "dealIn": 0.125,
+     "score": 9.2
+    },
+    "other": {
+     "win": 0.109,
+     "dealIn": 0.149,
+     "score": -8.4
+    }
+   }
+  },
+  {
+   "theme": "dodge",
+   "seed": 10480,
    "main": 16,
-   "other": "CHI:2s3s:8s"
+   "other": "DISCARD::6p",
+   "trial": {
+    "rounds": 1000,
+    "gain": 92.9,
+    "margin": 3.5,
+    "own": {
+     "win": 0.341,
+     "dealIn": 0.038,
+     "score": 22.9
+    },
+    "other": {
+     "win": 0,
+     "dealIn": 1,
+     "score": -70
+    }
+   }
   },
   {
    "theme": "dodge",
-   "seed": 807,
+   "seed": 28875,
    "main": 19,
-   "other": "DISCARD::5p"
-  },
-  {
-   "theme": "dodge",
-   "seed": 1357,
-   "main": 15,
-   "other": "DISCARD::4s"
+   "other": "DISCARD::3m",
+   "trial": {
+    "rounds": 1000,
+    "gain": 65.9,
+    "margin": 3.5,
+    "own": {
+     "win": 0.189,
+     "dealIn": 0.105,
+     "score": -4.1
+    },
+    "other": {
+     "win": 0,
+     "dealIn": 1,
+     "score": -70
+    }
+   }
   },
   {
    "theme": "retreat",
-   "seed": 157,
-   "main": 17,
-   "other": "DISCARD::3p"
-  },
-  {
-   "theme": "retreat",
-   "seed": 5196,
-   "main": 15,
-   "other": "DISCARD::7p"
-  },
-  {
-   "theme": "pushTenpai",
-   "seed": 197,
-   "main": 13,
-   "other": "DISCARD::1s"
-  },
-  {
-   "theme": "pushTenpai",
-   "seed": 1210,
-   "main": 18,
-   "other": "DISCARD::7z"
+   "seed": 5361,
+   "main": 19,
+   "other": "DISCARD::2m",
+   "trial": {
+    "rounds": 1000,
+    "gain": 31.7,
+    "margin": 1.3,
+    "own": {
+     "win": 0,
+     "dealIn": 0,
+     "score": -8.3
+    },
+    "other": {
+     "win": 0,
+     "dealIn": 1,
+     "score": -40
+    }
+   }
   }
  ]
 }
