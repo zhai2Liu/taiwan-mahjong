@@ -114,7 +114,7 @@ exactPool只接剩餘一般牌的唯一實體ID；publicPool扣自家牌、公�
 
 推敲頁的五個實際牌局案例在`src/strategy-drill.ts`的CASES：只存種子、標題與說明，結局由endings()當場重打同一副牌算出。關鍵手案例必須也在題庫裡。標題不得透露結局；改了係數、桌規或ai.ts後，strategy-drill測試若指出種子或說明不再成立，須重挑案例並改寫文字。
 
-「從關鍵手開始」只出題庫裡的題：`src/strategy-bank.ts`由`node scripts/strategy-showcase.mjs bank <資料夾>`產生（約25分鐘），不手改，只存種子與重洗1,000次的結果；題目仍由findKey()當場重打出來。改了係數、桌規、isKeyMoment或ai.ts就要重做，strategy-drill測試會指出對不上的種子。舊網址的種子不在題庫時照樣能開，只是沒有重洗實測。本局結束後重看的「重洗200次」用同一個rehearse()當場計算；它會用到對手手牌，所以不得放進還沒結束的牌局。
+「從關鍵手開始」只出題庫裡的題：`src/strategy-bank.ts`由`node scripts/strategy-showcase.mjs bank <資料夾>`產生（約45分鐘），不手改，只存種子與重洗1,000次的結果；題目仍由findKey()當場重打出來。改了係數、桌規、isKeyMoment或ai.ts就要重做，strategy-drill測試會指出對不上的種子。舊網址的種子不在題庫時照樣能開，只是沒有重洗實測。本局結束後重看的「重洗200次」用同一個rehearse()當場計算；它會用到對手手牌，所以不得放進還沒結束的牌局。
 
 精選實戰是固定牌譜：`src/strategy-showcase.ts`由scripts/strategy-showcase.mjs產生，不手改，每局存種子、全桌每一步、關鍵手當時的量化報告，以及主題那一手重洗牌山1,000次的結果。playRecord()只用引擎重播，不呼叫ai.ts或模型，所以改係數或ai.ts後內容不變；只有改桌規或引擎讓牌譜走不通時，strategy-showcase測試會失敗，才需要重做。頁面只換格，不碰牌局狀態；別家摸牌、放棄或搶輸的意圖不會出現。示範家決定槓時不解說，因為模型不含槓。
 

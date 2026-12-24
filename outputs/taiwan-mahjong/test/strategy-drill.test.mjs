@@ -123,7 +123,7 @@ test('實際牌局案例：種子指到同一手，結局與說明一致', () =>
   const expected = [
     [['均衡', '8p', 60], ['最攻', '2p', -60], ['最守', '7z', 0]],
     [['均衡＝最攻', '9s', 50], ['最守', null, -40]],
-    [['均衡＝最守', '4z', 0], ['最攻', '7p', -60]],
+    [['均衡＝最守', '5m', 0], ['最攻', '4p', -70]],
     [['均衡', '5p', 0], ['最攻', '3p', -40], ['最守', '3s', 0]],
     [['均衡', undefined, 60], ['最攻', undefined, 60], ['最守', undefined, -70], ['原本電腦', undefined, 0]],
   ];
@@ -136,9 +136,9 @@ test('實際牌局案例：種子指到同一手，結局與說明一致', () =>
   assert.deepEqual(results.map(r => r.list.map(e => [e.name, e.option?.kind, e.observation.settlement.delta[0]])), expected);
   // 標題與說明提到的事實：改了模型而不再成立時要重寫文字。
   const melds = i => results[i].turn.observation.players.map(p => p.melds.length), winner = (i, k) => { const { winner, source, externalTile } = results[i].list[k].observation.settlement; return [winner, source, externalTile && kindOf(externalTile)]; };
-  assert.equal(melds(0)[3], 4); assert.equal(melds(2)[3], 4);
+  assert.equal(melds(0)[3], 4); assert.equal(results[2].turn.observation.available, 1); assert.deepEqual([results[2].turn.report.attacker.shanten, results[2].turn.report.balanced.shanten], [0, 1]);
   assert.deepEqual([results[1].turn.observation.lastDiscard.seat, kindOf(results[1].turn.observation.lastDiscard.tileId)], [2, '3m']);
-  assert.deepEqual(winner(0, 1), [2, 'ron', '2p']); assert.deepEqual(winner(2, 1), [3, 'ron', '7p']); assert.deepEqual(winner(3, 1), [2, 'ron', '3p']);
+  assert.deepEqual(winner(0, 1), [2, 'ron', '2p']); assert.deepEqual(winner(2, 1), [1, 'ron', '4p']); assert.deepEqual(winner(3, 1), [2, 'ron', '3p']);
   CASES.forEach(({ from, seed, lesson }, i) => {
     if (from !== 'key') return;
     assert.ok(bankHand(seed), `案例 ${seed} 不在題庫，沒有重洗實測可看`);

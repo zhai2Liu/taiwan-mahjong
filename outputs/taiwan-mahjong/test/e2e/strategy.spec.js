@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { BANK } from '../../dist/strategy-bank.js';
 
 const hand = '/strategy.html?seed=20261224&from=start';
 const title = page => page.locator('#drill h2');
@@ -154,8 +155,9 @@ test('選錯的題目每五題重出一次，並標明剛才選錯過', async ({
 });
 
 test('題庫抽到案例的牌局仍當題目，從案例清單進去才是案例', async ({ page }) => {
-  // 固定亂數，第一題必定抽到題庫第 10 題（種子 1210，也是案例 1）。
-  await page.addInitScript(() => { const real = crypto.getRandomValues.bind(crypto); crypto.getRandomValues = a => a instanceof Uint32Array && a.length === 1 ? a.fill(8) : real(a); });
+  // 固定亂數，第一題必定抽到種子 1210，也就是案例 1。
+  const draw = BANK.findIndex(b => b.seed === 1210) + BANK.length - 1;
+  await page.addInitScript(n => { const real = crypto.getRandomValues.bind(crypto); crypto.getRandomValues = a => a instanceof Uint32Array && a.length === 1 ? a.fill(n) : real(a); }, draw);
   await page.goto('/strategy.html'); await page.getByRole('button', { name: '從關鍵手開始', exact: true }).click();
   await expect(title(page)).toHaveText(/^第 \d+ 手：/); expect(page.url()).toContain('seed=1210&from=key'); await decide(page);
   const skip = page.getByRole('button', { name: '下一題', exact: true }), ending = page.getByRole('button', { name: '直接看案例結局', exact: true });

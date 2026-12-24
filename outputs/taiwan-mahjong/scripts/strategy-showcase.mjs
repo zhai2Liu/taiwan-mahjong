@@ -2,7 +2,7 @@
 //   mine <資料夾> [局數=30000]  大量對局，遇到代表性抉擇就用同一副牌改打另一個選擇、同樣照均衡打完，記下兩邊得分（9 個程序約 6 分鐘）
 //   stats <資料夾>              依 RULES 統計各類實際差距，再重洗牌山挑出成效清楚的例子，寫入 STRATEGY-SHOWCASE.json（約 3 分鐘）
 //   build                       依 STRATEGY-SHOWCASE.json 把牌局存成固定牌譜 src/strategy-showcase.ts
-//   bank <資料夾> [局數=40000]  另做關鍵手題庫：找第一個關鍵手，重洗牌山確認選對選錯真的有差，寫入 src/strategy-bank.ts（約 25 分鐘）；改了模型、規則或電腦打法就要重做
+//   bank <資料夾> [局數=80000]  另做關鍵手題庫：找第一個關鍵手，重洗牌山確認選對選錯真的有差，寫入 src/strategy-bank.ts（約 45 分鐘）；改了模型、規則或電腦打法就要重做
 // 牌譜存好後不必跟著模型更新；重跑會換掉內容，TEXTS 的說明也要重寫。
 import { fork } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { findKey, finishHand, rehearse, settle, startHand, play, turnOf, optionOf } from '../dist/strategy-drill.js';
 import { explain, watchHand } from '../dist/strategy-watch.js';
 import { chooseBalanced } from '../dist/strategy-policy.js';
+import { SAME_SCORE } from '../dist/strategy.js';
 import { kindOf } from '../dist/tiles.js';
 import { TEXTS } from './strategy-showcase-texts.mjs';
 
@@ -107,19 +108,22 @@ const DEFENSE = ['dodge', 'retreat'], EACH = 2, SHORTLIST = 36;
 const fair = (theme, { own, other }) => DEFENSE.includes(theme) || other.dealIn < 0.5 && own.win < 0.9 && own.win - other.win >= 0.1;
 const telling = (theme, { got, other }) => DEFENSE.includes(theme) ? got >= 0 && other < 0 : got > 0 && other <= 0;
 /** 關鍵手題庫：同一種子第一個關鍵手，均衡與另外兩種打法的淨期望分都差 KEY_NEAR 以上才進候選，再重洗牌山確認真的有差。 */
-const KEY_NEAR = 2, KEY_LIMIT = { attack: 120, balance: 700, defend: 100 }, KEY_KEEP = { attack: 24, balance: 30, defend: 16 };
+const KEY_NEAR = 2, KEY_LIMIT = { attack: 240, balance: 1400, defend: 200 }, KEY_KEEP = { attack: 24, balance: 30, defend: 16 };
+/** 頁面讓人當場重洗任何一張牌，所以其餘候選（淨期望分差在誤差外的）也不能平均多出 RIVAL 分以上。 */
+const RIVAL = 3;
 function keyShard(dir, from, to, part) {
   const found = [];
   for (let seed = from; seed < to; seed++) {
     const start = keyOf(seed); if (!start) continue;
     const { session, report: { balanced: b, attacker, defender, stance } } = start, others = [attacker, defender].filter(x => x !== b);
-    if (turnOf(session).observation.available && others.every(x => b.net - x.net >= KEY_NEAR)) found.push({ seed, stance, others: others.map(x => ({ id: x.id, bold: x === attacker })) });
+    if (turnOf(session).observation.available && others.every(x => b.net - x.net >= KEY_NEAR)) found.push({ seed, stance, others: others.map(x => ({ id: x.id, bold: x === attacker })),
+      rivals: start.report.options.filter(x => x !== b && !others.includes(x) && b.net - x.net >= SAME_SCORE).map(x => x.id) });
   }
   writeFileSync(`${dir}/key-${part}.json`, JSON.stringify(found));
 }
 /** 差距要來自這一手的理由：比最攻少放槍，比最守多胡牌（而且最守的那張不能剛好常放槍）。否則多半是對手手上剛好握著那些牌，學不到東西。 */
 const explained = ({ bold, trial: { own, other } }) => bold ? other.dealIn - own.dealIn >= 0.1 : own.win - other.win >= 0.1 && other.dealIn < 0.5;
-async function bank(dir, hands = 40_000) {
+async function bank(dir, hands = 80_000) {
   mkdirSync(dir, { recursive: true }); const edge = i => 1 + Math.round(i * hands / PARTS);
   await spawn(i => ['keys', dir, edge(i), edge(i + 1), i]);
   const first = (list, limit) => Object.keys(limit).flatMap(stance => list.filter(x => x.stance === stance).slice(0, limit[stance])), count = list => list.reduce((n, x) => ({ ...n, [x.stance]: (n[x.stance] ?? 0) + 1 }), {});
@@ -128,7 +132,14 @@ async function bank(dir, hands = 40_000) {
   for (const [rounds, salt, least] of [[60, 1, 8], [300, 2, 6], [1000, 3, 5]]) {
     const done = await rehearseAll(list.flatMap(({ seed, others }) => others.map(({ id }) => ({ seed, other: id, rounds, salt }))));
     list = list.map(x => ({ ...x, others: x.others.map(o => ({ ...o, trial: done.find(d => d.seed === x.seed && d.other === o.id).trial })) })).filter(x => x.others.every(o => o.trial.gain >= least && (rounds < 300 || o.trial.gain > o.trial.margin && explained(o))));
-    if (rounds === 300) list = first(list, KEY_KEEP);
+    if (rounds === 300) {
+      list = first(list, Object.fromEntries(Object.entries(KEY_KEEP).map(([k, n]) => [k, n * 2])));
+      for (const [tries, mix, worst] of [[100, 4, 8], [300, 5, RIVAL]]) {
+        const worse = new Set((await rehearseAll(list.flatMap(({ seed, rivals }) => rivals.map(other => ({ seed, other, rounds: tries, salt: mix }))))).filter(x => x.trial.gain < -worst).map(x => x.seed));
+        list = list.filter(x => !worse.has(x.seed)); console.log('其他候選', tries, count(list));
+      }
+      list = first(list, KEY_KEEP);
+    }
     console.log(rounds, count(list)); writeFileSync(`${dir}/bank-${rounds}.json`, JSON.stringify(list));
   }
   writeFileSync(new URL('../src/strategy-bank.ts', import.meta.url), `// 由 scripts/strategy-showcase.mjs bank 產生，請勿手改。\nimport type { BankHand } from './strategy-drill.js';\nexport const BANK: readonly BankHand[] = [\n${list.sort((a, b) => a.seed - b.seed).map(({ seed, others }) => `  ${JSON.stringify({ seed, others: others.map(({ id, trial }) => ({ id, trial })) })}`).join(',\n')}\n];\n`);
