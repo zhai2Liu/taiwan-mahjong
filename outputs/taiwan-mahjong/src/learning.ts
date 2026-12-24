@@ -1,5 +1,7 @@
 import { node, button, tileName, scoreLines, preserveDetails } from './view.js';
 import { tileFace } from './tile-face.js';
+import { renderSections } from './lesson-sections.js';
+import { beginnerSections } from './beginner-content.js';
 import { kindOf, seatWind } from './tiles.js';
 import { legalActions } from './engine.js';
 import { isWinningHand, winningTiles } from './hand.js';
@@ -790,9 +792,7 @@ function render(): void {
   };
   lessons.forEach((l, i) => { const b = button(`${i + 1}. ${l.title}`, `lesson-${i}`, () => go(i), ''); if (i === index) b.setAttribute('aria-current', 'step'); nav.append(b); });
   root.replaceChildren(); const heading = node('h2', '', `第${index + 1}課：${lessons[index].title}`); heading.tabIndex = -1; root.append(heading);
-  const explanation = node('div'); explanation.append(node('p', '', lessons[index].text));
-  if (index === 0) explanation.append(cards(['1m','1p','1s','1z','5z','7z','f1','f5']));
-  if (index === 2) explanation.append(cards(['1m','2m','3m','5z','5z','5z','7z','7z']));
+  const explanation = node('div'); explanation.append(node('p', 'lesson-goal', lessons[index].text), renderSections(beginnerSections[index]));
   if (index === 6) explanation.append(node('p', 'muted', '「換例自己試」會改用第8課的那一副固定牌例。'));
   if (index === 7) explanation.append(appendix());
   const actions = node('div', 'lesson-actions');
@@ -803,10 +803,10 @@ function render(): void {
   if (stage === 'done') {
     const last = index === lessons.length - 1, more = supplement();
     if (more) root.append(more);
-    root.append(node('p', 'learn-note', last ? '本段完成。第1–8課入門到此；可以換例、重練，或返回牌室。教學示例結束，正常對戰使用另一次洗牌及原存檔；牌室會提供繼續原局，新開一將仍會先確認。'
+    root.append(node('p', 'learn-note', last ? '本段完成。第1–8課入門到此，想學怎麼選牌可接著上中手課程；可以換例、重練，或返回牌室。教學示例結束，正常對戰使用另一次洗牌及原存檔；牌室會提供繼續原局，新開一將仍會先確認。'
       : isRound() ? '本段完成。可以換例、重練或選下一課。已存的續學點不會自動清掉，可在續學點區自行清除。' : '本段完成。可以換例、重練或選下一課。'));
     const after = node('div', 'lesson-actions');
-    if (last) { const home = node('a', '', '返回牌室'); home.href = './'; after.append(home); }
+    if (last) { const more = node('a', '', '中手課程：第9課起'), home = node('a', '', '返回牌室'); more.href = './middle.html'; home.href = './'; after.append(more, home); }
     else after.append(button(`下一課：${lessons[index + 1].title}`, 'learn-next', () => go(index + 1), ''));
     root.append(after);
   }

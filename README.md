@@ -24,7 +24,7 @@
 
 ### 從認牌到自己做決策
 
-八課以實際操作串起認牌、組牌、吃碰槓與完整一局；搭配牌效練習、九道決策題、事後解釋和局後檢討，讓玩家比較自己的選擇。
+新手八課以實際操作串起認牌、組牌、吃碰槓與完整一局；中手十課接著教選牌、聽口、吃碰與攻守；搭配牌效練習、九道決策題、事後解釋和局後檢討，讓玩家比較自己的選擇。
 [課程互動](outputs/taiwan-mahjong/src/learning.ts) · [課程瀏覽器測試](outputs/taiwan-mahjong/test/e2e/learning-round.spec.js) · [決策題與保存](outputs/taiwan-mahjong/src/training.ts)
 
 ### 每一手都能推敲攻守
