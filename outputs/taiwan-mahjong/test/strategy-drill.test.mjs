@@ -8,6 +8,7 @@ import { kindOf } from '../dist/tiles.js';
 import { percent } from '../dist/strategy-view.js';
 import { BANK } from '../dist/strategy-bank.js';
 import { GAP } from '../dist/strategy-gap.js';
+import { PUSH } from '../dist/strategy-push.js';
 import { DUEL } from '../dist/strategy-duel.js';
 import { CASES, MAX_SEED, bankHand, bankSeed, caseOf, drillUrl, endings, findKey, isKeyMoment, leanOf, optionOf, play, randomSeed, readParams, rehearse, settle, startHand, summarize, turnOf } from '../dist/strategy-drill.js';
 
@@ -88,6 +89,15 @@ test('建議準不準：頁面說的「差越多實際就差越多、總平均�
   assert.equal(bins.reduce((n, b) => n + b.count, 0), all.count); assert.ok(all.count > 50_000);
   assert.ok(Math.abs(all.predicted - all.actual) <= all.margin + 0.1); assert.ok(bins[0].predicted < 1 && Math.abs(bins[0].actual) < 1.5);
   for (const [i, b] of bins.entries()) { if (i) { assert.ok(b.predicted > bins[i - 1].predicted && b.actual > bins[i - 1].actual); assert.ok(b.actual > b.margin); } }
+});
+
+test('該衝還是該退：頁面的通則由實測撐得住，放槍率越高越不該衝，模型和實測相符', () => {
+  const side = c => Math.abs(c.gain) <= c.margin ? 0 : Math.sign(c.gain), { cells, danger, edges, count } = PUSH;
+  assert.deepEqual(edges, [0.02, 0.05, 0.1, 0.2]); assert.equal(cells.flat().reduce((n, c) => n + c.count, 0), count); assert.ok(count > 50_000);
+  assert.deepEqual(cells.map(row => row.map(side)), [[1, 1, 1, 1], [1, 1, 0, -1], [1, 0, 0, -1]]);
+  for (const row of cells) row.forEach((c, i) => { assert.ok(c.count >= 200); assert.ok(Math.abs(c.gain - c.predicted) <= c.margin * 2); if (i) assert.ok(c.gain < row[i - 1].gain); });
+  // 牌的線索：他打過的、字牌最安全，中張最危險；亮兩組同花色的那一門放槍反而比二～八少。
+  for (const m of [0, 1, 2]) { const rate = tag => danger[tag][m].rate; for (const tag of ['ownDiscard', 'fewLeft', 'liveHonor']) assert.ok(rate(tag) < rate('edge')); assert.ok(rate('edge') < rate('plain') && rate('plain') < rate('middle')); if (m) assert.ok(rate('sameSuit') < rate('plain')); }
 });
 
 test('照著打有多好：頁面數字和 STRATEGY-DUEL.json 一致，結論由數字撐得住', () => {

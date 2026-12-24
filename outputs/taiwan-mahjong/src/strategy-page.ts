@@ -9,6 +9,7 @@ import type { Case, Ending, From, Lean, Side, Trial, Turn } from './strategy-dri
 import { BANK } from './strategy-bank.js';
 import { DUEL } from './strategy-duel.js';
 import { GAP } from './strategy-gap.js';
+import { PUSH } from './strategy-push.js';
 import { explain, playRecord, type Exhibit, type Frame, type KeyKind } from './strategy-watch.js';
 import { SHOWCASE } from './strategy-showcase.js';
 import { listeningDistance } from './terms.js';
@@ -75,7 +76,7 @@ function showStart(message = '', focus = true): void {
     node('p', '', `從電腦互打的 ${SHOWCASE.hands.toLocaleString('en-US')} 局裡挑出 ${SHOWCASE.exhibits.length} 局。看得到其中一家的手牌，遇到關鍵抉擇會停下來解說牌效與攻守。`)); choices.append(watch);
   const cases = node('ul', 'drill-cases');
   CASES.forEach((c, i) => { const item = node('li'); item.append(button(`${i + 1}. ${c.title}`, `case-${i}`, () => begin(c.seed, c.from), 'drill-quiet')); cases.append(item); });
-  panel.append(choices, node('h3', '', '實際牌局案例'), node('p', '', '五個例子都取自電腦互打的牌局。先自己決定，再看同一副牌照不同打法會怎麼結束。'), cases, strength(), accuracy()); show(panel, focus);
+  panel.append(choices, node('h3', '', '實際牌局案例'), node('p', '', '五個例子都取自電腦互打的牌局。先自己決定，再看同一副牌照不同打法會怎麼結束。'), cases, rules(), strength(), accuracy()); show(panel, focus);
 }
 /** 整局都照同一種打法，差多少。 */
 function strength(): HTMLElement {
@@ -84,6 +85,26 @@ function strength(): HTMLElement {
   section.append(node('h3', '', '照著打有多好？'), node('p', '', `同一副牌打 ${DUEL.hands.toLocaleString('en-US')} 局，只換自己這一家的打法，其他三家都是本站的電腦。`), scroll,
     node('p', '', `照均衡打，平均每局比電腦原本的打法多 ${legacy.balancedGain!.toFixed(1)} 分（95% 區間 ${low.toFixed(1)}～${high.toFixed(1)}）。和最攻比，得分分不出高下，但放槍率少 ${((attacker.dealIn - balanced.dealIn) * 100).toFixed(1)} 個百分點。每一手都挑最安全的牌，幾乎胡不了，平均大輸。`));
   return section;
+}
+const riskBands = PUSH.edges.map((x, i) => i + 1 < PUSH.edges.length ? `${x * 100}～${PUSH.edges[i + 1]! * 100}%` : `${x * 100}% 以上`), distances = ['聽牌', '差一張', '差兩張以上'];
+const verdict = ({ gain, margin }: typeof PUSH.cells[number][number]) => Math.abs(gain) <= margin ? '差不多' : `${gain > 0 ? '衝' : '退'} +${Math.abs(gain).toFixed(0)}`;
+/** 可以帶走的通則：同一副牌分別衝和退的實測，加上各種牌真的放槍的比例。 */
+function rules(): HTMLElement {
+  const section = node('section', 'drill-proof drill-accuracy'), push = node('div', 'strategy-scroll'), danger = node('div', 'strategy-scroll'), whole = (n: number) => n.toLocaleString('en-US');
+  push.append(grid(['放槍率', ...distances], riskBands.map((band, i) => [band, ...PUSH.cells.map(row => verdict(row[i]!))])));
+  danger.append(grid(['他亮出幾組', '0～1', '2', '3', '4 以上'], ([['ownDiscard', '他自己打過的牌'], ['fewLeft', '字牌，外面最多剩一張'], ['liveHonor', '字牌，外面還有兩張以上'], ['edge', '一、九'], ['suji', '筋牌'], ['plain', '二、八'], ['middle', '三～七']] as const)
+    .map(([tag, name]) => [name, ...PUSH.danger[tag].map(({ rate }) => rate === null ? '—' : percent(rate))])));
+  section.append(node('h3', '', '該衝還是該退？'), node('p', '', `「衝」是選進攻最好的打法，「退」是改打最安全的一張。${whole(PUSH.hands)} 局裡遇到要冒險的一手，就用同一副牌兩種各打到底，共比了 ${whole(PUSH.count)} 次。直欄是衝的那張打完後離聽牌多遠；「衝 +27」是衝平均多 27 分。`), push,
+    node('p', '', '已經聽牌，平均都該衝。差一張聽牌，放槍率 10% 以下衝，10～20% 差不多，20% 以上退。差兩張以上，衝也多不了幾分，放槍率 20% 以上就退。這是平均；手牌特別大或特別小時，看當時的建議。'),
+    node('h4', '', '這張牌大概多危險？'), node('p', '', '牌河打了 8 張以後，這種牌真的放槍給其中一家的比例。三家各查一次再加起來，就是這張的放槍率。'), danger,
+    node('p', 'drill-note', '筋牌：他打過同花色差三號的牌，例如他打過四萬，一萬和七萬就是筋牌。對手是本站的電腦，真人的習慣可能不同。'));
+  return section;
+}
+/** 這一手落在通則的哪一格；最攻的打法不比最守的危險時不適用。 */
+function ruleText({ attacker, defender }: StrategyReport): string {
+  const [low] = PUSH.edges; if (attacker.type !== 'DISCARD' || !attacker.winRate || attacker.dealIn < low! || attacker.dealIn - defender.dealIn < low!) return '';
+  const at = PUSH.edges.filter(x => attacker.dealIn >= x).length - 1, row = Math.min(attacker.shanten, 2), cell = PUSH.cells[row]![at]!;
+  return `衝還是退：衝是${strategyActionName(attacker)}（放槍率 ${percent(attacker.dealIn)}，打完${['就聽牌', '差一張聽牌', '還差兩張以上聽牌'][row]}），退是${strategyActionName(defender)}。同類情況實測 ${cell.count.toLocaleString('en-US')} 次，${Math.abs(cell.gain) <= cell.margin ? '兩種平均差不多' : `${cell.gain > 0 ? '衝比退' : '退比衝'}平均多 ${Math.abs(cell.gain).toFixed(0)} 分`}；這一手以下面的數字為準。`;
 }
 /** 建議準不準：模型說的分差，對照同一副牌各打到底的實際分差。 */
 function accuracy(): HTMLElement {
@@ -267,7 +288,7 @@ function reveal(entry: Entry): HTMLElement {
   const section = node('section', 'drill-reveal'), { report } = entry.turn, actions = node('div', 'drill-actions');
   section.append(node('h3', '', '量化結果'), node('p', 'drill-verdict', gapText(entry)));
   const bank = report && mode === 'key' && entry === entries[0] ? bankHand(seed) : undefined;
-  if (report) section.append(node('p', '', stanceText(entry)));
+  if (report) { section.append(node('p', '', stanceText(entry))); const rule = ruleText(report); if (rule) section.append(node('p', '', rule)); }
   if (bank) {
     tally.done++; tally.move += Number(entry.loss !== null && entry.loss < SAME_SCORE); tally.stance += Number(entry.stance === report!.stance);
     const lean = leanOf(report!, entry.chosen); if (lean) { tally.leans.push(lean); missed.add(seed); } else missed.delete(seed);
