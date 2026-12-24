@@ -249,7 +249,7 @@ function gapText({ turn: { report }, chosen, loss }: Entry): string {
 }
 const leanNames: Record<Lean, [name: string, why: string, tip: string]> = {
   push: ['太拚', '多求一點胡牌，放槍的代價更大', '先看這張的放槍率划不划算'], safe: ['太保守', '少冒一點風險，胡牌的機會掉更多', '先看胡牌率掉了多少'],
-  worse: ['兩頭吃虧', '進攻沒有比較好，也沒有比較安全', '先把進攻和安全都輸的選擇排除'] };
+  worse: ['兩頭吃虧', '進攻沒有比較好，整體風險也沒有比較低', '先排除胡牌機會較少、風險又沒降低的選擇'] };
 /** 選錯的手偏向哪一邊；三手以上且過半同一邊才給提醒。 */
 function leanText(leans: Lean[], unit: string): string {
   const rows = (['push', 'safe', 'worse'] as const).map(k => [k, leans.filter(l => l === k).length] as const).filter(([, n]) => n), most = rows.find(([, n]) => leans.length >= 3 && n * 2 > leans.length);
@@ -472,7 +472,7 @@ function showResult({ observation: o }: Turn, focus: boolean): void {
   panel.append(node('h3', '', '和均衡建議的差距'));
   if (!sum.scored) panel.append(node('p', '', '這一局沒有可以計分的手。'));
   else {
-    panel.append(node('p', 'drill-verdict', `小計 ${sum.total.toFixed(1)} 分：計分 ${sum.scored} 手，其中 ${sum.within} 手和均衡建議相同或在誤差內。`),
+    panel.append(node('p', 'drill-verdict', sum.total ? `合計比均衡少 ${sum.total.toFixed(1)} 分：計分 ${sum.scored} 手，其中 ${sum.within} 手和均衡建議相同或在誤差內。` : `計分的 ${sum.scored} 手都和均衡建議相同或在誤差內。`),
       node('p', 'drill-note', `差距小於 ${SAME_SCORE} 分視為模型誤差，當成 0 分。各手相加只供自己前後對照，不是這局得分；改照均衡建議繼續的手，仍以你原本的選擇計算。`));
     if (sum.worst.length) {
       panel.append(node('p', '', leanText(entries.flatMap(e => e.turn.report && leanOf(e.turn.report, e.chosen) || []), '手')), node('h3', '', '最值得重看的手'));
@@ -484,7 +484,7 @@ function showResult({ observation: o }: Turn, focus: boolean): void {
 }
 function replay(entry: Entry): HTMLElement {
   const detail = node('details', 'drill-replay'), { observation: o, report } = entry.turn;
-  detail.append(node('summary', '', `第 ${entry.number} 手：你選${entry.label}，差 ${entry.loss!.toFixed(1)} 分`));
+  detail.append(node('summary', '', `第 ${entry.number} 手：你選${entry.label}，差 ${entry.loss!.toFixed(1)} 分（${leanNames[leanOf(report!, entry.chosen)!][0]}）`));
   detail.addEventListener('toggle', () => detail.append(facts(o), board(o), legend(), node('h3', '', '你當時的手牌'), tiles(sorted(o.self.concealed), 'tile-hand'),
     node('p', 'drill-verdict', gapText(entry)), node('p', '', stanceText(entry)), retry(entry), strategySection(report!, 0, entry.chosen)), { once: true });
   return detail;

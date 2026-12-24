@@ -190,7 +190,8 @@ test('整局走到結束可看小計、重看與重練，全程不左右捲動',
     await expect(title(page)).not.toHaveText(before);
   }
   expect(hands).toBeGreaterThan(3); await expect(title(page)).toBeFocused(); expect(await fits(page)).toBe(true);
-  await expect(page.locator('#drill')).toContainText(/小計 \d+\.\d 分/);
+  await expect(page.locator('#drill')).toContainText(/合計比均衡少 \d+\.\d 分/);
+  await expect(page.locator('.drill-replay summary').first()).toHaveText(/^第 \d+ 手：你選.+，差 \d+\.\d 分（(太拚|太保守|兩頭吃虧)）$/);
   const details = page.locator('.drill-replay');
   for (let i = 0; i < await details.count(); i++) { await details.nth(i).locator('summary').click(); expect(await fits(page)).toBe(true); }
   // 本局結束後，可以當場重洗實測自己選過的手。
