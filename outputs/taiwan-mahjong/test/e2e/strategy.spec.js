@@ -140,6 +140,19 @@ test('精選實戰選完後，成效緊接在作答結果下面，不必滑過�
   expect(order.indexOf('drill-proof')).toBe(order.indexOf('drill-verdict') + 2); expect(order.indexOf('drill-proof')).toBeLessThan(order.indexOf('牌效怎麼看'));
 });
 
+test('選錯的題目每五題重出一次，並標明剛才選錯過', async ({ page }) => {
+  await page.addInitScript(() => { const real = crypto.getRandomValues.bind(crypto); crypto.getRandomValues = a => a instanceof Uint32Array && a.length === 1 ? a.fill(8) : real(a); });
+  await page.goto('/strategy.html'); await page.getByRole('button', { name: '從關鍵手開始', exact: true }).click();
+  const missed = [], seedOf = () => new URL(page.url()).searchParams.get('seed');
+  for (let i = 0; i < 5; i++) {
+    await expect(title(page)).toHaveText(/^第 \d+ 手：/); await expect(page.locator('#drill-status')).not.toContainText('剛才選錯過'); const seed = seedOf();
+    await decide(page); if (/算(太拚|太保守|兩頭吃虧)/.test(await page.locator('.drill-verdict').textContent())) missed.push(seed);
+    await page.getByRole('button', { name: '下一題', exact: true }).click(); await expect(page.locator('.drill-reveal')).toHaveCount(0);
+  }
+  expect(missed.length).toBeGreaterThan(0); await expect(title(page)).toHaveText(/^第 \d+ 手：/);
+  await expect(page.locator('#drill-status')).toContainText('這題剛才選錯過，再想一次。'); expect(seedOf()).toBe(missed[0]);
+});
+
 test('題庫抽到案例的牌局仍當題目，從案例清單進去才是案例', async ({ page }) => {
   // 固定亂數，第一題必定抽到題庫第 10 題（種子 1210，也是案例 1）。
   await page.addInitScript(() => { const real = crypto.getRandomValues.bind(crypto); crypto.getRandomValues = a => a instanceof Uint32Array && a.length === 1 ? a.fill(8) : real(a); });

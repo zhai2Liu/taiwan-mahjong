@@ -33,7 +33,13 @@ const asked = new Set<number>(), tally = { done: 0, move: 0, stance: 0, leans: [
 const watched = new Map<number, boolean>();
 /** 最近一次從題庫抽到的種子：題庫含案例的牌局，抽到時當題目，不進案例流程。 */
 let drawn = 0;
-const another = (from: From): number => from === 'key' ? drawn = bankSeed(asked) : randomSeed();
+/** 選錯的題目，每練 AGAIN 題拿出一題重出；選對才移除。 */
+const missed = new Set<number>(), AGAIN = 5;
+function another(from: From): void {
+  if (from !== 'key') { begin(randomSeed(), from); return; }
+  const again = tally.done && tally.done % AGAIN === 0 ? [...missed].find(s => s !== seed) : undefined;
+  begin(drawn = again ?? bankSeed(asked), 'key', again ? '這題剛才選錯過，再想一次。' : '');
+}
 
 /** 每 12 毫秒讓出一次主執行緒，快轉時畫面仍可回應。 */
 async function run<T>(work: Generator<void, T>): Promise<T> {
@@ -63,7 +69,7 @@ function showStart(message = '', focus = true): void {
     ['key', '從關鍵手開始', `直接跳到要取捨的那一手，前面由均衡打法代打。共 ${BANK.length} 題，每題都把牌重洗打過 ${BANK[0].others[0].trial.rounds.toLocaleString('en-US')} 次，確認選對選錯真的有差。`],
     ['start', '從第一手開始', '從起手牌開始，整局每一手都由你決定。'],
   ] as const) {
-    const box = node('div'); box.append(button(label, from, () => begin(another(from), from), from === 'key' ? '' : 'drill-quiet'), node('p', '', text)); choices.append(box);
+    const box = node('div'); box.append(button(label, from, () => another(from), from === 'key' ? '' : 'drill-quiet'), node('p', '', text)); choices.append(box);
   }
   const watch = node('div'); watch.append(button('看精選實戰', 'watch', () => showGallery(), 'drill-quiet'),
     node('p', '', `從電腦互打的 ${SHOWCASE.hands.toLocaleString('en-US')} 局裡挑出 ${SHOWCASE.exhibits.length} 局。看得到其中一家的手牌，遇到關鍵抉擇會停下來解說牌效與攻守。`)); choices.append(watch);
@@ -264,13 +270,13 @@ function reveal(entry: Entry): HTMLElement {
   if (report) section.append(node('p', '', stanceText(entry)));
   if (bank) {
     tally.done++; tally.move += Number(entry.loss !== null && entry.loss < SAME_SCORE); tally.stance += Number(entry.stance === report!.stance);
-    const lean = leanOf(report!, entry.chosen); if (lean) tally.leans.push(lean);
+    const lean = leanOf(report!, entry.chosen); if (lean) { tally.leans.push(lean); missed.add(seed); } else missed.delete(seed);
     section.append(measured(report!, bank, entry.chosen));
     if (entry.chosen && entry.chosen !== report!.balanced.id && !bank.others.some(x => x.id === entry.chosen)) section.append(retry(entry, '你的選擇也測一次'));
     section.append(node('p', '', `這次練了 ${tally.done} 題：${tally.move} 題選得和均衡一樣好，${tally.stance} 題態勢判斷一致。${tally.leans.length ? leanText(tally.leans, '題') : ''}`));
   }
   if (report) section.append(strategySection(report, 0, entry.chosen));
-  if (bank && !sample) actions.append(button('下一題', 'skip', () => begin(another('key'), 'key')));
+  if (bank && !sample) actions.append(button('下一題', 'skip', () => another('key')));
   actions.append(button('照我的選擇繼續', 'mine', () => next(entry.intent), bank && !sample ? 'drill-quiet' : ''));
   if (report && entry.chosen !== report.balanced.id) actions.append(button('改照均衡建議繼續', 'balanced', () => next(report.balanced.intent), 'drill-quiet'));
   if (sample) actions.append(button('直接看案例結局', 'ending', () => showCase(), 'drill-quiet'));
@@ -319,7 +325,7 @@ function caseSection({ from, lesson }: Case): HTMLElement[] {
 }
 function endActions(): HTMLElement {
   const actions = node('div', 'drill-actions'), following = sample && CASES[(CASES.indexOf(sample) + 1) % CASES.length];
-  actions.append(following ? button('下一個案例', 'next', () => begin(following.seed, following.from)) : button(mode === 'key' ? '下一題' : '下一局', 'next', () => begin(another(mode), mode)),
+  actions.append(following ? button('下一個案例', 'next', () => begin(following.seed, following.from)) : button(mode === 'key' ? '下一題' : '下一局', 'next', () => another(mode)),
     button('同一局重練', 'again', () => begin(seed, mode), 'drill-quiet'), button('換開始方式', 'leave', () => showStart(), 'drill-quiet'));
   return actions;
 }
