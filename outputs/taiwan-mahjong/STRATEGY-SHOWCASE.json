@@ -359,27 +359,6 @@
   },
   {
    "theme": "dodge",
-   "seed": 10480,
-   "main": 16,
-   "other": "DISCARD::6p",
-   "trial": {
-    "rounds": 1000,
-    "gain": 92.9,
-    "margin": 3.5,
-    "own": {
-     "win": 0.341,
-     "dealIn": 0.038,
-     "score": 22.9
-    },
-    "other": {
-     "win": 0,
-     "dealIn": 1,
-     "score": -70
-    }
-   }
-  },
-  {
-   "theme": "dodge",
    "seed": 28875,
    "main": 19,
    "other": "DISCARD::3m",
@@ -396,6 +375,27 @@
      "win": 0,
      "dealIn": 1,
      "score": -70
+    }
+   }
+  },
+  {
+   "theme": "dodge",
+   "seed": 3455,
+   "main": 16,
+   "other": "DISCARD::7m",
+   "trial": {
+    "rounds": 1000,
+    "gain": 47.8,
+    "margin": 1.6,
+    "own": {
+     "win": 0.002,
+     "dealIn": 0.01,
+     "score": -12.2
+    },
+    "other": {
+     "win": 0,
+     "dealIn": 1,
+     "score": -60
     }
    }
   },

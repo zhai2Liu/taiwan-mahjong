@@ -111,13 +111,16 @@ const telling = (theme, { got, other }) => DEFENSE.includes(theme) ? got >= 0 &&
 const KEY_NEAR = 2, KEY_LIMIT = { attack: 240, balance: 1400, defend: 200 }, KEY_KEEP = { attack: 24, balance: 30, defend: 16 };
 /** 頁面讓人當場重洗任何一張牌，所以其餘候選（淨期望分差在誤差外的）也不能平均多出 RIVAL 分以上。 */
 const RIVAL = 3;
+const rivalsOf = ({ balanced, options }, known) => options.filter(x => x !== balanced && !known.includes(x.id) && balanced.net - x.net >= SAME_SCORE).map(x => x.id);
+/** 有任何一個其餘候選平均多出 worst 分以上的，回傳它的種子。 */
+const beaten = async (list, rounds, salt, worst = RIVAL) => new Set((await rehearseAll(list.flatMap(({ seed, main, rivals }) => rivals.map(other => ({ seed, main, other, rounds, salt }))))).filter(x => x.trial.gain < -worst).map(x => x.seed));
 function keyShard(dir, from, to, part) {
   const found = [];
   for (let seed = from; seed < to; seed++) {
     const start = keyOf(seed); if (!start) continue;
     const { session, report: { balanced: b, attacker, defender, stance } } = start, others = [attacker, defender].filter(x => x !== b);
     if (turnOf(session).observation.available && others.every(x => b.net - x.net >= KEY_NEAR)) found.push({ seed, stance, others: others.map(x => ({ id: x.id, bold: x === attacker })),
-      rivals: start.report.options.filter(x => x !== b && !others.includes(x) && b.net - x.net >= SAME_SCORE).map(x => x.id) });
+      rivals: rivalsOf(start.report, others.map(x => x.id)) });
   }
   writeFileSync(`${dir}/key-${part}.json`, JSON.stringify(found));
 }
@@ -135,8 +138,7 @@ async function bank(dir, hands = 80_000) {
     if (rounds === 300) {
       list = first(list, Object.fromEntries(Object.entries(KEY_KEEP).map(([k, n]) => [k, n * 2])));
       for (const [tries, mix, worst] of [[100, 4, 8], [300, 5, RIVAL]]) {
-        const worse = new Set((await rehearseAll(list.flatMap(({ seed, rivals }) => rivals.map(other => ({ seed, other, rounds: tries, salt: mix }))))).filter(x => x.trial.gain < -worst).map(x => x.seed));
-        list = list.filter(x => !worse.has(x.seed)); console.log('其他候選', tries, count(list));
+        const worse = await beaten(list, tries, mix, worst); list = list.filter(x => !worse.has(x.seed)); console.log('其他候選', tries, count(list));
       }
       list = first(list, KEY_KEEP);
     }
@@ -162,12 +164,12 @@ async function stats(dir) {
       if (h.b.net - h.a.net < CLEAR_GAP || h.number < 3 || !telling(theme, h)) continue;
       const { frames } = run(watchHand(h.seed, h.number)), keys = frames.filter(f => f.key), main = frames.find(f => f.decision?.number === h.number);
       if (!main.key || !main.observation.available || keys.length < 3 || keys.length > 5 || !explain(main).candidates.some(c => c.option.id === h.id)) continue;
-      room--; shortlist.push({ theme, seed: h.seed, main: h.number, other: h.id });
+      room--; shortlist.push({ theme, seed: h.seed, main: h.number, other: h.id, rivals: rivalsOf(main.decision.report, [h.id]) });
     }
   }
   // 各重洗 60 次，每類留下差距最大的 4 局再洗 400 次決定人選，最後換一批牌山洗 1,000 次；頁面只用最後這批，避免挑到剛好運氣好的數字。
   const ranked = async (list, rounds, salt) => (await rehearseAll(list.map(x => ({ ...x, rounds, salt })))).filter(x => fair(x.theme, x.trial)).sort((x, y) => y.trial.gain - x.trial.gain);
-  const wide = await ranked(shortlist, 60, 1), screened = await ranked(Object.keys(RULES).flatMap(theme => wide.filter(x => x.theme === theme).slice(0, 4)), 400, 2), used = new Set(), chosen = [];
+  const wide = await ranked(shortlist, 60, 1), screened = await ranked(Object.keys(RULES).flatMap(theme => wide.filter(x => x.theme === theme).slice(0, 4)), 400, 2), used = await beaten(screened, 300, 5), chosen = [];
   for (const theme of Object.keys(RULES).sort((x, y) => result.themes[y].gain - result.themes[x].gain)) {
     let want = EACH;
     for (const x of screened) if (want && x.theme === theme && !used.has(x.seed)) { used.add(x.seed); want--; chosen.push(x); }
