@@ -7,6 +7,7 @@ import { choiceLoss, dealInText, percent, strategyActionName, strategyScore, str
 import { CASES, SEARCH_HANDS, bankHand, bankSeed, caseOf, drillUrl, endings, findKey, optionOf, play, randomSeed, readParams, rehearse, settle, startHand, summarize, turnOf } from './strategy-drill.js';
 import type { Case, Ending, From, Side, Trial, Turn } from './strategy-drill.js';
 import { BANK } from './strategy-bank.js';
+import { GAP } from './strategy-gap.js';
 import { explain, playRecord, type Exhibit, type Frame, type KeyKind } from './strategy-watch.js';
 import { SHOWCASE } from './strategy-showcase.js';
 import { listeningDistance } from './terms.js';
@@ -27,6 +28,8 @@ const stances: Record<Stance, { name: string; hint: string; found: string }> = {
 let session: Session, seed = 0, mode: From = 'key', skipped = 0, entries: Entry[] = [], sample: Case | undefined, compared: Ending[] = [];
 /** 這次開頁以來的題庫成績；不存檔。 */
 const asked = new Set<number>(), tally = { done: 0, move: 0, stance: 0 };
+/** 看過的精選實戰：種子 → 主題那一手是否和示範家選一樣（只記第一次）。 */
+const watched = new Map<number, boolean>();
 const another = (from: From): number => from === 'key' ? bankSeed(asked) : randomSeed();
 
 /** 每 12 毫秒讓出一次主執行緒，快轉時畫面仍可回應。 */
@@ -62,7 +65,15 @@ function showStart(message = '', focus = true): void {
     node('p', '', `從電腦互打的 ${SHOWCASE.hands.toLocaleString('en-US')} 局裡挑出 ${SHOWCASE.exhibits.length} 局。看得到其中一家的手牌，遇到關鍵抉擇會停下來解說牌效與攻守。`)); choices.append(watch);
   const cases = node('ul', 'drill-cases');
   CASES.forEach((c, i) => { const item = node('li'); item.append(button(`${i + 1}. ${c.title}`, `case-${i}`, () => begin(c.seed, c.from), 'drill-quiet')); cases.append(item); });
-  panel.append(choices, node('h3', '', '實際牌局案例'), node('p', '', '五個例子都取自電腦互打的牌局。先自己決定，再看同一副牌照不同打法會怎麼結束。'), cases); show(panel, focus);
+  panel.append(choices, node('h3', '', '實際牌局案例'), node('p', '', '五個例子都取自電腦互打的牌局。先自己決定，再看同一副牌照不同打法會怎麼結束。'), cases, accuracy()); show(panel, focus);
+}
+/** 建議準不準：模型說的分差，對照同一副牌各打到底的實際分差。 */
+function accuracy(): HTMLElement {
+  const section = node('section', 'drill-proof drill-accuracy'), scroll = node('div', 'strategy-scroll'), whole = (n: number) => n.toLocaleString('en-US');
+  scroll.append(grid(['模型說多', '比較次數', '實際多'], GAP.bins.map(({ predicted, count, actual, margin }) => [`${predicted.toFixed(1)} 分`, whole(count), `${actual.toFixed(1)} 分（±${margin.toFixed(1)}）`])));
+  section.append(node('h3', '', '這套建議準不準？'), node('p', '', `另外打 ${whole(GAP.hands)} 局來驗證：抽出 ${whole(GAP.all.count)} 個決定，把均衡建議和另一個選擇用同一副牌各打到底。`), scroll,
+    node('p', '', `平均下來，模型說均衡多 ${GAP.all.predicted.toFixed(1)} 分，實際多 ${GAP.all.actual.toFixed(1)} 分。模型說差越多，實際就差越多；說差不到 1 分的，選哪個都差不多。`), node('p', 'drill-note', '這是很多局的平均，單獨一局還是看牌運。對手是本站的電腦，不是真人。'));
+  return section;
 }
 function begin(nextSeed: number, from: From, message = '', focus = true): void {
   mode = from; names[0] = from === 'watch' ? '示範家' : '你';
@@ -339,10 +350,11 @@ function showGallery(message = '', focus = true): void {
   const panel = panelOf('精選實戰'), list = node('ul', 'drill-gallery');
   panel.append(node('p', '', `四家都由電腦打，共 ${SHOWCASE.hands.toLocaleString('en-US')} 局、${Math.round(SHOWCASE.decisions / 10_000)} 萬個決定。先找出選對選錯平均真的有差的 ${Object.keys(SHOWCASE.themes).length} 種情況，再各挑差別最清楚、結局也看得懂的牌局。`),
     node('p', 'drill-note', '卡片上「平均多幾分」的算法：停在那一手，各家手牌不變，把還沒摸的牌重洗 1,000 次，兩種打法都打到底，比較平均得失。'));
+  if (watched.size) panel.append(node('p', 'drill-verdict', `這次看過 ${watched.size} 局，主題那一手和示範家選一樣的有 ${[...watched.values()].filter(Boolean).length} 局。`));
   for (const exhibit of SHOWCASE.exhibits) {
-    const item = node('li'), hand = tiles(sorted(exhibit.hand)); hand.setAttribute('role', 'img'); hand.setAttribute('aria-label', `主題那一手的手牌：${sorted(exhibit.hand).map(tileName).join('、')}`);
+    const same = watched.get(exhibit.seed), item = node('li'), hand = tiles(sorted(exhibit.hand)); hand.setAttribute('role', 'img'); hand.setAttribute('aria-label', `主題那一手的手牌：${sorted(exhibit.hand).map(tileName).join('、')}`);
     hand.querySelectorAll('.tile').forEach(face => face.setAttribute('aria-hidden', 'true'));
-    item.append(node('p', 'drill-tag', SHOWCASE.themes[exhibit.theme].name), node('h3', '', exhibit.title), hand, node('p', '', exhibit.look), effect(exhibit), node('p', 'drill-note', evidence(exhibit)),
+    item.append(node('p', 'drill-tag', `${SHOWCASE.themes[exhibit.theme].name}${same === undefined ? '' : same ? '・看過，選一樣' : '・看過，選不同'}`), node('h3', '', exhibit.title), hand, node('p', '', exhibit.look), effect(exhibit), node('p', 'drill-note', evidence(exhibit)),
       button('看這一局', `show-${exhibit.seed}`, () => begin(exhibit.seed, 'watch'), 'drill-quiet'));
     item.querySelector('button')!.setAttribute('aria-label', `看這一局：${exhibit.title}`); list.append(item);
   }
@@ -386,7 +398,7 @@ function showWatch(exhibit: Exhibit, frames: Frame[], focus: boolean): void {
     if (key || at === last) playing = false;
     stage.replaceChildren(facts(o), board(o), legend());
     const asking = at === main && !answer, place = `${order + 1}／${keys.length}`;
-    if (asking) stage.append(quiz(frame, place, exhibit.look, id => { answer = id; go(at, true); }));
+    if (asking) stage.append(quiz(frame, place, exhibit.look, id => { answer = id; if (!watched.has(exhibit.seed)) watched.set(exhibit.seed, id === decision!.report!.balanced.id); go(at, true); }));
     else if (key) {
       const section = keySection(frame, place);
       if (at === main) {

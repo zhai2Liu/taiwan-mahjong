@@ -12,7 +12,7 @@ const run = work => { let step; do step = work.next(); while (!step.done); retur
 const records = SHOWCASE.exhibits.map(exhibit => { const frames = run(playRecord(exhibit)); return { exhibit, frames, main: frames.find(f => f.decision?.number === exhibit.main) }; });
 
 test('精選牌譜：照存下的步驟就能重播到同一個結局，每一格不含他家暗手與牌牆', () => {
-  assert.equal(records.length, 12); assert.equal(new Set(SHOWCASE.exhibits.map(e => e.seed)).size, 12);
+  assert.equal(records.length, 17); assert.equal(new Set(SHOWCASE.exhibits.map(e => e.seed)).size, 17); assert.equal(new Set(SHOWCASE.exhibits.map(e => e.title)).size, 17);
   for (const { exhibit, frames } of records) {
     let session = startHand(exhibit.seed), at = 0;
     for (const step of [null, ...exhibit.steps]) {

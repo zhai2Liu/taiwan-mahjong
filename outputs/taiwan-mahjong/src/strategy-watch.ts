@@ -44,7 +44,7 @@ export function keyOf(report: StrategyReport): { kind: KeyKind; weight: number }
   const second = runnerUp(options, balanced);
   return second && balanced.shanten <= 2 && second.shanten === balanced.shanten && balanced.improving - second.improving >= TILE_GAP && over(second) >= SAME_SCORE ? { kind: 'efficiency', weight: over(second) } : null;
 }
-/** 吃碰差不到 3 分時模型還分不出方向；有效牌差不到 4 張的牌效選擇，講了也學不到東西。 */
+/** 吃碰差不到 3 分時，實際打到底也幾乎沒差（模型略為高估吃碰）；有效牌差不到 4 張的牌效選擇，講了也學不到東西。 */
 const CLAIM_GAP = 3, TILE_GAP = 4;
 const faster = (a: Option, b: Option) => a.shanten < b.shanten || a.shanten === b.shanten && a.improving > b.improving;
 /** 牌效比 option 差、但最接近的另一個選擇。 */

@@ -106,6 +106,27 @@
    }
   },
   {
+   "theme": "holdTenpai",
+   "seed": 1144,
+   "main": 17,
+   "other": "PON:7s7s:3m",
+   "trial": {
+    "rounds": 1000,
+    "gain": 45.8,
+    "margin": 9.2,
+    "own": {
+     "win": 0.514,
+     "dealIn": 0.069,
+     "score": 76
+    },
+    "other": {
+     "win": 0.253,
+     "dealIn": 0.132,
+     "score": 30.2
+    }
+   }
+  },
+  {
    "theme": "waitWide",
    "seed": 2336,
    "main": 13,
@@ -123,6 +144,27 @@
      "win": 0.305,
      "dealIn": 0.065,
      "score": 10.8
+    }
+   }
+  },
+  {
+   "theme": "waitWide",
+   "seed": 1597,
+   "main": 13,
+   "other": "DISCARD::4s",
+   "trial": {
+    "rounds": 1000,
+    "gain": 30.9,
+    "margin": 4.3,
+    "own": {
+     "win": 0.767,
+     "dealIn": 0.056,
+     "score": 34.2
+    },
+    "other": {
+     "win": 0.254,
+     "dealIn": 0.129,
+     "score": 3.3
     }
    }
   },
@@ -232,6 +274,27 @@
    }
   },
   {
+   "theme": "hold",
+   "seed": 10382,
+   "main": 9,
+   "other": "PON:6s6s:8s",
+   "trial": {
+    "rounds": 1000,
+    "gain": 31.8,
+    "margin": 4.8,
+    "own": {
+     "win": 0.353,
+     "dealIn": 0.056,
+     "score": 25.5
+    },
+    "other": {
+     "win": 0.117,
+     "dealIn": 0.133,
+     "score": -6.3
+    }
+   }
+  },
+  {
    "theme": "callFaster",
    "seed": 549,
    "main": 6,
@@ -249,6 +312,27 @@
      "win": 0.128,
      "dealIn": 0.213,
      "score": -3.1
+    }
+   }
+  },
+  {
+   "theme": "callFaster",
+   "seed": 925,
+   "main": 8,
+   "other": "PASS::",
+   "trial": {
+    "rounds": 1000,
+    "gain": 34.1,
+    "margin": 4.2,
+    "own": {
+     "win": 0.733,
+     "dealIn": 0.057,
+     "score": 31.4
+    },
+    "other": {
+     "win": 0.249,
+     "dealIn": 0.126,
+     "score": -2.8
     }
    }
   },
@@ -328,6 +412,27 @@
      "win": 0,
      "dealIn": 0,
      "score": -8.3
+    },
+    "other": {
+     "win": 0,
+     "dealIn": 1,
+     "score": -40
+    }
+   }
+  },
+  {
+   "theme": "retreat",
+   "seed": 26496,
+   "main": 18,
+   "other": "DISCARD::2p",
+   "trial": {
+    "rounds": 1000,
+    "gain": 31.1,
+    "margin": 1.4,
+    "own": {
+     "win": 0,
+     "dealIn": 0,
+     "score": -8.9
     },
     "other": {
      "win": 0,

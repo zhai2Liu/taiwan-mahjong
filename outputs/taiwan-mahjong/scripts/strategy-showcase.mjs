@@ -2,7 +2,7 @@
 //   mine <資料夾> [局數=30000]  大量對局，遇到代表性抉擇就用同一副牌改打另一個選擇、同樣照均衡打完，記下兩邊得分（9 個程序約 6 分鐘）
 //   stats <資料夾>              依 RULES 統計各類實際差距，再重洗牌山挑出成效清楚的例子，寫入 STRATEGY-SHOWCASE.json（約 3 分鐘）
 //   build                       依 STRATEGY-SHOWCASE.json 把牌局存成固定牌譜 src/strategy-showcase.ts
-//   bank <資料夾> [局數=16000]  另做關鍵手題庫：找第一個關鍵手，重洗牌山確認選對選錯真的有差，寫入 src/strategy-bank.ts（約 8 分鐘）；改了模型、規則或電腦打法就要重做
+//   bank <資料夾> [局數=40000]  另做關鍵手題庫：找第一個關鍵手，重洗牌山確認選對選錯真的有差，寫入 src/strategy-bank.ts（約 25 分鐘）；改了模型、規則或電腦打法就要重做
 // 牌譜存好後不必跟著模型更新；重跑會換掉內容，TEXTS 的說明也要重寫。
 import { fork } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -102,12 +102,12 @@ function rehearseShard(dir, part, parts) {
   writeFileSync(`${dir}/done-${part}.json`, JSON.stringify(tasks.flatMap((task, at) => at % parts === part ? [{ at, trial: task.rounds ? trialOf(task) : struck(task) }] : [])));
 }
 /** 例子要讓人看得懂為什麼，所以挑實際結局也說得通的：進攻類是示範家胡牌、另一種打法沒得分；防守類是示範家沒失分、另一種打法失分。 */
-const DEFENSE = ['dodge', 'retreat'], TWO = ['callTenpai', 'pushTenpai', 'dodge'], SHORTLIST = 36;
+const DEFENSE = ['dodge', 'retreat'], EACH = 2, SHORTLIST = 36;
 /** 重洗時各家手牌固定，另一張牌若剛好是對手等的牌就會次次放槍，那是事後才知道的事。進攻類要靠胡牌率拉開差距，不收這種例子。 */
 const fair = (theme, { own, other }) => DEFENSE.includes(theme) || other.dealIn < 0.5 && own.win < 0.9 && own.win - other.win >= 0.1;
 const telling = (theme, { got, other }) => DEFENSE.includes(theme) ? got >= 0 && other < 0 : got > 0 && other <= 0;
 /** 關鍵手題庫：同一種子第一個關鍵手，均衡與另外兩種打法的淨期望分都差 KEY_NEAR 以上才進候選，再重洗牌山確認真的有差。 */
-const KEY_NEAR = 2, KEY_LIMIT = { attack: 100, balance: 220, defend: 60 }, KEY_KEEP = { attack: 30, balance: 30, defend: 15 };
+const KEY_NEAR = 2, KEY_LIMIT = { attack: 120, balance: 700, defend: 100 }, KEY_KEEP = { attack: 24, balance: 30, defend: 16 };
 function keyShard(dir, from, to, part) {
   const found = [];
   for (let seed = from; seed < to; seed++) {
@@ -119,7 +119,7 @@ function keyShard(dir, from, to, part) {
 }
 /** 差距要來自這一手的理由：比最攻少放槍，比最守多胡牌（而且最守的那張不能剛好常放槍）。否則多半是對手手上剛好握著那些牌，學不到東西。 */
 const explained = ({ bold, trial: { own, other } }) => bold ? other.dealIn - own.dealIn >= 0.1 : own.win - other.win >= 0.1 && other.dealIn < 0.5;
-async function bank(dir, hands = 16_000) {
+async function bank(dir, hands = 40_000) {
   mkdirSync(dir, { recursive: true }); const edge = i => 1 + Math.round(i * hands / PARTS);
   await spawn(i => ['keys', dir, edge(i), edge(i + 1), i]);
   const first = (list, limit) => Object.keys(limit).flatMap(stance => list.filter(x => x.stance === stance).slice(0, limit[stance])), count = list => list.reduce((n, x) => ({ ...n, [x.stance]: (n[x.stance] ?? 0) + 1 }), {});
@@ -158,10 +158,10 @@ async function stats(dir) {
   const ranked = async (list, rounds, salt) => (await rehearseAll(list.map(x => ({ ...x, rounds, salt })))).filter(x => fair(x.theme, x.trial)).sort((x, y) => y.trial.gain - x.trial.gain);
   const wide = await ranked(shortlist, 60, 1), screened = await ranked(Object.keys(RULES).flatMap(theme => wide.filter(x => x.theme === theme).slice(0, 4)), 400, 2), used = new Set(), chosen = [];
   for (const theme of Object.keys(RULES).sort((x, y) => result.themes[y].gain - result.themes[x].gain)) {
-    let want = TWO.includes(theme) ? 2 : 1;
+    let want = EACH;
     for (const x of screened) if (want && x.theme === theme && !used.has(x.seed)) { used.add(x.seed); want--; chosen.push(x); }
   }
-  result.picks = (await rehearseAll(chosen.map(x => ({ ...x, rounds: 1000, salt: 3 })))).map(({ theme, seed, main, other, trial }) => ({ theme, seed, main, other, trial }));
+  result.picks = (await rehearseAll(chosen.map(x => ({ ...x, rounds: 1000, salt: 3 })))).filter(({ theme, trial }) => fair(theme, trial) && trial.gain - trial.margin >= 10).map(({ theme, seed, main, other, trial }) => ({ theme, seed, main, other, trial }));
   for (const theme of Object.keys(RULES)) console.log(theme, shortlist.filter(x => x.theme === theme).length, screened.filter(x => x.theme === theme).slice(0, 5).map(x => `${x.seed}/${x.main} ${x.trial.gain}±${x.trial.margin}`).join('  '));
   console.table(result.themes); console.table(result.picks.map(({ trial: { own, other: alt, gain, margin }, ...x }) => ({ ...x, gain, margin, own: Object.values(own).join(' '), alt: Object.values(alt).join(' ') }))); writeFileSync(SUMMARY, JSON.stringify(result, null, 1) + '\n');
 }

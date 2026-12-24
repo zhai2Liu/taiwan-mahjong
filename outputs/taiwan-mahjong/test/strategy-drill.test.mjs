@@ -7,6 +7,7 @@ import { winningTiles } from '../dist/hand.js';
 import { kindOf } from '../dist/tiles.js';
 import { percent } from '../dist/strategy-view.js';
 import { BANK } from '../dist/strategy-bank.js';
+import { GAP } from '../dist/strategy-gap.js';
 import { CASES, MAX_SEED, bankHand, bankSeed, caseOf, drillUrl, endings, findKey, isKeyMoment, optionOf, play, randomSeed, readParams, rehearse, settle, startHand, summarize, turnOf } from '../dist/strategy-drill.js';
 
 function finish(work, limit = 200_000) {
@@ -79,6 +80,13 @@ test('重洗實測：可重現、不改動原牌局；同一個選擇互比沒�
   for (const side of [trial.own, trial.other]) assert.ok(side.win >= 0 && side.win <= 1 && side.dealIn >= 0 && side.dealIn <= 1);
   assert.ok(Math.abs(trial.gain - (trial.own.score - trial.other.score)) <= 0.11);
   const same = finish(rehearse(session, other.intent, other.intent, 5, 7)); assert.deepEqual([same.gain, same.margin], [0, 0]); assert.deepEqual(same.own, same.other);
+});
+
+test('建議準不準：頁面說的「差越多實際就差越多、總平均相符」要由數字撐得住', () => {
+  const { all, bins } = GAP;
+  assert.equal(bins.reduce((n, b) => n + b.count, 0), all.count); assert.ok(all.count > 50_000);
+  assert.ok(Math.abs(all.predicted - all.actual) <= all.margin + 0.1); assert.ok(bins[0].predicted < 1 && Math.abs(bins[0].actual) < 1.5);
+  for (const [i, b] of bins.entries()) { if (i) { assert.ok(b.predicted > bins[i - 1].predicted && b.actual > bins[i - 1].actual); assert.ok(b.actual > b.margin); } }
 });
 
 test('關鍵手題庫：每一題都指到同一手，重洗結果看得出差別而且原因相符；出題不重複', () => {
