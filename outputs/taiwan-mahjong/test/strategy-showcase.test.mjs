@@ -12,7 +12,7 @@ const run = work => { let step; do step = work.next(); while (!step.done); retur
 const records = SHOWCASE.exhibits.map(exhibit => { const frames = run(playRecord(exhibit)); return { exhibit, frames, main: frames.find(f => f.decision?.number === exhibit.main) }; });
 
 test('精選牌譜：照存下的步驟就能重播到同一個結局，每一格不含他家暗手與牌牆', () => {
-  assert.equal(records.length, 17); assert.equal(new Set(SHOWCASE.exhibits.map(e => e.seed)).size, 17); assert.equal(new Set(SHOWCASE.exhibits.map(e => e.title)).size, 17);
+  assert.equal(records.length, 25); assert.equal(new Set(SHOWCASE.exhibits.map(e => e.seed)).size, 25); assert.equal(new Set(SHOWCASE.exhibits.map(e => e.title)).size, 25);
   for (const { exhibit, frames } of records) {
     let session = startHand(exhibit.seed), at = 0;
     for (const step of [null, ...exhibit.steps]) {
@@ -39,7 +39,10 @@ test('精選牌譜不依賴電腦打法與量化模型，之後改模型內容�
 
 test('主題那一手：對照的選擇有列在解說裡，手牌與結局相符；同類統計、重洗結果與實際結局都看得出成效', () => {
   const summary = JSON.parse(fs.readFileSync(new URL('../STRATEGY-SHOWCASE.json', import.meta.url), 'utf8'));
-  assert.deepEqual(SHOWCASE.exhibits.map(e => [e.theme, e.seed, e.main, e.other.id, e.trial]), summary.picks.map(p => [p.theme, p.seed, p.main, p.other, p.trial])); assert.deepEqual(SHOWCASE.themes, summary.themes);
+  const bySeed = (x, y) => x[1] - y[1];
+  assert.deepEqual(SHOWCASE.exhibits.map(e => [e.theme, e.seed, e.main, e.other.id, e.trial]).sort(bySeed), summary.picks.map(p => [p.theme, p.seed, p.main, p.other, p.trial]).sort(bySeed));
+  // 相鄰兩局不同類，看完一局猜不到下一局的答案。
+  SHOWCASE.exhibits.forEach((e, i, all) => assert.notEqual(e.theme, all[i + 1]?.theme)); assert.deepEqual(SHOWCASE.themes, summary.themes);
   for (const { gain, margin, count } of Object.values(SHOWCASE.themes)) { assert.ok(gain - margin > 0); assert.ok(count >= 200); }
   for (const { exhibit, frames, main } of records) {
     assert.ok(main.key); assert.deepEqual(exhibit.hand, main.observation.self.concealed);

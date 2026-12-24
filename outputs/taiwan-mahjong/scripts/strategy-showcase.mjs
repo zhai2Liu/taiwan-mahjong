@@ -103,7 +103,7 @@ function rehearseShard(dir, part, parts) {
   writeFileSync(`${dir}/done-${part}.json`, JSON.stringify(tasks.flatMap((task, at) => at % parts === part ? [{ at, trial: task.rounds ? trialOf(task) : struck(task) }] : [])));
 }
 /** 例子要讓人看得懂為什麼，所以挑實際結局也說得通的：進攻類是示範家胡牌、另一種打法沒得分；防守類是示範家沒失分、另一種打法失分。 */
-const DEFENSE = ['dodge', 'retreat'], EACH = 2, SHORTLIST = 36;
+const DEFENSE = ['dodge', 'retreat'], EACH = 3, SHORTLIST = 36;
 /** 重洗時各家手牌固定，另一張牌若剛好是對手等的牌就會次次放槍，那是事後才知道的事。進攻類要靠胡牌率拉開差距，不收這種例子。 */
 const fair = (theme, { own, other }) => DEFENSE.includes(theme) || other.dealIn < 0.5 && own.win < 0.9 && own.win - other.win >= 0.1;
 const telling = (theme, { got, other }) => DEFENSE.includes(theme) ? got >= 0 && other < 0 : got > 0 && other <= 0;
@@ -167,9 +167,9 @@ async function stats(dir) {
       room--; shortlist.push({ theme, seed: h.seed, main: h.number, other: h.id, rivals: rivalsOf(main.decision.report, [h.id]) });
     }
   }
-  // 各重洗 60 次，每類留下差距最大的 4 局再洗 400 次決定人選，最後換一批牌山洗 1,000 次；頁面只用最後這批，避免挑到剛好運氣好的數字。
+  // 各重洗 60 次，每類留下差距最大的 7 局再洗 400 次決定人選，最後換一批牌山洗 1,000 次；頁面只用最後這批，避免挑到剛好運氣好的數字。
   const ranked = async (list, rounds, salt) => (await rehearseAll(list.map(x => ({ ...x, rounds, salt })))).filter(x => fair(x.theme, x.trial)).sort((x, y) => y.trial.gain - x.trial.gain);
-  const wide = await ranked(shortlist, 60, 1), screened = await ranked(Object.keys(RULES).flatMap(theme => wide.filter(x => x.theme === theme).slice(0, 4)), 400, 2), used = await beaten(screened, 300, 5), chosen = [];
+  const wide = await ranked(shortlist, 60, 1), screened = await ranked(Object.keys(RULES).flatMap(theme => wide.filter(x => x.theme === theme).slice(0, 7)), 400, 2), used = await beaten(screened, 300, 5), chosen = [];
   for (const theme of Object.keys(RULES).sort((x, y) => result.themes[y].gain - result.themes[x].gain)) {
     let want = EACH;
     for (const x of screened) if (want && x.theme === theme && !used.has(x.seed)) { used.add(x.seed); want--; chosen.push(x); }
@@ -180,7 +180,9 @@ async function stats(dir) {
 }
 function build() {
   const { picks, ...summary } = JSON.parse(readFileSync(SUMMARY, 'utf8')), short = (_, v) => typeof v === 'number' && !Number.isInteger(v) ? +v.toPrecision(6) : v;
-  const exhibits = picks.map(({ theme, seed, main, other, trial }) => {
+  // 各類輪流排：同類連著放，看完一局就猜得到下一局的答案。
+  const nth = p => picks.filter(x => x.theme === p.theme).indexOf(p);
+  const exhibits = [...picks].sort((a, b) => nth(a) - nth(b)).map(({ theme, seed, main, other, trial }) => {
     const text = TEXTS[seed]; if (!text) throw new Error(`種子 ${seed} 沒有說明文字`);
     const { frames, steps } = run(watchHand(seed, main)), keys = frames.filter(f => f.key).map(({ key, decision: { number, report } }) => ({ number, kind: key, report: { ...report, balanced: report.balanced.id, attacker: report.attacker.id, defender: report.defender.id } }));
     let result; playHand(seed, ({ report }, number, session) => { if (number === main) result = finish(session, report.options.find(o => o.id === other).intent); });

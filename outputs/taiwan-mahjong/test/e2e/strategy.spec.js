@@ -209,7 +209,7 @@ test('精選實戰：清單列出固定牌局，播放停在關鍵抉擇，可�
   const control = name => page.locator('.drill-watch-bar').getByRole('button', { name, exact: true }), caption = page.locator('.drill-caption'), key = page.locator('.drill-key'), heading = key.getByRole('heading', { level: 3 }).first();
   await page.goto('/strategy.html'); await page.getByRole('button', { name: '看精選實戰', exact: true }).click();
   await expect(title(page)).toHaveText('精選實戰'); await expect(title(page)).toBeFocused(); expect(await fits(page)).toBe(true);
-  const cards = page.locator('.drill-gallery > li'); await expect(cards).toHaveCount(17);
+  const cards = page.locator('.drill-gallery > li'); await expect(cards).toHaveCount(25);
   // 還沒看過的局不能從標籤或防守數字看出答案。
   for (const tag of await page.locator('.drill-tag').allTextContents()) expect(tag).toMatch(/^(要丟哪一張|要不要吃碰|冒險還是避開)$/);
   await expect(page.locator('.drill-gallery')).not.toContainText('危險牌當場放槍');
@@ -256,11 +256,11 @@ test('精選實戰：每一局都打得開主題那一手；清單外的局號�
     await expect(title(page)).toHaveText(name); await page.getByRole('button', { name: '直接看主題那一手', exact: true }).click(); await page.locator('.drill-key .drill-actions button').first().click();
     await expect(page.locator('.drill-proof tbody tr')).toHaveCount(2); expect(await fits(page)).toBe(true);
   }
-  await page.getByRole('button', { name: '回精選清單', exact: true }).click(); await expect(page.locator('#drill .drill-verdict')).toContainText('這次看過 17 局');
+  await page.getByRole('button', { name: '回精選清單', exact: true }).click(); await expect(page.locator('#drill .drill-verdict')).toContainText('這次看過 25 局');
   const cards = page.locator('.drill-gallery > li');
   // 防守類改看危險牌當場放槍的比例，不拿灌水的平均分差當成效。
   await expect(cards.filter({ hasText: '避開危險牌' }).first()).toContainText('危險牌當場放槍 17%，示範家的選法只有 0%'); await expect(cards.filter({ hasText: '避開危險牌' }).first()).not.toContainText('選對這一手');
-  await expect(page.locator('.drill-tag', { hasText: /・看過，選(一樣|不同)$/ })).toHaveCount(17); expect(await fits(page)).toBe(true); await page.getByRole('button', { name: '換開始方式', exact: true }).click(); await expect(title(page)).toHaveText('怎麼開始？');
+  await expect(page.locator('.drill-tag', { hasText: /・看過，選(一樣|不同)$/ })).toHaveCount(25); expect(await fits(page)).toBe(true); await page.getByRole('button', { name: '換開始方式', exact: true }).click(); await expect(title(page)).toHaveText('怎麼開始？');
   await page.getByRole('button', { name: '從第一手開始', exact: true }).click(); await expect(title(page)).toHaveText(/^第 1 手：/);
   await expect(page.getByRole('region', { name: /^你・/ })).toBeVisible(); await expect(page.locator('#drill')).not.toContainText('示範家');
 });

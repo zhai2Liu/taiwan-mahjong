@@ -383,7 +383,7 @@ function showGallery(message = '', focus = true): void {
   names[0] = '示範家'; mode = 'watch'; status.textContent = message; history.replaceState(null, '', location.pathname);
   const panel = panelOf('精選實戰'), list = node('ul', 'drill-gallery');
   panel.append(node('p', '', `四家都由電腦打，共 ${SHOWCASE.hands.toLocaleString('en-US')} 局、${Math.round(SHOWCASE.decisions / 10_000)} 萬個決定。先找出選對選錯平均真的有差的 ${Object.keys(SHOWCASE.themes).length} 種情況，再各挑差別最清楚、結局也看得懂的牌局。`),
-    node('p', 'drill-note', '卡片上「平均多幾分」的算法：停在那一手，各家手牌不變，把還沒摸的牌重洗 1,000 次，兩種打法都打到底，比較平均得失。'));
+    node('p', 'drill-note', '卡片上「平均多幾分」的算法：停在那一手，各家手牌不變，把還沒摸的牌重洗 1,000 次，兩種打法都打到底，比較平均得失。'), button('換開始方式', 'leave', () => showStart(), 'drill-quiet'));
   if (watched.size) panel.append(node('p', 'drill-verdict', `這次看過 ${watched.size} 局，主題那一手和示範家選一樣的有 ${[...watched.values()].filter(Boolean).length} 局。`));
   for (const exhibit of SHOWCASE.exhibits) {
     const same = watched.get(exhibit.seed), item = node('li'), hand = tiles(sorted(exhibit.hand)); hand.setAttribute('role', 'img'); hand.setAttribute('aria-label', `主題那一手的手牌：${sorted(exhibit.hand).map(tileName).join('、')}`);
@@ -392,7 +392,7 @@ function showGallery(message = '', focus = true): void {
       button('看這一局', `show-${exhibit.seed}`, () => begin(exhibit.seed, 'watch'), 'drill-quiet'));
     item.querySelector('button')!.setAttribute('aria-label', `看這一局：${exhibit.title}`); list.append(item);
   }
-  panel.append(list, button('換開始方式', 'leave', () => showStart(), 'drill-link')); show(panel, focus);
+  panel.append(list); show(panel, focus);
 }
 /** 主題那一手的成效：重洗牌山的對照、這局實際的結局，加上同類情況的平均。 */
 function proof(exhibit: Exhibit, frame: Frame, end: Turn['observation']): HTMLElement {
