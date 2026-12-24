@@ -112,11 +112,15 @@ exactPool只接剩餘一般牌的唯一實體ID；publicPool扣自家牌、公�
 
 係數檔strategy-weights.ts由scripts/strategy-lab.mjs產生，不手改；特徵與係數長度不同會直接丟STRATEGY_WEIGHT_SHAPE。fit／check／duel各用不同種子區段。電腦對手仍是ai.ts；它若改變，校準就失效。教練的收合摘要與推敲頁揭曉前都不得透露建議。局後檢討在顯示當下重算，不寫入決策快照，因此沒有改EVIDENCE_VERSION。算法、結果與限制見[STRATEGY-MODEL](STRATEGY-MODEL.md)。
 
-推敲頁的五個實際牌局案例在`src/strategy-drill.ts`的CASES：只存種子、標題與說明，結局由endings()當場重打同一副牌算出。標題不得透露結局；改了係數、桌規或ai.ts後，strategy-drill測試若指出種子或說明不再成立，須重挑案例並改寫文字。畫面上「3,000局、227個關鍵手」是種子1–3000的一次性統計，也要一併重算。
+推敲頁的五個實際牌局案例在`src/strategy-drill.ts`的CASES：只存種子、標題與說明，結局由endings()當場重打同一副牌算出。關鍵手案例必須也在題庫裡。標題不得透露結局；改了係數、桌規或ai.ts後，strategy-drill測試若指出種子或說明不再成立，須重挑案例並改寫文字。
 
-精選實戰是固定牌譜：`src/strategy-showcase.ts`由scripts/strategy-showcase.mjs產生，不手改，每局存種子、全桌每一步與關鍵手當時的量化報告。playRecord()只用引擎重播，不呼叫ai.ts或模型，所以改係數或ai.ts後內容不變；只有改桌規或引擎讓牌譜走不通時，strategy-showcase測試會失敗，才需要重做。頁面只換格，不碰牌局狀態；別家摸牌、放棄或搶輸的意圖不會出現。示範家決定槓時不解說，因為模型不含槓。
+「從關鍵手開始」只出題庫裡的題：`src/strategy-bank.ts`由`node scripts/strategy-showcase.mjs bank <資料夾>`產生（約45分鐘），不手改，只存種子與重洗1,000次的結果；題目仍由findKey()當場重打出來。改了係數、桌規、isKeyMoment或ai.ts就要重做，strategy-drill測試會指出對不上的種子。舊網址的種子不在題庫時照樣能開，只是沒有重洗實測。本局結束後重看的「重洗200次」用同一個rehearse()當場計算；它會用到對手手牌，所以不得放進還沒結束的牌局。
 
-重做精選實戰：先`npm run check`，再依序執行`node scripts/strategy-showcase.mjs mine <資料夾>`（9個程序約6分鐘）、`stats <資料夾>`、`build`。挑選條件只有腳本裡的RULES一份；例子換了，scripts/strategy-showcase-texts.mjs的標題與說明也要依新牌局重寫，標題不得透露結局。統計結果見[STRATEGY-MODEL](STRATEGY-MODEL.md)。
+精選實戰是固定牌譜：`src/strategy-showcase.ts`由scripts/strategy-showcase.mjs產生，不手改，每局存種子、全桌每一步、關鍵手當時的量化報告，以及主題那一手重洗牌山1,000次的結果。playRecord()只用引擎重播，不呼叫ai.ts或模型，所以改係數或ai.ts後內容不變；只有改桌規或引擎讓牌譜走不通時，strategy-showcase測試會失敗，才需要重做。頁面只換格，不碰牌局狀態；別家摸牌、放棄或搶輸的意圖不會出現。示範家決定槓時不解說，因為模型不含槓。
+
+推敲頁開頭的「該衝還是該退？」讀`src/strategy-push.ts`，由`node scripts/strategy-push.mjs <資料夾>`產生（約15分鐘）；「該不該吃碰？」讀`src/strategy-claim.ts`，由`node scripts/strategy-claim.mjs <資料夾>`產生（約13分鐘），重跑時機都相同。推敲頁開頭的「這套建議準不準？」讀`src/strategy-gap.ts`，由`node scripts/strategy-gap.mjs <資料夾>`產生；改了係數、桌規或ai.ts就要重跑，頁面結論由strategy-drill測試核對。「照著打有多好？」讀`src/strategy-duel.ts`，`npm run strategy:duel`會連同STRATEGY-DUEL.json一起寫入，不手改。
+
+重做精選實戰：先`npm run check`，再依序執行`node scripts/strategy-showcase.mjs mine <資料夾>`（9個程序約6分鐘）、`stats <資料夾>`（含重洗牌山，約9分鐘）、`stops`（其他關鍵抉擇只留差距清楚的，約6分鐘）、`build`。分類條件在腳本的RULES，挑例子的條件在telling與fair；主題那一手要先讓人選，選之前畫面不得透露示範家的決定；例子換了，scripts/strategy-showcase-texts.mjs的標題與說明也要依新牌局重寫，標題不得透露結局。統計結果見[STRATEGY-MODEL](STRATEGY-MODEL.md)。
 
 ## 存檔與相容性
 

@@ -18,7 +18,7 @@ const safetyReasons: Record<SafetyTag, string> = {
   liveHonor: '生張字牌，還有兩張以上沒現身，可能有人留著對子在等',
   middle: '中張能搭的順子多，他一旦聽牌較容易中',
   edge: '靠邊的一、九能搭的順子少，放槍機會較低',
-  sameSuit: '他桌上已有兩組以上這個花色，可能在收這一門，要提高警覺',
+  sameSuit: '他桌上已有兩組以上這個花色；本站電腦對打時這種牌放槍反而略少，但真人可能在收這一門',
   plain: '沒有特別的安全線索，只能看機率',
 };
 
@@ -182,6 +182,6 @@ export function strategySection(report: StrategyReport, own: Seat, chosenId?: st
   }
   words.append(threats(report, own)); section.append(main, allOptions(report, chosenId));
   if (report.options.some(o => o.type === 'CHI' || o.type === 'PON')) section.append(node('p', 'strategy-note', '吃、碰以拿到牌後最好的一張打牌計算；實際能不能拿到仍看其他家回應。'));
-  section.append(node('p', 'strategy-note', '限制：數字由本專案電腦互打模擬校準，前提是對手是本桌電腦、之後也照均衡打法。差距在 3 分以內只當參考，模型還分不出方向；不是真人統計，也不保證這一局的結果。'));
+  section.append(node('p', 'strategy-note', '限制：數字由本專案電腦互打模擬校準，前提是對手是本桌電腦、之後也照均衡打法。差距不到 1 分的手，選哪個平均都差不多；不是真人統計，也不保證這一局的結果。'));
   return section;
 }

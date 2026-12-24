@@ -1,0 +1,3 @@
+// 由 scripts/strategy-claim.mjs 產生，請勿手改。cells[叫完離聽牌 0／1／2／3 張以上][比過更近一步／沒有更近]：叫比過平均多幾分（95% 區間 ±margin）。
+type Cell = { count: number; predicted: number; gain: number; margin: number };
+export const CLAIM: { hands: number; count: number; cells: Cell[][] } = {"hands":25000,"count":58797,"cells":[[{"count":7991,"predicted":20.3,"gain":17.2,"margin":1.7},{"count":2963,"predicted":-9.6,"gain":-14.1,"margin":3.2}],[{"count":11521,"predicted":8.6,"gain":7,"margin":1.4},{"count":8189,"predicted":-2.6,"gain":-5.8,"margin":1.6}],[{"count":10588,"predicted":5.4,"gain":4.4,"margin":1.4},{"count":6240,"predicted":-2,"gain":-3.8,"margin":1.7}],[{"count":7726,"predicted":3.1,"gain":1.9,"margin":1.6},{"count":3579,"predicted":-2.4,"gain":-3.1,"margin":2.3}]]};

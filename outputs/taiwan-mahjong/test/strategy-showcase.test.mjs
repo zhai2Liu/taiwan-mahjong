@@ -12,7 +12,7 @@ const run = work => { let step; do step = work.next(); while (!step.done); retur
 const records = SHOWCASE.exhibits.map(exhibit => { const frames = run(playRecord(exhibit)); return { exhibit, frames, main: frames.find(f => f.decision?.number === exhibit.main) }; });
 
 test('精選牌譜：照存下的步驟就能重播到同一個結局，每一格不含他家暗手與牌牆', () => {
-  assert.equal(records.length, 12); assert.equal(new Set(SHOWCASE.exhibits.map(e => e.seed)).size, 12);
+  assert.equal(records.length, 25); assert.equal(new Set(SHOWCASE.exhibits.map(e => e.seed)).size, 25); assert.equal(new Set(SHOWCASE.exhibits.map(e => e.title)).size, 25);
   for (const { exhibit, frames } of records) {
     let session = startHand(exhibit.seed), at = 0;
     for (const step of [null, ...exhibit.steps]) {
@@ -32,19 +32,28 @@ test('精選牌譜不依賴電腦打法與量化模型，之後改模型內容�
   assert.doesNotMatch(code.slice(0, code.indexOf('\n}')), /chooseBalanced|automaticAction|turnOf|evaluateStrategy|markKeys|keyOf/);
   for (const { exhibit, frames } of records) {
     const keys = frames.filter(f => f.key);
-    assert.deepEqual(keys.map(f => [f.decision.number, f.key]), exhibit.keys.map(k => [k.number, k.kind])); assert.ok(keys.length >= 3 && keys.length <= 5);
+    assert.deepEqual(keys.map(f => [f.decision.number, f.key]), exhibit.keys.map(k => [k.number, k.kind])); assert.ok(keys.length >= 1 && keys.length <= 5);
+    // 每次停下來都要有成效可看：主題手看 trial，其餘看 effect，而且差距要超過誤差。
+    for (const { number, effect, report } of exhibit.keys) { assert.equal(!effect, number === exhibit.main); if (effect) { assert.equal(effect.trial.rounds, 1000); assert.ok(Math.abs(effect.trial.gain) > effect.trial.margin); assert.notEqual(effect.other, report.balanced); assert.ok(report.options.some(o => o.id === effect.other)); } }
     for (const { decision: { report } } of keys) for (const end of ['balanced', 'attacker', 'defender']) assert.ok(report.options.includes(report[end]));
   }
 });
 
-test('主題那一手：對照的選擇有列在解說裡，手牌與結局相符，每類實際差距扣掉誤差仍為正', () => {
+test('主題那一手：對照的選擇有列在解說裡，手牌與結局相符；同類統計、重洗結果與實際結局都看得出成效', () => {
   const summary = JSON.parse(fs.readFileSync(new URL('../STRATEGY-SHOWCASE.json', import.meta.url), 'utf8'));
-  assert.deepEqual(SHOWCASE.exhibits.map(e => [e.theme, e.seed, e.main, e.other.id]), summary.picks.map(p => [p.theme, p.seed, p.main, p.other])); assert.deepEqual(SHOWCASE.themes, summary.themes);
+  const bySeed = (x, y) => x[1] - y[1];
+  assert.deepEqual(SHOWCASE.exhibits.map(e => [e.theme, e.seed, e.main, e.other.id, e.trial]).sort(bySeed), summary.picks.map(p => [p.theme, p.seed, p.main, p.other, p.trial]).sort(bySeed));
+  // 相鄰兩局不同類，看完一局猜不到下一局的答案。
+  SHOWCASE.exhibits.forEach((e, i, all) => assert.notEqual(e.theme, all[i + 1]?.theme)); assert.deepEqual(SHOWCASE.themes, summary.themes);
   for (const { gain, margin, count } of Object.values(SHOWCASE.themes)) { assert.ok(gain - margin > 0); assert.ok(count >= 200); }
   for (const { exhibit, frames, main } of records) {
     assert.ok(main.key); assert.deepEqual(exhibit.hand, main.observation.self.concealed);
     assert.ok(explain(main).candidates.some(c => c.option.id === exhibit.other.id)); assert.notEqual(exhibit.other.id, main.decision.report.balanced.id);
-    assert.notEqual(frames.at(-1).observation.settlement.delta[0], exhibit.other.result.delta[0]);
+    const got = frames.at(-1).observation.settlement.delta[0], other = exhibit.other.result.delta[0], { rounds, gain, margin, own, other: alt } = exhibit.trial, { struck } = SHOWCASE.themes[exhibit.theme];
+    assert.equal(rounds, 1000); assert.ok(gain - margin >= 10, `種子 ${exhibit.seed} 差距不清楚`);
+    // 防守類看危險牌當場放槍；進攻類要靠胡牌率拉開，不能是另一張剛好必放槍。
+    if (struck) { assert.ok(got >= 0 && other < 0); assert.ok(struck[1] >= 0.1 && struck[0] <= 0.01); }
+    else { assert.ok(got > 0 && other <= 0); assert.ok(own.win - alt.win >= 0.1 && alt.dealIn < 0.5); }
   }
 });
 

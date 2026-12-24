@@ -10,7 +10,7 @@ import { WEIGHTS, type Weights } from './strategy-weights.js';
  * 係數由本專案引擎的電腦互打模擬校準（scripts/strategy-lab.mjs），不是真人牌局統計。 */
 export const STRATEGY_VERSION = 'tw16-balance-1';
 /** 淨期望分差距小於此值就當成同樣好。
- * ponytail: 固定值；選擇差距檢查顯示約 3 分以內還分不出方向，畫面另外提醒，見 STRATEGY-MODEL.md。 */
+ * ponytail: 固定值；差 1 分以內的手實際平均也幾乎沒差，畫面另外提醒，見 STRATEGY-MODEL.md。 */
 export const SAME_SCORE = 0.5;
 type Observation = ReturnType<typeof getObservation>;
 const index = new Map(KINDS.map((k, i) => [k, i]));

@@ -1,0 +1,3 @@
+// 由 scripts/strategy-lab.mjs duel --write 產生，請勿手改。同一副牌只換自己這一家的打法；balancedGain＝均衡平均每局多幾分。
+type Style = { score: number; win: number; dealIn: number; balancedGain?: number; ci95?: number[] };
+export const DUEL: { hands: number; styles: Record<'balanced' | 'attacker' | 'defender' | 'legacy', Style> } = {"hands":20000,"styles":{"balanced":{"score":3.91,"win":0.2701,"dealIn":0.1495},"attacker":{"score":3.71,"win":0.2777,"dealIn":0.1743,"balancedGain":0.2,"ci95":[-0.36,0.76]},"defender":{"score":-17.25,"win":0.0008,"dealIn":0.037,"balancedGain":21.16,"ci95":[20.25,22.06]},"legacy":{"score":0.31,"win":0.2407,"dealIn":0.1823,"balancedGain":3.6,"ci95":[2.59,4.62]}}};

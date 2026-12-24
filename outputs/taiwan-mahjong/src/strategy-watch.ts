@@ -4,7 +4,7 @@ import { advance, automaticAction, type Session } from './session.js';
 import { analyzeObservation, type Analysis } from './analysis.js';
 import { SAME_SCORE, type Option, type StrategyReport } from './strategy.js';
 import { chooseBalanced } from './strategy-policy.js';
-import { isKeyMoment, optionOf, startHand, turnOf } from './strategy-drill.js';
+import { isKeyMoment, optionOf, startHand, turnOf, type Trial } from './strategy-drill.js';
 import { percent, strategyActionName } from './strategy-view.js';
 import { listeningDistance } from './terms.js';
 import { tileName } from './view.js';
@@ -44,7 +44,7 @@ export function keyOf(report: StrategyReport): { kind: KeyKind; weight: number }
   const second = runnerUp(options, balanced);
   return second && balanced.shanten <= 2 && second.shanten === balanced.shanten && balanced.improving - second.improving >= TILE_GAP && over(second) >= SAME_SCORE ? { kind: 'efficiency', weight: over(second) } : null;
 }
-/** 吃碰差不到 3 分時模型還分不出方向；有效牌差不到 4 張的牌效選擇，講了也學不到東西。 */
+/** 吃碰差不到 3 分時，實際打到底也幾乎沒差（模型略為高估吃碰）；有效牌差不到 4 張的牌效選擇，講了也學不到東西。 */
 const CLAIM_GAP = 3, TILE_GAP = 4;
 const faster = (a: Option, b: Option) => a.shanten < b.shanten || a.shanten === b.shanten && a.improving > b.improving;
 /** 牌效比 option 差、但最接近的另一個選擇。 */
@@ -95,14 +95,16 @@ export function* watchHand(seed: number, main?: number): Generator<void, { frame
 type Ends = 'balanced' | 'attacker' | 'defender';
 /** 三個代表選擇只存 id，重播時接回同一份 options。 */
 export type SavedReport = Omit<StrategyReport, Ends> & Record<Ends, string>;
-/** 同類情況的實際統計：示範家的選法平均多幾分、95% 誤差，以及單局較好與一樣的比例。 */
-export type ShowcaseTheme = { name: string; count: number; gain: number; margin: number; better: number; same: number };
+/** 同類情況的實際統計：示範家的選法平均多幾分、95% 誤差，以及單局較好與一樣的比例。
+ * struck 只有防守類有：示範家的選擇與另一張牌，打出去當場放槍的比例。 */
+export type ShowcaseTheme = { name: string; count: number; gain: number; margin: number; better: number; same: number; struck?: number[] };
 export type Exhibit = {
   seed: number; theme: string; title: string; look: string; lesson: string;
   /** 主題那一手是示範家的第幾個決定。 */
-  main: number; hand: TileId[]; steps: Step[]; keys: { number: number; kind: KeyKind; report: SavedReport }[];
+  main: number; hand: TileId[]; steps: Step[]; keys: { number: number; kind: KeyKind; report: SavedReport; effect?: { other: string; trial: Trial } }[];
   /** 同一副牌只把主題那一手換成另一個選擇，之後照均衡打完的結局。 */
   other: { id: string; result: NonNullable<Observation['settlement']> };
+  trial: Trial;
 };
 export function* playRecord({ seed, steps, keys }: Exhibit): Generator<void, Frame[]> {
   let at = 0;

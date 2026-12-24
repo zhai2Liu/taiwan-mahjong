@@ -268,7 +268,11 @@ if (!isMainThread) {
       const se = Math.sqrt(mean(at => (diff(at) - gain) ** 2) / (n - 1));
       result.styles[style] = { score: f(col(0)), win: f(col(1), 4), dealIn: f(col(2), 4), ...(i ? { balancedGain: f(gain), ci95: [f(gain - 1.96 * se), f(gain + 1.96 * se)] } : {}) };
     });
-    if (process.argv.includes('--write')) writeFileSync(new URL('../STRATEGY-DUEL.json', import.meta.url), JSON.stringify({ version: STRATEGY_VERSION, ...result }, null, 2) + '\n');
+    const page = ({ hands, styles }) => `// 由 scripts/strategy-lab.mjs duel --write 產生，請勿手改。同一副牌只換自己這一家的打法；balancedGain＝均衡平均每局多幾分。\ntype Style = { score: number; win: number; dealIn: number; balancedGain?: number; ci95?: number[] };\nexport const DUEL: { hands: number; styles: Record<'balanced' | 'attacker' | 'defender' | 'legacy', Style> } = ${JSON.stringify({ hands, styles })};\n`;
+    if (process.argv.includes('--write')) {
+      writeFileSync(new URL('../STRATEGY-DUEL.json', import.meta.url), JSON.stringify({ version: STRATEGY_VERSION, ...result }, null, 2) + '\n');
+      writeFileSync(new URL('../src/strategy-duel.ts', import.meta.url), page(result));
+    }
     console.dir(result, { depth: 4 }); console.log(ms(start));
   }
 }
