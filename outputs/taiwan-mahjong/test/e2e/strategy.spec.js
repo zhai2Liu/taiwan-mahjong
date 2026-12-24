@@ -253,8 +253,12 @@ test('該衝還是該退：開頭有實測通則，作答後標出這一手落�
   await expect(rows).toHaveText([/^2～5%衝 \+\d+衝 \+\d+衝 \+\d+$/, /^5～10%衝 \+\d+衝 \+\d+差不多$/, /^10～20%衝 \+\d+差不多差不多$/, /^20% 以上衝 \+\d+退 \+\d+退 \+\d+$/]); expect(await section.locator('.strategy-scroll').first().evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   const claim = page.locator('.drill-proof', { has: page.getByRole('heading', { name: '該不該吃碰？', exact: true }) }); await expect(claim.locator('tbody tr')).toHaveText(['就聽牌', '差一張', '差兩張', '差三張以上'].map(name => new RegExp(`^${name}吃碰 \\+\\d+過 \\+\\d+$`)));
   await expect(section.locator('table').nth(1).locator('tbody tr')).toHaveCount(7); await expect(section).not.toContainText('NaN'); expect(await fits(page)).toBe(true);
-  await page.getByRole('button', { name: '從關鍵手開始' }).click(); const form = page.locator('#drill form'); await form.locator('input[name=stance]').first().check({ force: true }); await form.locator('button[aria-pressed], input[type=radio]:not([name=stance])').first().click({ force: true });
-  await page.getByRole('button', { name: '確定', exact: true }).click(); await expect(page.locator('.drill-reveal')).toContainText(/衝還是退：衝是.+（放槍率 .+），退是.+同類情況實測 [\d,]+ 次/); expect(await fits(page)).toBe(true);
+  // 固定題目：衝或退、吃碰、兩者都不適用各一題；從題庫隨機抽會抽到不同的說明。
+  for (const [seed, rule] of [[247, /衝還是退：衝是.+（放槍率 .+），退是.+同類情況實測 [\d,]+ 次/], [1704, /該不該吃碰：.+聽牌.+同類情況實測 [\d,]+ 次/], [8987, null]]) {
+    await page.goto(`/strategy.html?seed=${seed}&from=key`); const form = page.locator('#drill form'), reveal = page.locator('.drill-reveal');
+    await form.locator('input[name=stance]').first().check({ force: true }); await form.locator('button[aria-pressed], input[type=radio]:not([name=stance])').first().click({ force: true }); await page.getByRole('button', { name: '確定', exact: true }).click();
+    await expect(reveal).toContainText('量化結果'); if (rule) await expect(reveal).toContainText(rule); else await expect(reveal).not.toContainText('同類情況實測'); expect(await fits(page)).toBe(true);
+  }
 });
 
 test('精選實戰：主題以外的每次停下都列出重洗成效，示範家選差了也照實寫', async ({ page }) => {
