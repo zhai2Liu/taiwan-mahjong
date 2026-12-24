@@ -1,11 +1,11 @@
 import type { Intent, Seat } from './model.js';
 import type { Session } from './session.js';
-import { SAME_SCORE, type StrategyReport } from './strategy.js';
+import { SAME_SCORE, type Option, type StrategyReport } from './strategy.js';
 import { button, node, scoreLines, tile, tileName } from './view.js';
 import { kindOf, seatWind } from './tiles.js';
-import { choiceLoss, dealInText, percent, strategyActionName, strategyScore, strategySection } from './strategy-view.js';
-import { CASES, SEARCH_HANDS, bankHand, bankSeed, caseOf, drillUrl, endings, findKey, optionOf, play, randomSeed, readParams, rehearse, settle, startHand, summarize, turnOf } from './strategy-drill.js';
-import type { Case, Ending, From, Side, Trial, Turn } from './strategy-drill.js';
+import { choiceLoss, percent, strategyActionName, strategySection } from './strategy-view.js';
+import { CASES, SEARCH_HANDS, bankHand, bankSeed, caseOf, drillUrl, endings, findKey, leanOf, optionOf, play, randomSeed, readParams, rehearse, settle, startHand, summarize, turnOf } from './strategy-drill.js';
+import type { Case, Ending, From, Lean, Side, Trial, Turn } from './strategy-drill.js';
 import { BANK } from './strategy-bank.js';
 import { DUEL } from './strategy-duel.js';
 import { GAP } from './strategy-gap.js';
@@ -28,7 +28,7 @@ const stances: Record<Stance, { name: string; hint: string; found: string }> = {
 };
 let session: Session, seed = 0, mode: From = 'key', skipped = 0, entries: Entry[] = [], sample: Case | undefined, compared: Ending[] = [];
 /** 這次開頁以來的題庫成績；不存檔。 */
-const asked = new Set<number>(), tally = { done: 0, move: 0, stance: 0 };
+const asked = new Set<number>(), tally = { done: 0, move: 0, stance: 0, leans: [] as Lean[] };
 /** 看過的精選實戰：種子 → 主題那一手是否和示範家選一樣（只記第一次）。 */
 const watched = new Map<number, boolean>();
 /** 最近一次從題庫抽到的種子：題庫含案例的牌局，抽到時當題目，不進案例流程。 */
@@ -239,7 +239,15 @@ function gapText({ turn: { report }, chosen, loss }: Entry): string {
   if (loss === null) return `你選了槓。量化模型不含槓，這一手不計差距；其餘選擇以「${best}」最划算。`;
   if (chosen === report.balanced.id) return `你選的就是均衡建議：${best}。`;
   return loss < SAME_SCORE ? `均衡建議是${best}，和你的選擇只差 ${loss.toFixed(1)} 分，在模型誤差內，可以當成一樣好。`
-    : `均衡建議是${best}，你的選擇期望少 ${loss.toFixed(1)} 分。`;
+    : `均衡建議是${best}，你的選擇期望少 ${loss.toFixed(1)} 分，算${leanNames[leanOf(report, chosen)!].slice(0, 2).join('：')}。`;
+}
+const leanNames: Record<Lean, [name: string, why: string, tip: string]> = {
+  push: ['太拚', '多求一點胡牌，放槍的代價更大', '先看這張的放槍率划不划算'], safe: ['太保守', '少冒一點風險，胡牌的機會掉更多', '先看胡牌率掉了多少'],
+  worse: ['兩頭吃虧', '進攻沒有比較好，也沒有比較安全', '先把進攻和安全都輸的選擇排除'] };
+/** 選錯的手偏向哪一邊；三手以上且過半同一邊才給提醒。 */
+function leanText(leans: Lean[], unit: string): string {
+  const rows = (['push', 'safe', 'worse'] as const).map(k => [k, leans.filter(l => l === k).length] as const).filter(([, n]) => n), most = rows.find(([, n]) => leans.length >= 3 && n * 2 > leans.length);
+  return `有差距的 ${leans.length} ${unit}：${rows.map(([k, n]) => `${n} ${unit}${leanNames[k][0]}`).join('、')}。${most ? `你多半是${leanNames[most[0]][0]}，下次${leanNames[most[0]][2]}。` : ''}`;
 }
 function stanceText({ turn: { report }, stance }: Entry): string {
   if (!report || !stance) return '';
@@ -256,7 +264,10 @@ function reveal(entry: Entry): HTMLElement {
   if (report) section.append(node('p', '', stanceText(entry)));
   if (bank) {
     tally.done++; tally.move += Number(entry.loss !== null && entry.loss < SAME_SCORE); tally.stance += Number(entry.stance === report!.stance);
-    section.append(measured(report!, bank, entry.chosen), node('p', '', `這次練了 ${tally.done} 題：${tally.move} 題選得和均衡一樣好，${tally.stance} 題態勢判斷一致。`));
+    const lean = leanOf(report!, entry.chosen); if (lean) tally.leans.push(lean);
+    section.append(measured(report!, bank, entry.chosen));
+    if (entry.chosen && entry.chosen !== report!.balanced.id && !bank.others.some(x => x.id === entry.chosen)) section.append(retry(entry, '你的選擇也測一次'));
+    section.append(node('p', '', `這次練了 ${tally.done} 題：${tally.move} 題選得和均衡一樣好，${tally.stance} 題態勢判斷一致。${tally.leans.length ? leanText(tally.leans, '題') : ''}`));
   }
   if (report) section.append(strategySection(report, 0, entry.chosen));
   if (bank && !sample) actions.append(button('下一題', 'skip', () => begin(another('key'), 'key')));
@@ -275,11 +286,14 @@ function trialTable(rows: [name: string, side: Side][]): HTMLElement {
 function gainLine(name: string, { gain, margin }: Pick<Trial, 'gain' | 'margin'>): HTMLElement {
   const line = node('p', 'drill-effect'); line.append(`均衡比${name}平均多 `, node('strong', '', gain.toFixed(1)), ` 分（誤差約 ±${margin.toFixed(1)}）`); return line;
 }
+/** 幾乎每次都放槍＝這局真的有人在等這張，分差不能當成一般情況的成效。 */
+const STRUCK = 0.95;
+const struck = (o: Option): string => `${strategyActionName(o)}每次都放槍：這局真的有人在等這張。當時看不到，只能估計放槍率是 ${percent(o.dealIn)}，大約 ${Math.max(2, Math.round(1 / o.dealIn))} 次會中 1 次，這局剛好中了。`;
 function measured({ balanced, options }: StrategyReport, { others }: NonNullable<ReturnType<typeof bankHand>>, chosen?: string): HTMLElement {
   const section = node('section', 'drill-proof'), name = (id: string) => strategyActionName(options.find(o => o.id === id)!), mine = (id: string) => id === chosen ? '【你的選擇】' : '';
   section.append(node('h4', '', '重洗實測'));
-  for (const { id, trial } of others) section.append(trial.other.dealIn > 0.95 ? node('p', 'drill-effect', `${name(id)}每次都放槍：這局真的有人在等這張。當時看不到，只能估計放槍率是 ${percent(options.find(o => o.id === id)!.dealIn)}。`) : gainLine(name(id), trial));
-  section.append(trialTable([[`${name(balanced.id)}（均衡）${mine(balanced.id)}`, others[0].trial.own], ...others.map(({ id, trial }): [string, Side] => [`${name(id)}${mine(id)}`, trial.other])]), node('p', 'drill-note', `停在這一手，各家手牌不變，把還沒摸的牌重洗 ${others[0].trial.rounds.toLocaleString('en-US')} 次；只換這一手，之後都照均衡打法打完。${chosen && chosen !== balanced.id && !others.some(x => x.id === chosen) ? '你的選擇沒有列入實測，請看下面的估計。' : ''}`));
+  for (const { id, trial } of others) section.append(trial.other.dealIn > STRUCK ? node('p', 'drill-effect', struck(options.find(o => o.id === id)!)) : gainLine(name(id), trial));
+  section.append(trialTable([[`${name(balanced.id)}（均衡）${mine(balanced.id)}`, others[0].trial.own], ...others.map(({ id, trial }): [string, Side] => [`${name(id)}${mine(id)}`, trial.other])]), node('p', 'drill-note', `停在這一手，各家手牌不變，把還沒摸的牌重洗 ${others[0].trial.rounds.toLocaleString('en-US')} 次；只換這一手，之後都照均衡打法打完。`));
   return section;
 }
 
@@ -290,18 +304,18 @@ function outcome({ settlement }: Pick<Turn['observation'], 'settlement'>): { tit
 }
 const signed = (n: number) => `${n > 0 ? '+' : ''}${n}`;
 /** 同一副牌、不同打法的結局。含事後才知道的結果，只能放在打完或學習者選擇看結局之後。 */
-function caseSection({ from, lesson }: Case): HTMLElement {
+function caseSection({ from, lesson }: Case): HTMLElement[] {
   const section = node('section', 'drill-ending strategy-section'), scroll = node('div', 'strategy-scroll'), whole = from === 'start';
   section.setAttribute('aria-label', '案例結局對照');
   scroll.tabIndex = 0; scroll.setAttribute('role', 'region'); scroll.setAttribute('aria-label', '案例結局表，可左右捲動');
-  scroll.append(grid(['打法', '得失', '這局結局', ...whole ? [] : ['胡牌率', '這張放槍率', '淨期望分']], compared.map(({ name, option, observation }) => {
+  scroll.append(grid(['打法', '得失', '這局結局'], compared.map(({ name, option, observation }) => {
     const { title, payer } = outcome(observation), { externalTile, delta } = observation.settlement!, mine = option && option.id === entries[0]?.chosen;
-    return [`${name}${option ? `：${strategyActionName(option)}` : ''}${mine ? '【你的選擇】' : ''}`, signed(delta[0]), `${title}${payer ? `（${payer}${tileName(externalTile!)}）` : ''}`,
-      ...option ? [percent(option.winRate), dealInText(option), strategyScore(option.net)] : []];
+    return [`${name}${option ? `：${strategyActionName(option)}` : ''}${mine ? '【你的選擇】' : ''}`, signed(delta[0]), `${title}${payer ? `（${payer}${tileName(externalTile!)}）` : ''}`];
   })));
-  section.append(node('h3', '', '同一副牌，換個打法會怎樣'), node('p', 'strategy-note', whole ? '整局從頭到尾都用同一種打法。' : `只換第 ${skipped + 1} 手，之後都照均衡打法打完。`), scroll, node('p', '', lesson),
-    node('p', 'strategy-note', `單局結果看牌運，不能證明哪種打法比較好${whole ? '' : '；這一手到底差多少，看確定後列出的重洗實測'}。`));
-  return section;
+  const first = entries[0], bank = bankHand(seed);
+  section.append(node('h3', '', whole ? '同一副牌，換個打法會怎樣' : '這一局實際打到底'), node('p', 'strategy-note', whole ? '整局從頭到尾都用同一種打法。' : `只換第 ${skipped + 1} 手，之後都照均衡打法打完。`), scroll, node('p', '', lesson),
+    node('p', 'strategy-note', `單局結果看牌運，不能證明哪種打法比較好${whole ? '' : '；這一手到底差多少，看上面的重洗實測'}。`));
+  return !whole && bank && first?.turn.report ? [measured(first.turn.report, bank, first.chosen), section] : [section];
 }
 function endActions(): HTMLElement {
   const actions = node('div', 'drill-actions'), following = sample && CASES[(CASES.indexOf(sample) + 1) % CASES.length];
@@ -311,7 +325,7 @@ function endActions(): HTMLElement {
 }
 function showCase(): void {
   const panel = panelOf(`案例結局：${sample!.title}`); status.textContent = '';
-  panel.append(caseSection(sample!), endActions()); show(panel);
+  panel.append(...caseSection(sample!), endActions()); show(panel);
 }
 /** 結算說明：怎麼胡、幾台、四家得失。 */
 function settled(o: Turn['observation'], note: string): HTMLElement[] {
@@ -445,7 +459,7 @@ function showWatch(exhibit: Exhibit, frames: Frame[], focus: boolean): void {
 function showResult({ observation: o }: Turn, focus: boolean): void {
   const panel = panelOf(`本局結束：${outcome(o).title}`);
   panel.append(...settled(o, '單局輸贏受牌運影響，下面的差距才是這次推敲的重點。'));
-  if (sample) panel.append(caseSection(sample));
+  if (sample) panel.append(...caseSection(sample));
   const sum = summarize(entries.map(e => e.loss));
   panel.append(node('h3', '', '和均衡建議的差距'));
   if (!sum.scored) panel.append(node('p', '', '這一局沒有可以計分的手。'));
@@ -453,7 +467,7 @@ function showResult({ observation: o }: Turn, focus: boolean): void {
     panel.append(node('p', 'drill-verdict', `小計 ${sum.total.toFixed(1)} 分：計分 ${sum.scored} 手，其中 ${sum.within} 手和均衡建議相同或在誤差內。`),
       node('p', 'drill-note', `差距小於 ${SAME_SCORE} 分視為模型誤差，當成 0 分。各手相加只供自己前後對照，不是這局得分；改照均衡建議繼續的手，仍以你原本的選擇計算。`));
     if (sum.worst.length) {
-      panel.append(node('h3', '', '最值得重看的手'));
+      panel.append(node('p', '', leanText(entries.flatMap(e => e.turn.report && leanOf(e.turn.report, e.chosen) || []), '手')), node('h3', '', '最值得重看的手'));
       for (const index of sum.worst) panel.append(replay(entries[index]));
     }
     panel.append(ledger());
@@ -468,19 +482,19 @@ function replay(entry: Entry): HTMLElement {
   return detail;
 }
 const RETRY_ROUNDS = 200;
-/** 當場重洗實測自己的選擇。會用到對手手牌，所以只在本局結束後的重看裡提供。 */
-function retry({ before, intent, chosen, number, turn }: Entry): HTMLElement {
-  const box = node('section', 'drill-proof'), { balanced, options } = turn.report!, progress = node('p', 'drill-note'), mine = strategyActionName(options.find(o => o.id === chosen)!);
+/** 當場重洗實測自己的選擇。會用到對手手牌，所以只在本局結束後的重看，或題庫那一手決定之後提供。 */
+function retry({ before, intent, chosen, number, turn }: Entry, heading = '重洗實測'): HTMLElement {
+  const box = node('section', 'drill-proof'), { balanced, options } = turn.report!, progress = node('p', 'drill-note'), option = options.find(o => o.id === chosen)!, mine = strategyActionName(option);
   progress.setAttribute('role', 'status');
   const start = button(`重洗 ${RETRY_ROUNDS} 次，實測我的選擇`, `retry-${number}`, () => {
     start.disabled = true;
     run(rehearse(before, balanced.intent, intent, RETRY_ROUNDS, seed * 64 + number, done => { if (done % 20 === 0) progress.textContent = `已重洗 ${done}／${RETRY_ROUNDS} 次…`; })).then(trial => {
       const { gain, margin, own, other } = trial, table = trialTable([[`${strategyActionName(balanced)}（均衡）`, own], [`${mine}【你的選擇】`, other]]);
-      const verdict = Math.abs(gain) <= margin ? `兩種打法平均差 ${Math.abs(gain).toFixed(1)} 分，還在誤差 ±${margin.toFixed(1)} 內，分不出高下。` : gain > 0 ? `均衡建議平均多 ${gain.toFixed(1)} 分（誤差約 ±${margin.toFixed(1)}）。` : `這一手你的選擇平均反而多 ${(-gain).toFixed(1)} 分（誤差約 ±${margin.toFixed(1)}）。`;
+      const verdict = other.dealIn > STRUCK && chosen !== balanced.id ? struck(option) : Math.abs(gain) <= margin ? `兩種打法平均差 ${Math.abs(gain).toFixed(1)} 分，還在誤差 ±${margin.toFixed(1)} 內，分不出高下。` : gain > 0 ? `均衡建議平均多 ${gain.toFixed(1)} 分（誤差約 ±${margin.toFixed(1)}）。` : `這一手你的選擇平均反而多 ${(-gain).toFixed(1)} 分（誤差約 ±${margin.toFixed(1)}）。`;
       start.replaceWith(node('p', 'drill-verdict', verdict), table); progress.textContent = '各家手牌不變，只重洗還沒摸的牌；對手手牌是事後才知道的，當時只能照估計判斷。';
     }).catch(error => { console.error(error); progress.textContent = '這一手無法重洗，請看下面的估計。'; });
   }, 'drill-quiet');
-  box.append(node('h4', '', '重洗實測'), start, progress); return box;
+  box.append(node('h4', '', heading), start, progress); return box;
 }
 /** 第一欄是列標題的表格。 */
 function grid(heads: string[], rows: string[][]): HTMLTableElement {

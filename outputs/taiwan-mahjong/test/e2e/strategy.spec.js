@@ -93,7 +93,8 @@ test('實際牌局案例：決定前不透露結局，之後可直接看對照�
   await page.getByRole('button', { name: '確定', exact: true }).click(); await expect(ending).toHaveCount(0);
   await skip.click();
   await expect(title(page)).toHaveText(/^案例結局：/); await expect(title(page)).toBeFocused(); expect(await fits(page)).toBe(true);
-  await expect(ending.locator('tbody tr')).toHaveText([/均衡：打八筒【你的選擇】\+60你胡牌（.*三筒）20\.5%18\.4%/, /最攻：打二筒-60對席胡牌（你放槍二筒）/, /最守：打白0流局/]);
+  await expect(page.locator('.drill-proof')).toContainText('重洗 1,000 次'); await expect(page.locator('.drill-proof tbody tr').first()).toContainText('打八筒（均衡）【你的選擇】');
+  await expect(ending.locator('tbody tr')).toHaveText([/均衡：打八筒【你的選擇】\+60你胡牌（.*三筒）$/, /最攻：打二筒-60對席胡牌（你放槍二筒）/, /最守：打白0流局/]);
   await expect(ending).toContainText('單局結果看牌運');
   await page.getByRole('button', { name: '下一個案例', exact: true }).click();
   await expect(page).toHaveURL(/\?seed=1704&from=key$/); await expect(title(page)).toHaveText(/^第 16 手：/); await expect(ending).toHaveCount(0);
@@ -112,15 +113,24 @@ test('實際牌局案例：決定前不透露結局，之後可直接看對照�
 test('關鍵手題庫：揭曉後列出重洗實測與答題統計，可直接換下一題', async ({ page }) => {
   await page.setViewportSize({ width: page.viewportSize().width < 700 ? 320 : page.viewportSize().width, height: page.viewportSize().height });
   await page.goto('/strategy.html'); await page.getByRole('button', { name: '從關鍵手開始', exact: true }).click();
-  const measured = page.locator('.drill-reveal .drill-proof'), seen = new Set();
+  const measured = page.locator('.drill-reveal .drill-proof').first(), seen = new Set();
   for (const done of [1, 2]) {
     await expect(title(page)).toHaveText(/^第 \d+ 手：/); await expect(measured).toHaveCount(0); await expect(page.locator('.drill-reveal')).toHaveCount(0); seen.add(page.url());
     await decide(page); await expect(measured).toContainText(/均衡比.+平均多 \d+\.\d 分（誤差約 ±\d+\.\d）|每次都放槍：這局真的有人在等這張/); await expect(measured).toContainText('重洗 1,000 次');
     expect(await measured.locator('tbody tr').count()).toBeGreaterThanOrEqual(2); await expect(measured.locator('tbody tr').first()).toContainText('（均衡）');
     await expect(page.locator('.drill-reveal')).toContainText(`這次練了 ${done} 題`); expect(await fits(page)).toBe(true);
+    // 判決寫出偏向時，統計也要列出來。
+    if (/太拚|太保守|兩頭吃虧/.test(await page.locator('.drill-verdict').textContent())) await expect(page.locator('.drill-reveal')).toContainText(/有差距的 \d 題：/);
     await page.getByRole('button', { name: '下一題', exact: true }).click(); await expect(page.locator('.drill-reveal')).toHaveCount(0);
   }
   expect(seen.size).toBe(2);
+});
+
+test('題庫選了沒列入實測的牌，可以當場重洗自己的選擇', async ({ page }) => {
+  await page.goto('/strategy.html?seed=9525&from=key'); await expect(title(page)).toHaveText(/^第 \d+ 手：/);
+  await stance(page, /^防守/).check(); await page.getByRole('radio', { name: '三筒', exact: true }).first().check(); await page.getByRole('button', { name: '確定', exact: true }).click();
+  await page.getByRole('button', { name: '重洗 200 次，實測我的選擇', exact: true }).click();
+  await expect(page.locator('.drill-proof').nth(1).locator('tbody tr')).toHaveText([/（均衡）/, /打三筒【你的選擇】/], { timeout: 20_000 }); expect(await fits(page)).toBe(true);
 });
 
 test('題庫抽到案例的牌局仍當題目，從案例清單進去才是案例', async ({ page }) => {

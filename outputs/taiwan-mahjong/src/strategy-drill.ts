@@ -162,6 +162,13 @@ export function optionOf(report: StrategyReport, intent: Intent): Option | null 
   const used = (a: Intent) => a.type === 'DISCARD' ? kindOf(a.tileId) : 'ownTiles' in a ? a.ownTiles.map(kindOf).sort().join() : '';
   return report.options.find(o => o.type === intent.type && used(o.intent) === used(intent)) ?? null;
 }
+/** 選錯的方向：push＝多求進攻、賠更多；safe＝少冒風險、進攻掉更多；worse＝兩邊都沒比較好。誤差內或不計分回傳 null。 */
+export type Lean = 'push' | 'safe' | 'worse';
+export function leanOf({ balanced, options }: StrategyReport, chosen?: string): Lean | null {
+  const mine = options.find(o => o.id === chosen);
+  if (!mine || balanced.net - mine.net < SAME_SCORE) return null;
+  return mine.attack > balanced.attack ? 'push' : mine.defense < balanced.defense ? 'safe' : 'worse';
+}
 /** 一局小計；null＝未計分的手，誤差內的分差當 0。worst 是差距最大的至多三手（索引）。 */
 export function summarize(losses: (number | null)[]): { scored: number; within: number; total: number; worst: number[] } {
   const scored = losses.flatMap((loss, index) => loss === null ? [] : [{ loss, index }]);

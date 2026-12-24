@@ -9,7 +9,7 @@ import { percent } from '../dist/strategy-view.js';
 import { BANK } from '../dist/strategy-bank.js';
 import { GAP } from '../dist/strategy-gap.js';
 import { DUEL } from '../dist/strategy-duel.js';
-import { CASES, MAX_SEED, bankHand, bankSeed, caseOf, drillUrl, endings, findKey, isKeyMoment, optionOf, play, randomSeed, readParams, rehearse, settle, startHand, summarize, turnOf } from '../dist/strategy-drill.js';
+import { CASES, MAX_SEED, bankHand, bankSeed, caseOf, drillUrl, endings, findKey, isKeyMoment, leanOf, optionOf, play, randomSeed, readParams, rehearse, settle, startHand, summarize, turnOf } from '../dist/strategy-drill.js';
 
 function finish(work, limit = 200_000) {
   for (let i = 0; i < limit; i++) { const step = work.next(); if (step.done) return step.value; }
@@ -94,6 +94,12 @@ test('照著打有多好：頁面數字和 STRATEGY-DUEL.json 一致，結論由
   const { hands, styles } = JSON.parse(fs.readFileSync(new URL('../STRATEGY-DUEL.json', import.meta.url), 'utf8')), { attacker, defender, legacy } = styles;
   assert.deepEqual(DUEL, { hands, styles });
   assert.ok(legacy.ci95[0] > 0); assert.ok(attacker.ci95[0] < 0 && attacker.ci95[1] > 0); assert.ok(attacker.dealIn - styles.balanced.dealIn > 0.01); assert.ok(defender.score < -10 && defender.win < 0.01);
+});
+
+test('選錯的方向：太拚、太保守、兩頭吃虧，誤差內不歸類', () => {
+  const balanced = { id: 'b', attack: 10, defense: 5, net: 5 }, option = (id, attack, defense) => ({ id, attack, defense, net: attack - defense });
+  const report = { balanced, options: [balanced, option('push', 12, 9), option('safe', 6, 3), option('worse', 9, 6), option('same', 10 + SAME_SCORE / 2, 5 + SAME_SCORE)] };
+  assert.deepEqual(['b', 'push', 'safe', 'worse', 'same', undefined].map(id => leanOf(report, id)), [null, 'push', 'safe', 'worse', null, null]);
 });
 
 test('關鍵手題庫：每一題都指到同一手，重洗結果看得出差別而且原因相符；出題不重複', () => {
