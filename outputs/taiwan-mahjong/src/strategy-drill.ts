@@ -5,6 +5,7 @@ import { chooseAction } from './ai.js';
 import { chooseBalanced } from './strategy-policy.js';
 import { SAME_SCORE, evaluateStrategy, type Option, type StrategyReport } from './strategy.js';
 import { kindOf } from './tiles.js';
+import { BANK } from './strategy-bank.js';
 
 /** 每手推敲的純邏輯：推進牌局、找關鍵手、計分，不碰 DOM。
  * Session 含暗手與牌牆，只用來推進；畫面與分析一律只拿 turnOf() 的結果。 */
@@ -23,6 +24,44 @@ export const MAX_SEED = 0xffffffff;
 
 export const randomSeed = (): number => crypto.getRandomValues(new Uint32Array(1))[0] % 999_999 + 1;
 export const drillUrl = (seed: number, from: From): string => `?seed=${seed}&from=${from}`;
+/** 停在那一手，各家手牌不變，把還沒摸的牌重洗 rounds 次；兩種打法之後都照均衡打完。gain＝均衡平均多幾分。 */
+export type Side = { win: number; dealIn: number; score: number };
+export type Trial = { rounds: number; gain: number; margin: number; own: Side; other: Side };
+/** 只換 intent 這一手，之後都照均衡打完，回傳結算。 */
+export function* finishHand(session: Session, intent: Intent): Generator<void, NonNullable<Turn['observation']['settlement']>> {
+  session = yield* play(session, intent);
+  for (let turn = turnOf(session); ; turn = turnOf(session)) {
+    if (turn.kind === 'over') return turn.observation.settlement!;
+    session = yield* play(session, chooseBalanced(turn.observation, undefined, turn.report));
+  }
+}
+/** 重洗實測：只重排還沒摸的牌與電腦的亂數，兩種打法用同一批牌山。會用到看不見的牌，結果只能在學習者決定之後才顯示。 */
+export function* rehearse(session: Session, own: Intent, other: Intent, rounds: number, seed: number, onRound: (done: number) => void = () => {}): Generator<void, Trial> {
+  const { wall } = session.game, tally = (): Side => ({ win: 0, dealIn: 0, score: 0 }), sides = [tally(), tally()], gaps: number[] = [];
+  let state = seed >>> 0;
+  const random = () => { state = (state + 0x6d2b79f5) >>> 0; let x = Math.imul(state ^ state >>> 15, 1 | state); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
+  while (gaps.length < rounds) {
+    const order = [...wall.order], scores: number[] = [];
+    for (let i = wall.tail; i > wall.head; i--) { const j = wall.head + Math.floor(random() * (i - wall.head + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+    const aiRandom = session.aiRandom.map(() => 1 + Math.floor(random() * 0xfffffffe)), shuffled = { ...session, aiRandom, game: { ...session.game, wall: { ...wall, order } } };
+    for (const [i, intent] of [own, other].entries()) {
+      const { winner, source, delta } = yield* finishHand(shuffled, intent), side = sides[i];
+      side.win += Number(winner === 0); side.dealIn += Number(source === 'ron' && delta[0] < 0); side.score += delta[0]; scores.push(delta[0]);
+    }
+    gaps.push(scores[0] - scores[1]); onRound(gaps.length);
+  }
+  const gain = gaps.reduce((a, b) => a + b, 0) / rounds, spread = Math.sqrt(gaps.reduce((n, g) => n + (g - gain) ** 2, 0) / (rounds - 1));
+  const [mine, alt] = sides.map(({ win, dealIn, score }) => ({ win: +(win / rounds).toFixed(3), dealIn: +(dealIn / rounds).toFixed(3), score: +(score / rounds).toFixed(1) }));
+  return { rounds, gain: +gain.toFixed(1), margin: +(1.96 * spread / Math.sqrt(rounds)).toFixed(1), own: mine, other: alt };
+}
+/** 題庫的一題：種子的第一個關鍵手，均衡對最攻、最守的重洗結果（均衡就是其中一端時只有一筆）。 */
+export type BankHand = { seed: number; others: { id: string; trial: Trial }[] };
+export const bankHand = (seed: number): BankHand | undefined => BANK.find(b => b.seed === seed);
+/** 從題庫隨機出一題，避開這次已出過的；全部出完就重新開始。 */
+export function bankSeed(asked: ReadonlySet<number>): number {
+  const left = BANK.filter(b => !asked.has(b.seed)), pool = left.length ? left : BANK;
+  return pool[randomSeed() % pool.length].seed;
+}
 /** 沒有參數回傳 null；任一參數不合法就改用 fallback 種子開新局。 */
 export function readParams(search: string, fallback: number): { seed: number; from: From; valid: boolean } | null {
   const query = new URLSearchParams(search), seed = query.get('seed'), from = query.get('from');
@@ -84,14 +123,14 @@ export function* findKey(seed: number, hands = SEARCH_HANDS, wanted = isKeyMomen
   return null;
 }
 
-/** 實際牌局案例：由種子 1 往後找，每一類取第一個符合的，不是挑好看的。
+/** 實際牌局案例：除了整局對照，都從題庫裡挑結局也看得懂的，所以不代表一般勝率。
  * title 只寫當時看得到的局面；lesson 會透露結局，打完或選擇看結局後才能顯示。 */
 export type Case = { seed: number; from: From; title: string; lesson: string };
 export const CASES: readonly Case[] = [
-  { seed: 253, from: 'key', title: '三家各亮一組，剛摸到東', lesson: '打東和打六萬的胡牌率幾乎一樣，放槍率卻差約八倍，所以先打東。這局的自摸是牌運；打六萬那條路，是後來打九筒才放槍。' },
-  { seed: 48, from: 'key', title: '自己當莊，對席已亮三組', lesson: '只挑最安全的牌，胡牌率少了七成，這局也沒胡到。最攻在這局一樣有胡，所以這個案例說明的是全守的代價，不是均衡贏過最攻。' },
-  { seed: 50, from: 'key', title: '自己亮四組，左席也亮三組', lesson: '照均衡建議反而多輸 10 分。兩個選擇的淨期望分只差約 2 分，差距在 3 分以內只當參考，單局誰輸得少都很正常。' },
-  { seed: 27, from: 'key', title: '右席打出東，手上有一對東', lesson: '碰了胡牌率高一點，但要接著打出一張有風險的牌。兩邊的淨期望分只差約 2 分，也只能當參考。' },
+  { seed: 1210, from: 'key', title: '已經聽牌，左席亮了四組', lesson: '打二筒能胡的牌最多，有 10 張，放槍率也最高（33.3%），這局對席就在等二筒。打白最安全，卻拆掉聽牌，胡牌率只剩 2.2%。打八筒少聽 6 張，放槍率降到 18.4%，還保有 20.5% 的胡牌率，所以最划算。' },
+  { seed: 1704, from: 'key', title: '已經聽牌，對席打出三萬', lesson: '碰了再打九條，能胡的牌從 2 張變成 4 張，胡牌率估計從 15.7% 升到 25.4%。九條有 8.9% 的放槍率，但多出來的胡牌機會更值錢。' },
+  { seed: 257, from: 'key', title: '左席亮了四組，自己差一步聽牌', lesson: '打七筒能維持差一步聽牌，但胡牌率只有 7.4%，放槍率卻有 22.2%，這局左席就在等七筒。打北退一步，幾乎放棄胡牌，換到 0.3% 的放槍率。自己還沒聽牌、對手很可能聽牌了，就先守。' },
+  { seed: 12933, from: 'key', title: '已經聽牌，五筒和三筒要丟一張', lesson: '打三筒能胡的牌多 1 張，放槍率卻從 17.9% 升到 35.3%，這局對席就在等三筒。打三條更安全，但拆掉聽牌，胡牌率只剩 5.0%。打五筒兩邊都顧到：還在聽牌，胡牌率 19.2%，放槍率少一半。' },
   { seed: 1, from: 'start', title: '從第一手打完整局', lesson: '均衡和最攻每一手都選一樣，結果也一樣；多數牌局就是這樣。最守一路拆牌，自己胡不了，也擋不住別人自摸。' },
 ];
 export const caseOf = (seed: number, from: From): Case | undefined => CASES.find(c => c.seed === seed && c.from === from);

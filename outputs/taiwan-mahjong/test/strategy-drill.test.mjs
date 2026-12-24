@@ -5,7 +5,9 @@ import { SAME_SCORE } from '../dist/strategy.js';
 import { chooseBalanced } from '../dist/strategy-policy.js';
 import { winningTiles } from '../dist/hand.js';
 import { kindOf } from '../dist/tiles.js';
-import { CASES, MAX_SEED, caseOf, drillUrl, endings, findKey, isKeyMoment, optionOf, play, randomSeed, readParams, settle, startHand, summarize, turnOf } from '../dist/strategy-drill.js';
+import { percent } from '../dist/strategy-view.js';
+import { BANK } from '../dist/strategy-bank.js';
+import { CASES, MAX_SEED, bankHand, bankSeed, caseOf, drillUrl, endings, findKey, isKeyMoment, optionOf, play, randomSeed, readParams, rehearse, settle, startHand, summarize, turnOf } from '../dist/strategy-drill.js';
 
 function finish(work, limit = 200_000) {
   for (let i = 0; i < limit; i++) { const step = work.next(); if (step.done) return step.value; }
@@ -69,12 +71,39 @@ test('關鍵手：由種子重現，從找到的種子再找是同一手；搜�
   assert.ok(asked > 0); assert.equal(finish(findKey(1, 0)), null);
 });
 
+test('重洗實測：可重現、不改動原牌局；同一個選擇互比沒有差距', () => {
+  const { session } = finish(findKey(1)), { report } = turnOf(session), before = JSON.stringify(session), other = report.options.find(o => o !== report.balanced), steps = [];
+  const trial = finish(rehearse(session, report.balanced.intent, other.intent, 12, 7, n => steps.push(n)));
+  assert.deepEqual(finish(rehearse(session, report.balanced.intent, other.intent, 12, 7)), trial); assert.equal(JSON.stringify(session), before);
+  assert.deepEqual(steps, Array.from({ length: 12 }, (_, i) => i + 1)); assert.equal(trial.rounds, 12);
+  for (const side of [trial.own, trial.other]) assert.ok(side.win >= 0 && side.win <= 1 && side.dealIn >= 0 && side.dealIn <= 1);
+  assert.ok(Math.abs(trial.gain - (trial.own.score - trial.other.score)) <= 0.11);
+  const same = finish(rehearse(session, other.intent, other.intent, 5, 7)); assert.deepEqual([same.gain, same.margin], [0, 0]); assert.deepEqual(same.own, same.other);
+});
+
+test('關鍵手題庫：每一題都指到同一手，重洗結果看得出差別而且原因相符；出題不重複', () => {
+  const kinds = new Set(), asked = new Set();
+  assert.ok(BANK.length >= 30);
+  for (const { seed, others } of BANK) {
+    const found = finish(findKey(seed, 1)); assert.ok(found, `種子 ${seed} 已沒有關鍵手：改了模型、規則或電腦打法，題庫要重做`);
+    const { report: { balanced, attacker, defender, stance } } = turnOf(found.session); kinds.add(stance);
+    assert.deepEqual(others.map(x => x.id), [attacker, defender].filter(x => x !== balanced).map(x => x.id), `種子 ${seed}`);
+    for (const { id, trial: { rounds, gain, margin, own, other } } of others) {
+      assert.equal(rounds, 1000); assert.ok(gain > margin, `種子 ${seed} 差距不清楚`);
+      assert.ok(id === attacker.id ? other.dealIn - own.dealIn >= 0.099 : own.win - other.win >= 0.099 && other.dealIn < 0.5, `種子 ${seed} 的差距不是來自這一手的理由`);
+    }
+  }
+  assert.deepEqual([...kinds].sort(), ['attack', 'balance', 'defend']);
+  for (const _ of BANK) { const seed = bankSeed(asked); assert.ok(!asked.has(seed)); asked.add(seed); }
+  assert.equal(asked.size, BANK.length); assert.ok(bankHand(bankSeed(asked))); assert.equal(bankHand(MAX_SEED), undefined);
+});
+
 test('實際牌局案例：種子指到同一手，結局與說明一致', () => {
   const expected = [
-    [['均衡', '1z', 160], ['最攻', '6m', -30], ['最守', '3p', -50]],
-    [['均衡', '8s', 40], ['最攻', '2m', 40], ['最守', '7s', 0]],
-    [['均衡＝最守', '6m', -50], ['最攻', '6s', -40]],
-    [['均衡＝最攻', '2s', 0], ['最守', null, -50]],
+    [['均衡', '8p', 60], ['最攻', '2p', -60], ['最守', '7z', 0]],
+    [['均衡＝最攻', '9s', 50], ['最守', null, -40]],
+    [['均衡＝最守', '4z', 0], ['最攻', '7p', -60]],
+    [['均衡', '5p', 0], ['最攻', '3p', -40], ['最守', '3s', 0]],
     [['均衡', undefined, 60], ['最攻', undefined, 60], ['最守', undefined, -70], ['原本電腦', undefined, 0]],
   ];
   const results = CASES.map(c => {
@@ -85,13 +114,17 @@ test('實際牌局案例：種子指到同一手，結局與說明一致', () =>
   });
   assert.deepEqual(results.map(r => r.list.map(e => [e.name, e.option?.kind, e.observation.settlement.delta[0]])), expected);
   // 標題與說明提到的事實：改了模型而不再成立時要重寫文字。
-  const melds = i => results[i].turn.observation.players.map(p => p.melds.length), of = (i, k) => results[i].list[k].option;
-  assert.deepEqual(melds(0).slice(1), [1, 1, 1]); assert.equal(kindOf(results[0].list[1].observation.settlement.externalTile), '9p');
-  assert.ok(Math.abs(of(0, 0).winRate - of(0, 1).winRate) < 0.005); assert.equal(Math.floor(of(0, 1).dealIn / of(0, 0).dealIn), 8);
-  assert.equal(results[1].turn.observation.dealer, 0); assert.equal(melds(1)[2], 3); assert.equal(Math.round(of(1, 2).winRate / of(1, 0).winRate * 10), 3);
-  assert.equal(melds(2)[0], 4); assert.equal(melds(2)[3], 3);
-  for (const i of [2, 3]) { const gap = of(i, 0).net - of(i, 1).net; assert.ok(gap > 1.5 && gap < 2.5, `案例 ${i + 1} 差距 ${gap}`); }
-  assert.deepEqual([results[3].turn.observation.lastDiscard.seat, kindOf(results[3].turn.observation.lastDiscard.tileId)], [1, '1z']);
+  const melds = i => results[i].turn.observation.players.map(p => p.melds.length), winner = (i, k) => { const { winner, source, externalTile } = results[i].list[k].observation.settlement; return [winner, source, externalTile && kindOf(externalTile)]; };
+  assert.equal(melds(0)[3], 4); assert.equal(melds(2)[3], 4);
+  assert.deepEqual([results[1].turn.observation.lastDiscard.seat, kindOf(results[1].turn.observation.lastDiscard.tileId)], [2, '3m']);
+  assert.deepEqual(winner(0, 1), [2, 'ron', '2p']); assert.deepEqual(winner(2, 1), [3, 'ron', '7p']); assert.deepEqual(winner(3, 1), [2, 'ron', '3p']);
+  CASES.forEach(({ from, seed, lesson }, i) => {
+    if (from !== 'key') return;
+    assert.ok(bankHand(seed), `案例 ${seed} 不在題庫，沒有重洗實測可看`);
+    const { options } = results[i].turn.report, rates = new Set(options.flatMap(o => [percent(o.winRate), percent(o.dealIn)])), counts = new Set(options.flatMap(a => [a.improving, ...options.map(b => Math.abs(a.improving - b.improving))]));
+    for (const [rate] of lesson.matchAll(/\d+\.\d%/g)) assert.ok(rates.has(rate), `案例 ${seed}：${rate}`);
+    for (const [, n] of lesson.matchAll(/(\d+) 張/g)) assert.ok(counts.has(Number(n)), `案例 ${seed}：${n} 張`);
+  });
   // 說明不得在標題洩漏；整局對照的均衡與最攻每一手都相同，公開紀錄應完全一樣。
   for (const c of CASES) assert.doesNotMatch(c.title, /胡|放槍|自摸|流局|均衡|最攻|最守/);
   assert.deepEqual(results[4].list[0].observation, results[4].list[1].observation);

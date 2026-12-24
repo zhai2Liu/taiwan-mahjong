@@ -4,7 +4,7 @@ import { advance, automaticAction, type Session } from './session.js';
 import { analyzeObservation, type Analysis } from './analysis.js';
 import { SAME_SCORE, type Option, type StrategyReport } from './strategy.js';
 import { chooseBalanced } from './strategy-policy.js';
-import { isKeyMoment, optionOf, startHand, turnOf } from './strategy-drill.js';
+import { isKeyMoment, optionOf, startHand, turnOf, type Trial } from './strategy-drill.js';
 import { percent, strategyActionName } from './strategy-view.js';
 import { listeningDistance } from './terms.js';
 import { tileName } from './view.js';
@@ -106,9 +106,6 @@ export type Exhibit = {
   other: { id: string; result: NonNullable<Observation['settlement']> };
   trial: Trial;
 };
-/** 停在主題那一手，各家手牌不變、只把還沒摸的牌重洗 rounds 次，兩種打法都打到底的胡牌率、放槍率與平均得失。 */
-type Side = { win: number; dealIn: number; score: number };
-export type Trial = { rounds: number; gain: number; margin: number; own: Side; other: Side };
 export function* playRecord({ seed, steps, keys }: Exhibit): Generator<void, Frame[]> {
   let at = 0;
   const linked = ({ balanced, attacker, defender, ...rest }: SavedReport): StrategyReport => { const of = (id: string) => rest.options.find(o => o.id === id)!; return { ...rest, balanced: of(balanced), attacker: of(attacker), defender: of(defender) }; };
