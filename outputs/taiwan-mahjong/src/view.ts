@@ -6,7 +6,7 @@ import type { getObservation } from './engine.js';
 import { kindOf, seatWind } from './tiles.js';
 import { tileFace } from './tile-face.js';
 import { evaluateStrategy, type StrategyReport } from './strategy.js';
-import { strategyActionName, strategyGap, strategyReason, strategySection } from './strategy-view.js';
+import { percent, stanceNames, strategyActionName, strategyGap, strategyGapShort, strategyReason, strategySection } from './strategy-view.js';
 import type { PlayFeedback } from './feedback.js';
 import type { ReviewStatus } from './review-recorder.js';
 
@@ -132,41 +132,78 @@ function header(model: ViewModel, send: Send): HTMLElement {
   head.append(tools); return head;
 }
 
+/** 原創竹影山月：固定向量，不含任何外部資源或使用者資料。 */
+function heroScene(): SVGSVGElement {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'hero-scene'); svg.setAttribute('viewBox', '0 0 1000 420');
+  svg.setAttribute('preserveAspectRatio', 'xMidYMid slice'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('focusable', 'false');
+  const leaf = (x: number, y: number, angle: number, size: number, fill: string) =>
+    `<path transform="translate(${x} ${y}) rotate(${angle}) scale(${size})" fill="${fill}" d="M0 0C14-7 40-8 62-1C40 5 15 6 0 0Z"/>`;
+  const stalk = (x: number, top: number, width: number, fill: string) =>
+    `<rect x="${x}" y="${top}" width="${width}" height="${440 - top}" rx="${width / 2}" fill="${fill}"/>` +
+    [0, 1, 2, 3, 4, 5].map(n => `<rect x="${x - 1}" y="${top + 40 + n * 68}" width="${width + 2}" height="3" rx="1.5" fill="#06221b" opacity=".55"/>`).join('');
+  svg.innerHTML = `<defs>
+    <radialGradient id="hero-moon" cx="45%" cy="40%" r="60%"><stop offset="0" stop-color="#fbeac0"/><stop offset=".7" stop-color="#e7c57c"/><stop offset="1" stop-color="#c99d4f"/></radialGradient>
+    <radialGradient id="hero-glow"><stop offset="0" stop-color="#f3d993" stop-opacity=".38"/><stop offset="1" stop-color="#f3d993" stop-opacity="0"/></radialGradient>
+    <linearGradient id="hero-mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6efd9" stop-opacity="0"/><stop offset=".55" stop-color="#f6efd9" stop-opacity=".09"/><stop offset="1" stop-color="#f6efd9" stop-opacity="0"/></linearGradient>
+  </defs>
+  <circle cx="735" cy="118" r="150" fill="url(#hero-glow)"/>
+  <circle cx="735" cy="118" r="54" fill="url(#hero-moon)"/>
+  <path d="M735 64a54 54 0 0 1 0 108a44 54 0 0 0 0-108Z" fill="#b98c3f" opacity=".25"/>
+  <path fill="#2c6650" opacity=".5" d="M0 300L90 248L170 270L270 200L360 246L450 214L560 262L650 196L760 236L860 190L1000 250V420H0Z"/>
+  <rect y="230" width="1000" height="80" fill="url(#hero-mist)"/>
+  <path fill="#1d5442" opacity=".82" d="M0 340L120 296L210 318L320 268L430 312L540 284L640 324L760 280L880 318L1000 292V420H0Z"/>
+  <path fill="#123f32" d="M0 386L160 356L300 372L470 344L620 372L800 350L1000 372V420H0Z"/>
+  <g opacity=".9">${stalk(938, 20, 13, '#0d3a2d')}${stalk(968, 70, 9, '#0a3126')}${stalk(18, 120, 10, '#0c372b')}</g>
+  <g>${leaf(944, 70, 160, 1.5, '#0b3428')}${leaf(944, 70, 200, 1.3, '#124635')}${leaf(944, 150, 150, 1.6, '#0f3e30')}${leaf(944, 150, 205, 1.2, '#1a5541')}
+    ${leaf(972, 120, 170, 1.1, '#0e3b2e')}${leaf(938, 240, 145, 1.4, '#0d3a2d')}${leaf(938, 240, 190, 1.1, '#17503d')}
+    ${leaf(28, 170, -20, 1.3, '#0d3a2d')}${leaf(28, 170, 25, 1.05, '#16503d')}${leaf(26, 260, -35, 1.2, '#0f3f31')}
+    ${leaf(820, 20, 150, 1.25, '#0a2f25')}${leaf(840, 6, 115, 1, '#114233')}${leaf(880, 30, 175, .9, '#c9a85a')}</g>`;
+  return svg;
+}
+
+// 入場動畫只在本頁第一次畫首頁時播放；之後重繪（跨分頁存檔、視窗變化）不能讓卡片重新漂移、移走焦點。
+let homeIntroPlayed = false;
 function home(model: ViewModel, send: Send): HTMLElement {
-  const main = node('main', 'welcome');
+  const main = node('main', homeIntroPlayed ? 'welcome' : 'welcome home-intro'); homeIntroPlayed = true;
   if (model.hasSave) {
     const resume = node('section', 'home-resume'); resume.setAttribute('aria-label', '繼續遊玩');
     const text = node('div'); text.append(node('strong', '', '上次的牌局還在，接著打。'), node('p', '', '繼續此瀏覽器保存的進度；也可以往下選擇其他玩法。'));
     resume.append(text, button('繼續上次牌局', 'resume', () => send({ type: 'resume' }), 'button home-action home-action-primary', model.busy)); main.append(resume);
   }
   const hero = node('section', 'welcome-hero');
+  hero.append(heroScene());
   const copy = node('div', 'welcome-copy');
   const title = node('h2', '', '打得順手，\n也想得明白。'); title.tabIndex = -1; title.dataset.focus = 'home-entry';
-  copy.append(node('p', 'eyebrow', '一張一刻，好好打牌。'), title, node('p', 'welcome-description', '從認識第一張牌，到想清楚下一張。\n在這裡，照自己的節奏學、練、玩。'));
+  copy.append(node('p', 'eyebrow', '竹影牌室 · 台灣十六張'), title, node('p', 'welcome-description', '從認第一張牌，到想清楚下一張；\n照自己的節奏學、練、玩。'));
   const art = node('div', 'welcome-art'); art.setAttribute('aria-hidden', 'true');
-  const fan = node('div', 'tile-fan'); ['2s', '3s', '4s', '7z', '7z'].forEach(id => fan.append(tile(id, 'tile-hero')));
-  art.append(node('span', 'art-note', '熟悉的牌，新的好習慣。'), fan, node('span', 'art-caption', '台灣十六張 / 五組牌＋一對眼睛'));
+  const fan = node('div', 'tile-fan'); ['1s', '5z', '1p'].forEach(id => fan.append(tile(id, 'tile-hero')));
+  art.append(fan, node('span', 'hero-seal', '竹影'));
   hero.append(copy, art); main.append(hero);
   const routes = node('section', 'home-routes'); routes.setAttribute('aria-labelledby', 'home-routes');
   const routeHeading = node('div', 'home-section-heading');
   const heading = node('h2', '', '今天，想怎麼玩？'); heading.id = 'home-routes'; heading.tabIndex = -1;
-  routeHeading.append(heading, node('p', '', '不用依序完成，隨時選擇適合你的入口。')); routes.append(routeHeading);
+  routeHeading.append(heading, node('p', '', '不必依序，挑一個入口就好。')); routes.append(routeHeading);
   const cards = node('div', 'home-cards');
-  const learnCard = node('article', 'home-card');
-  learnCard.append(node('span', 'home-card-label', '01 / 還不會打'), node('h3', '', '從零學習'), node('p', 'home-card-description', '新手第1–8課：從認牌到打完一局。\n中手第9–18課：學會選牌、吃碰與攻守。'));
+  const card = (className: string, index: string, label: string, name: string, text: string, ...actions: HTMLElement[]) => {
+    const article = node('article', `home-card ${className}`), tag = node('span', 'home-card-label');
+    const number = node('span', 'home-card-index', index); number.setAttribute('aria-hidden', 'true');
+    tag.append(number, label);
+    const row = node('div', 'home-card-actions'); row.append(...actions);
+    article.append(tag, node('h3', '', name), node('p', 'home-card-description', text), row); return article;
+  };
   const learn = node('a', 'button home-action', '新手課程（第1–8課）'); learn.href = './learn.html'; learn.dataset.focus = 'home-learn';
   const middle = node('a', 'home-text-link', '中手課程（第9–18課）'); middle.href = './middle.html'; middle.dataset.focus = 'home-middle';
-  learnCard.append(learn, middle);
-  const practiceCard = node('article', 'home-card');
-  practiceCard.append(node('span', 'home-card-label', '02 / 想打得更好'), node('h3', '', '練習判斷'), node('p', 'home-card-description', '慢慢比較進牌與捨牌，\n看懂每個選擇背後的取捨。'), button('純練習模式', 'practice', () => send({ type: 'practice' }), 'button home-action'));
+  const learnCard = card('home-card-learn', '壹', '還不會打', '從零學習', '認牌到打完一局，再學選牌、吃碰與攻守。', learn, middle);
   const trial = node('a', 'home-text-link', '決策題試讀'); trial.href = './training.html'; trial.dataset.focus = 'home-trial';
-  const arrow = node('span', '', '↗'); arrow.setAttribute('aria-hidden', 'true'); trial.append(arrow); practiceCard.append(trial);
-  const playCard = node('article', 'home-card home-card-play');
-  playCard.append(node('span', 'home-card-label', '03 / 直接來一局'), node('h3', '', '入座對戰'), node('p', 'home-card-description', '一位真人，三位公平電腦。\n吃碰槓胡，照你的節奏打。'));
-  playCard.append(button(model.hasSave ? '開始新的一將' : '開始一將', 'start', () => send({ type: 'start' }), `button home-action ${model.hasSave ? '' : 'home-action-primary'}`, model.busy), node('p', 'home-card-note', model.hasSave ? '將詢問是否取代上次牌局' : '真人操作不限時・隨時暫停'));
+  const arrow = node('span', '', '↗'); arrow.setAttribute('aria-hidden', 'true'); trial.append(arrow);
+  const practiceCard = card('home-card-practice', '貳', '想打得更好', '練習判斷', '比較進牌與捨牌，看懂每個取捨。', button('純練習模式', 'practice', () => send({ type: 'practice' }), 'button home-action'), trial);
+  const playCard = card('home-card-play', '參', '直接來一局', '入座對戰', '一位真人，三位公平電腦。',
+    button(model.hasSave ? '開始新的一將' : '開始一將', 'start', () => send({ type: 'start' }), `button home-action ${model.hasSave ? '' : 'home-action-primary'}`, model.busy),
+    node('p', 'home-card-note', model.hasSave ? '將詢問是否取代上次牌局' : '不限時・隨時暫停'));
   // 借用續玩橫幅的版面，跨滿三張卡片下方。
-  const strategyBand = node('section', 'home-resume'); strategyBand.setAttribute('aria-label', '每手推敲'); strategyBand.style.gridColumn = '1 / -1';
-  const strategyText = node('div'); strategyText.append(node('strong', '', '每一手都想清楚：該攻，還是該守？'), node('p', '', '在完整牌局裡逐手練習：先判斷態勢、選好牌，再對照量化的攻守期望分。已經很會打，可以直接看電腦打幾萬局的統計。'));
+  const strategyBand = node('section', 'home-resume home-strategy'); strategyBand.setAttribute('aria-label', '每手推敲'); strategyBand.style.gridColumn = '1 / -1';
+  const strategyText = node('div'); strategyText.append(node('strong', '', '每一手都想清楚：該攻，還是該守？'), node('p', '', '完整牌局逐手練習，對照量化的攻守期望分；老手可直接看電腦互打的統計。'));
   const strategy = node('a', 'button home-action', '每手推敲'); strategy.href = './strategy.html'; strategy.dataset.focus = 'home-strategy';
   const expert = node('a', 'home-text-link', '老手數據'); expert.href = './expert.html'; expert.dataset.focus = 'home-expert';
   const strategyLinks = node('div'); strategyLinks.append(strategy, expert); strategyBand.append(strategyText, strategyLinks);
@@ -256,6 +293,69 @@ function actionLabel(intent: Intent): string {
   }
 }
 
+type CoachReport = NonNullable<ReturnType<typeof coachAnalysis>>;
+type CoachPick = { tiles: Set<string>; intent: Intent | null };
+const byNumber = (a: string, b: string) => Number(kindOf(a)[0]) - Number(kindOf(b)[0]);
+const claimEffects: Record<string, string> = { unavailable: '無合法打牌', closer: '更接近聽牌', worse: '牌效下降', moreOptions: '進牌變多', same: '牌效相同' };
+
+/** 即時輔助的短提示：只重用教練面板已算好的報告與合法動作，不另做判斷。 */
+function coachHint(game: Game, report: CoachReport, strategy: StrategyReport | null) {
+  const win = game.legalActions.find(a => a.type === 'WIN');
+  const kan = game.legalActions.some(a => a.type.startsWith('KAN'));
+  const pick: CoachPick = { tiles: new Set(), intent: null };
+  const faces: string[] = [];
+  let mark = '', title = '', reason = '', note = '';
+  if (win) {
+    const label = actionLabel(win), offered = win.type === 'WIN' && win.source === 'selfDraw' ? null : (game.offeredKong ?? game.lastDiscard)?.tileId;
+    pick.intent = win; if (offered) faces.push(offered); else mark = '胡';
+    title = `建議${label}`; reason = `此刻有合法${label}，胡牌優先；放棄這次胡牌會過水。`;
+  } else if (strategy) {
+    const b = strategy.balanced, stance = stanceNames[strategy.stance];
+    const after = `${listeningDistance(b.shanten)}，有效進牌 ${b.improving} 張`;
+    if (b.type === 'DISCARD' && b.intent.type === 'DISCARD' && b.kind) {
+      pick.tiles.add(b.intent.tileId); faces.push(b.kind);
+      title = `建議打${tileName(b.kind)}`; reason = `${stance}：打完後${after}；這張放槍率約 ${percent(b.dealIn)}。`;
+    } else if (b.type === 'PASS') {
+      pick.intent = b.intent; mark = '過';
+      title = '建議過'; reason = `${stance}：不吃不碰，維持${after}${b.closed ? '，保住門清' : ''}。`;
+    } else {
+      pick.intent = b.intent;
+      const own = 'ownTiles' in b.intent ? b.intent.ownTiles : [];
+      faces.push(...(b.type === 'CHI' ? [...own, game.lastDiscard!.tileId].sort(byNumber) : [...own, game.lastDiscard!.tileId]));
+      const losesClosed = strategy.options.some(o => o.type === 'PASS' && o.closed) && !b.closed;
+      title = `建議${actionLabel(b.intent)}`; reason = `${stance}：${strategyActionName(b)}，${after}${losesClosed ? '；會失去門清' : ''}。`;
+    }
+    if (kan) note = '此刻也可以槓；槓還沒有攻守模型，這個建議沒有和槓比較。';
+  } else if (report.discards.length && report.best.length) {
+    const a = report.best[0].analysis;
+    for (const d of report.best) {
+      const legal = game.legalActions.find(x => x.type === 'DISCARD' && kindOf(x.tileId) === d.kind);
+      if (legal?.type === 'DISCARD') pick.tiles.add(legal.tileId);
+    }
+    faces.push(...report.best.slice(0, 3).map(d => d.kind));
+    title = `牌效建議打${report.best.map(d => tileName(d.kind)).join('或')}`;
+    reason = `攻守模型這手算不出來，只看牌效：打完後${listeningDistance(a.shanten)}，有效進牌 ${a.improving} 張；未計防守與台數。`;
+    if (kan) note = '此刻也可以槓；槓沒有模型，未和槓比較。';
+  } else if (report.claims.length) {
+    mark = '？'; title = '吃碰請自行判斷';
+    reason = `攻守模型這手算不出來，只看牌效：${report.claims.map(c => `${actionLabel(c.intent)}→${claimEffects[c.effect]}`).join('；')}。${kan ? '槓沒有模型，未比較。' : ''}`;
+  } else if (kan) {
+    mark = '槓'; title = '可以槓，由你判斷'; reason = '槓還沒有攻守模型，教練不比較槓與不槓。';
+  } else return null;
+  const element = node('section', 'coach-hint'); element.setAttribute('aria-label', '即時輔助');
+  const visual = node('div', 'coach-hint-visual'); visual.setAttribute('aria-hidden', 'true');
+  if (faces.length) faces.forEach(id => visual.append(tile(id, 'tile-hint'))); else visual.append(node('span', 'coach-hint-mark', mark));
+  const text = node('div', 'coach-hint-text'), heading = node('p', 'coach-hint-title');
+  heading.id = 'coach-hint-title'; heading.append(node('span', 'coach-hint-kicker', '即時輔助'), node('strong', '', title));
+  text.append(heading, node('p', 'coach-hint-reason', reason));
+  if (note) text.append(node('p', 'coach-hint-note', note));
+  element.append(visual, text);
+  // 比較列固定佔位，選牌時只換字，手牌與按鈕不會被推動。
+  const compare = !win && report.discards.length ? node('p', 'coach-hint-compare') : null;
+  if (compare) { compare.setAttribute('aria-live', 'polite'); element.append(compare); }
+  return { element, pick, compare };
+}
+
 function coachPanel(model: ViewModel) {
   const report = model.coachEnabled === false || model.busy || model.paused ? null : coachAnalysis(model.game!);
   if (!report) return null;
@@ -264,6 +364,7 @@ function coachPanel(model: ViewModel) {
   let strategy: StrategyReport | null = null, comparison: HTMLElement | null = null;
   try { strategy = report.canWin ? null : evaluateStrategy(game); comparison = strategy && strategySection(strategy, game.seat); }
   catch { strategy = null; comparison = null; }
+  const hint = coachHint(game, report, strategy);
   const detail = node('details', 'coach-panel'); detail.dataset.persist = 'coach';
   const summary = node('summary'); summary.dataset.focus = 'coach';
   const shape = (a: Analysis) => listeningDistance(a.shanten);
@@ -295,7 +396,15 @@ function coachPanel(model: ViewModel) {
       choiceGap.textContent = option ? `你選的${strategyGap(strategy, option.id)}` : '單擊手牌，先看那張和均衡建議差幾分；雙擊才打出。';
       choiceReasons.replaceChildren(...(option && option.id !== strategy.balanced.id ? strategyReason(strategy, option, game.seat).map(text => node('li', '', text)) : []));
     }
-    summary.textContent = `教練 · ${report!.canWin ? '此刻可以胡牌' : strategy ? '攻守推敲（先自己想，展開看均衡建議）' : choice ? `打出${tileName(choice.kind)}後：${shape(choice.analysis)}` : report!.best.length ? `打牌後最佳 ${shape(report!.best[0].analysis)}` : shape(report!.current)}`;
+    if (hint?.compare) {
+      const best = report!.best[0]?.analysis;
+      hint.compare.textContent = !choice ? '單擊別張可和建議比較；雙擊才打出。'
+        : strategy && option ? `你選${strategyActionName(option)}：${option.id === strategy.balanced.id ? '就是建議' : strategyGapShort(strategy, option.id) === '同樣好' ? '和建議同樣好（模型誤差內）' : `比建議${strategyGapShort(strategy, option.id)}`}。`
+        : !best || report!.best.some(d => d.kind === choice.kind) ? `你選打${tileName(choice.kind)}：同為牌效最佳。`
+        : `你選打${tileName(choice.kind)}：${choice.analysis.shanten > best.shanten ? '離聽牌更遠' : `有效進牌少 ${best.improving - choice.analysis.improving} 張`}。`;
+    }
+    // 即時提示已攤開建議，摘要只標示這裡是詳細推敲，不再要人「先自己想」。
+    summary.textContent = `教練 · ${report!.canWin ? '此刻可以胡牌' : strategy ? '詳細推敲（攻守比較、牌效）' : choice ? `打出${tileName(choice.kind)}後：${shape(choice.analysis)}` : report!.best.length ? `打牌後最佳 ${shape(report!.best[0].analysis)}` : shape(report!.current)}`;
     // 收合時只認得選了哪張，不給差距，否則逐張點就能試出答案；固定占同一行，雙擊之間手牌才不會移位。
     if (strategy && report!.discards.length) summary.append(node('span', 'strategy-summary-choice', option ? `${strategyActionName(option)}：展開看差幾分` : '選好牌再展開對照'));
     preview.replaceChildren(choice ? describe(choice.analysis, `打出${tileName(choice.kind)}後`) : report!.discards.length ? node('p', '', '單擊手牌預覽，雙擊才打出。') : describe(report!.current, '目前牌型'));
@@ -321,7 +430,7 @@ function coachPanel(model: ViewModel) {
   efficiency.append(preview);
   if (game.self.restrictions.passedWin) body.append(node('p', '', '目前過水：牌型聽牌不代表此刻可胡，請以合法胡牌按鈕為準。'));
   efficiency.append(node('p', 'coach-footnote', `未知牌包含他家暗牌與牌尾，有效牌比例不是實際摸牌機率。拆法只是一種最近目標分配；${comparison ? '這一區只看牌效，台數與防守已算在上方的攻守比較，槓後補牌風險仍未納入。' : '這裡只看牌效，不評估台數、防守或槓後補牌風險。'}`));
-  detail.append(body); return { element: detail, select };
+  detail.append(body); return { element: detail, select, hint };
 }
 
 function handAndActions(model: ViewModel, send: Send): HTMLElement {
@@ -335,7 +444,7 @@ function handAndActions(model: ViewModel, send: Send): HTMLElement {
   const hand = node('div', 'hand'); hand.setAttribute('role', 'group'); hand.setAttribute('aria-label', '選擇要打出的手牌');
   const discards = game.legalActions.filter((action): action is Extract<Intent, { type: 'DISCARD' }> => action.type === 'DISCARD');
   const legalIds = new Set(discards.map(action => action.tileId));
-  const coach = coachPanel(model);
+  const coach = coachPanel(model), pick = coach?.hint?.pick;
   let lastTap: { id: string; time: number } | null = null;
   const sorted = [...game.self.concealed].sort((a, b) => {
     const ka = kindOf(a), kb = kindOf(b); return 'mpsz'.indexOf(ka[1]) - 'mpsz'.indexOf(kb[1]) || Number(ka[0]) - Number(kb[0]) || a.localeCompare(b);
@@ -366,9 +475,24 @@ function handAndActions(model: ViewModel, send: Send): HTMLElement {
       if (!event.repeat && !control.disabled) play();
     });
     control.setAttribute('aria-label', `${tileName(id)}${isDrawn ? '，剛摸入' : ''}${discards.length && !legalIds.has(id) ? '，目前不可打出' : ''}`);
-    control.setAttribute('aria-pressed', String(isSelected)); control.append(tile(id)); hand.append(control);
+    control.setAttribute('aria-pressed', String(isSelected));
+    // 建議標記每次重繪才決定，選牌只切換 selected，標記與命中範圍不動。
+    if (pick?.tiles.has(id) && legalIds.has(id)) {
+      control.classList.add('coach-pick'); control.setAttribute('aria-describedby', 'coach-hint-title');
+      const arrow = node('span', 'coach-pick-arrow', '▼'); arrow.setAttribute('aria-hidden', 'true'); control.append(arrow);
+    }
+    control.append(tile(id)); hand.append(control);
   }
   section.append(hand);
+  if (coach?.hint) section.append(coach.hint.element);
+  else if (model.coachEnabled !== false && !game.settlement) {
+    // 只保留位置、不含任何建議：電腦行牌、暫停或沒有可比較的選擇時，手牌區高度不跳動。
+    const idle = node('section', 'coach-hint is-idle'); idle.setAttribute('aria-label', '即時輔助');
+    const mark = node('span', 'coach-hint-mark', '…'), text = node('div', 'coach-hint-text'), title = node('p', 'coach-hint-title');
+    mark.setAttribute('aria-hidden', 'true');
+    title.append(node('span', 'coach-hint-kicker', '即時輔助'), node('strong', '', model.paused ? '牌局暫停中，繼續後再給建議' : '輪到你決定時，建議會出現在這裡'));
+    text.append(title); idle.append(mark, text); section.append(idle);
+  }
   const operation = node('div', 'operation');
   const hint = node('div', 'operation-hint'); hint.setAttribute('role', 'status'); hint.setAttribute('aria-live', 'polite'); hint.append(node('span', 'turn-indicator'), node('p', '', model.status || (game.settlement ? '請查看本局結算' : '等待行牌')));
   const actions = node('div', 'action-buttons');
@@ -388,6 +512,10 @@ function handAndActions(model: ViewModel, send: Send): HTMLElement {
       });
       control.append(group);
     }
+    if (pick?.intent === intent) {
+      control.classList.add('coach-pick'); control.setAttribute('aria-describedby', 'coach-hint-title');
+      const tag = node('span', 'coach-pick-tag', '▼建議'); tag.setAttribute('aria-hidden', 'true'); control.append(tag);
+    }
     if (intent.type === 'PASS') control.title = choices.some(action => action.type === 'WIN') ? '放棄這次胡牌會進入過水' : choices.some(action => action.type === 'PON') ? '放棄這次碰牌會記錄過碰' : '放棄這次回應';
     actions.append(control);
   });
@@ -396,7 +524,7 @@ function handAndActions(model: ViewModel, send: Send): HTMLElement {
   operation.append(hint, actions); section.append(operation);
   if (model.coachNotice) section.append(node('p', 'action-note', model.coachNotice));
   if (discards.length && game.self.restrictions.forbiddenDiscards.length) section.append(node('p', 'action-note', `吃碰後本次不可打出：${game.self.restrictions.forbiddenDiscards.map(tileName).join('、')}。`));
-  if (choices.some(action => action.type === 'WIN')) section.append(node('p', 'action-note', '此刻可以胡牌；放棄合法胡牌會進入過水。'));
+  if (choices.some(action => action.type === 'WIN') && !coach?.hint) section.append(node('p', 'action-note', '此刻可以胡牌；放棄合法胡牌會進入過水。'));
   if (coach) section.append(coach.element);
   return section;
 }
