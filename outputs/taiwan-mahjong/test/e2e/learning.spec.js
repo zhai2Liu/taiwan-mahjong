@@ -26,6 +26,7 @@ test('只點發亮的地方就能連續走完八課，集滿大三元；不動�
     await expect(page.locator('#lesson h2')).toHaveText(`第${i + 1}課：${storyLessons[i].title}`);
     await playLesson(page, i + 1, async b => { if (await page.locator('[data-focus="story-back"]').count()) await expect(b).toBeInViewport({ ratio: 1 }); await b.click(); }); expect(await fits(page), `第${i + 1}課`).toBe(true);
     await expect.poll(async () => (await stored(page))?.lessons[i].guided).toBe(true);
+    if (i === 6) await expect(page.locator('.teaser')).toContainText('再收集 3 張');
     if (i < 7) await page.getByRole('button', { name: `下一課：${storyLessons[i + 1].title}`, exact: true }).click();
   }
   await expect(page.locator('.finish h3')).toHaveText('大三元，胡啦！'); await expect(page.locator('.collection .back')).toHaveCount(0);
@@ -33,6 +34,22 @@ test('只點發亮的地方就能連續走完八課，集滿大三元；不動�
   const after = await values(page); expect(Object.fromEntries(Object.keys(others).map(k => [k, after[k]]))).toEqual(others);
   expect(Object.keys(after).sort()).toEqual([...Object.keys(others), LEARN_KEY].sort()); expect(errors).toEqual([]);
 });
+for (const [done, remaining] of [[[], 15], [[7], 12], [[0, 1, 2, 3, 4, 5, 7], 0]]) {
+  test(`跳課完成第七課後再重玩，提示和未領的 ${remaining} 張牌一致`, async ({ page }) => {
+    let p = emptyProgress();
+    for (const i of done) p = markLesson(p, i, 'independent');
+    await seed(page, { [LEARN_KEY]: encodeLearningProgress(p) });
+    await page.goto('/learn.html#7-11');
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (attempt) await page.reload();
+      await playLesson(page, 7);
+      await expect.poll(async () => (await stored(page)).lessons[6].guided).toBe(true);
+      await expect(page.locator('.collection .back')).toHaveCount(remaining);
+      await expect(page.locator('.teaser')).toContainText(remaining ? `再收集 ${remaining} 張` : '集滿 17 張');
+      await expect(page.locator('.teaser')).not.toContainText('最後三張');
+    }
+  });
+}
 test('每一步在 320 像素都不溢出，按鈕夠大，沒有錯答字樣', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 }); await page.goto('/learn.html');
   for (const [i, lesson] of storyLessons.entries()) for (const j of lesson.beats.keys()) {

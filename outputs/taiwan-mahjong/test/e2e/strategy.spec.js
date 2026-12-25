@@ -134,6 +134,18 @@ test('題庫選了沒列入實測的牌，可以當場重洗自己的選擇', as
   await expect(page.locator('.drill-proof').nth(1).locator('tbody tr')).toHaveText([/（均衡）/, /打六筒【你的選擇】/], { timeout: 20_000 }); expect(await fits(page)).toBe(true);
 });
 
+test('精選實戰 26496 選打一條，揭曉後列出自己的重洗數據和原局結局', async ({ page }) => {
+  await page.goto('/strategy.html?seed=26496&from=watch');
+  await page.getByRole('button', { name: '直接看主題那一手', exact: true }).click();
+  const proof = page.locator('.drill-proof');
+  await expect(proof).toHaveCount(0);
+  await page.getByRole('button', { name: '打一條', exact: true }).click();
+  await expect(proof.locator('tbody tr')).toHaveText(['打四條0%0%-8.9', '打二筒0%100%-40.0', '打一條【你的選擇】0%0%-8.9']);
+  await expect(proof).toContainText('打一條，流局，0 分');
+  await expect(proof).toContainText('打一條是 18.2%');
+  expect(await fits(page)).toBe(true);
+});
+
 test('精選實戰選完後，成效緊接在作答結果下面，不必滑過整段解說', async ({ page }) => {
   await page.goto('/strategy.html?seed=1144&from=watch'); await page.getByRole('button', { name: '直接看主題那一手', exact: true }).click();
   await page.locator('.drill-key .drill-actions button').first().click();
@@ -236,7 +248,7 @@ test('精選實戰：清單列出固定牌局，播放停在關鍵抉擇，可�
   await expect(heading).toHaveText('關鍵抉擇 1／1：吃碰還是放過'); await expect(heading).toBeFocused(); await expect(key).toContainText('你選的是過，看看下面差在哪裡。');
   await expect(key.locator('.drill-verdict')).toHaveText(/^示範家決定：碰/);
   await expect(key.locator('.drill-candidate')).toHaveText([/碰後打九筒（示範家的選擇）.*聽牌，有效牌 2 種 5 張/, /過（另一個選擇）.*有效牌 6 種 15 張/]);
-  await expect(page.locator('.drill-proof tbody tr')).toHaveText(['碰後打九筒70%8%+70.7', '過31%9%+1.2']); await expect(page.locator('.drill-proof')).toContainText(/這局實際結局：碰後打九筒，示範家自摸，\+190 分；過，右席胡牌（.*六萬），0 分。/); await expect(page.locator('.drill-proof')).toContainText('胡牌率估計從 32.8% 升到 57.6%');
+  await expect(page.locator('.drill-proof tbody tr')).toHaveText(['碰後打九筒70%8%+70.7', '過【你的選擇】31%9%+1.2']); await expect(page.locator('.drill-proof')).toContainText(/這局實際結局：碰後打九筒，示範家自摸，\+190 分；過，右席胡牌（.*六萬），0 分。/); await expect(page.locator('.drill-proof')).toContainText('胡牌率估計從 32.8% 升到 57.6%');
   await expect(key.locator('.strategy-section')).toContainText('三家威脅'); expect(await fits(page)).toBe(true);
   for (const box of await page.locator('#drill button').evaluateAll(all => all.map(el => { const r = el.getBoundingClientRect(); return Math.min(r.width, r.height); }))) expect(box).toBeGreaterThanOrEqual(40);
   for (let i = 0; !await control('下一步').isDisabled(); i++) { expect(i).toBeLessThan(80); await control('下一步').press('Enter'); }
@@ -280,8 +292,13 @@ test('精選實戰：每一局都打得開主題那一手；清單外的局號�
   const names = await page.locator('.drill-gallery h3').allTextContents();
   for (const [i, name] of names.entries()) {
     if (!i) await page.getByRole('button', { name: `看這一局：${name}`, exact: true }).click(); else { await page.locator('.drill-cases button').last().click(); while (!await page.getByRole('button', { name: '下一局精選', exact: true }).count()) await page.getByRole('button', { name: '下一步', exact: true }).click(); await page.getByRole('button', { name: '下一局精選', exact: true }).click(); }
-    await expect(title(page)).toHaveText(name); await page.getByRole('button', { name: '直接看主題那一手', exact: true }).click(); await page.locator('.drill-key .drill-actions button').first().click();
-    await expect(page.locator('.drill-proof tbody tr')).toHaveCount(2); expect(await fits(page)).toBe(true);
+    await expect(title(page)).toHaveText(name); await page.getByRole('button', { name: '直接看主題那一手', exact: true }).click();
+    const picks = page.locator('.drill-key .drill-actions button'), labels = await picks.allTextContents();
+    await picks.first().click();
+    const rows = await page.locator('.drill-proof tbody th').allTextContents();
+    expect(rows.filter(s => s.includes('【你的選擇】'))).toEqual([labels[0] + '【你的選擇】']);
+    expect(rows.map(s => s.replace('【你的選擇】', '')).sort()).toEqual(labels.sort());
+    expect(await fits(page)).toBe(true);
   }
   await page.getByRole('button', { name: '回精選清單', exact: true }).click(); await expect(page.locator('#drill .drill-verdict')).toContainText('這次看過 25 局');
   const cards = page.locator('.drill-gallery > li');

@@ -105,6 +105,8 @@ export type Exhibit = {
   /** 同一副牌只把主題那一手換成另一個選擇，之後照均衡打完的結局。 */
   other: { id: string; result: NonNullable<Observation['settlement']> };
   trial: Trial;
+  /** 主題手另有作答選項時，和原本兩種打法用同一批牌山實測。 */
+  extra?: { id: string; side: Trial['other']; result: NonNullable<Observation['settlement']> }[];
 };
 export function* playRecord({ seed, steps, keys }: Exhibit): Generator<void, Frame[]> {
   let at = 0;

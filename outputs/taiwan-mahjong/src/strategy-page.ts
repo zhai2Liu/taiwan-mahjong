@@ -420,7 +420,7 @@ function showGallery(message = '', focus = true): void {
   names[0] = '示範家'; mode = 'watch'; status.textContent = message; history.replaceState(null, '', location.pathname);
   const panel = panelOf('精選實戰'), list = node('ul', 'drill-gallery');
   panel.append(node('p', '', `四家都由電腦打，共 ${SHOWCASE.hands.toLocaleString('en-US')} 局、${Math.round(SHOWCASE.decisions / 10_000)} 萬個決定。先找出選對選錯平均真的有差的 ${Object.keys(SHOWCASE.themes).length} 種情況，再各挑差別最清楚、結局也看得懂的牌局。`),
-    node('p', 'drill-note', '卡片上「平均多幾分」的算法：停在那一手，各家手牌不變，把還沒摸的牌重洗 1,000 次，兩種打法都打到底，比較平均得失。'), button('換開始方式', 'leave', () => showStart(), 'drill-quiet'));
+    node('p', 'drill-note', '卡片上「平均多幾分」的算法：停在那一手，各家手牌不變，把還沒摸的牌重洗 1,000 次，每種打法都打到底，比較平均得失。'), button('換開始方式', 'leave', () => showStart(), 'drill-quiet'));
   if (watched.size) panel.append(node('p', 'drill-verdict', `這次看過 ${watched.size} 局，主題那一手和示範家選一樣的有 ${[...watched.values()].filter(Boolean).length} 局。`));
   for (const exhibit of SHOWCASE.exhibits) {
     const same = watched.get(exhibit.seed), item = node('li'), hand = tiles(sorted(exhibit.hand)); hand.setAttribute('role', 'img'); hand.setAttribute('aria-label', `主題那一手的手牌：${sorted(exhibit.hand).map(tileName).join('、')}`);
@@ -432,11 +432,22 @@ function showGallery(message = '', focus = true): void {
   panel.append(list); show(panel, focus);
 }
 /** 主題那一手的成效：重洗牌山的對照、這局實際的結局，加上同類情況的平均。 */
-function proof(exhibit: Exhibit, frame: Frame, end: Turn['observation']): HTMLElement {
+function proof(exhibit: Exhibit, frame: Frame, end: Turn['observation'], answer: string): HTMLElement {
   const section = node('section', 'drill-proof'), { better, same, struck } = SHOWCASE.themes[exhibit.theme], { options, balanced } = frame.decision!.report!;
-  const other = options.find(o => o.id === exhibit.other.id)!;
-  const ending = (option: typeof balanced, o: Pick<Turn['observation'], 'settlement'>) => { const { title, payer } = outcome(o); return `${strategyActionName(option)}，${title}${payer ? `（${payer}${o.settlement!.externalTile ? tileName(o.settlement!.externalTile) : ''}）` : ''}，${signed(o.settlement!.delta[0])} 分`; };
-  section.append(node('h4', '', '這一手的成效'), effect(exhibit), trialTable([[strategyActionName(balanced), exhibit.trial.own], [strategyActionName(other), exhibit.trial.other]]), node('p', 'drill-note', `停在這一手，各家手牌不變，把還沒摸的牌重洗 ${exhibit.trial.rounds.toLocaleString('en-US')} 次；只換這一手，之後都照均衡打法打完。${struck ? '這局真的有人在等那張危險牌，所以每次都放槍；當時看不到，只能照估計判斷。' : ''}`), node('p', '', `這局實際結局：${ending(balanced, end)}；${ending(other, { settlement: exhibit.other.result })}。`), node('p', '', exhibit.lesson),
+  const results = [
+    { id: balanced.id, side: exhibit.trial.own, result: end.settlement! },
+    { ...exhibit.other, side: exhibit.trial.other },
+    ...(exhibit.extra ?? []),
+  ];
+  const name = (id: string) => strategyActionName(options.find(o => o.id === id)!);
+  const endings = results.map(({ id, result }) => {
+    const { title, payer } = outcome({ settlement: result });
+    return `${name(id)}，${title}${payer ? `（${payer}${result.externalTile ? tileName(result.externalTile) : ''}）` : ''}，${signed(result.delta[0])} 分`;
+  });
+  section.append(node('h4', '', '這一手的成效'), effect(exhibit),
+    trialTable(results.map(({ id, side }) => [name(id) + (id === answer ? '【你的選擇】' : ''), side])),
+    node('p', 'drill-note', `停在這一手，各家手牌不變，把還沒摸的牌重洗 ${exhibit.trial.rounds.toLocaleString('en-US')} 次；只換這一手，之後都照均衡打法打完。${struck ? `這局${name(exhibit.other.id)}每次都放槍，因為有人在等這張牌。當時看不到，只能照估計判斷。` : ''}`),
+    node('p', '', `這局實際結局：${endings.join('；')}。`), node('p', '', exhibit.lesson),
     node('p', '', `${evidence(exhibit)}單局來看，${share(better)} 較好、${share(same)} 一樣、${share(1 - better - same)} 較差。`), node('p', 'drill-note', '精選實戰特地挑結局也看得懂的牌局；選對了，單獨一局還是可能輸。')); return section;
 }
 /** 主題以外的關鍵抉擇：另一個選擇重洗後差多少；事後看示範家選差了也照實寫。 */
@@ -481,7 +492,7 @@ function showWatch(exhibit: Exhibit, frames: Frame[], focus: boolean): void {
       const section = keySection(frame, place);
       if (at === main) {
         const { options, balanced } = decision!.report!, mine = options.find(x => x.id === answer)!;
-        section.querySelector('.drill-verdict')!.after(node('p', '', mine === balanced ? '你選的和示範家一樣。' : `你選的是${strategyActionName(mine)}，看看下面差在哪裡。`), proof(exhibit, frame, frames[last].observation));
+        section.querySelector('.drill-verdict')!.after(node('p', '', mine === balanced ? '你選的和示範家一樣。' : `你選的是${strategyActionName(mine)}，看看下面差在哪裡。`), proof(exhibit, frame, frames[last].observation, answer));
       } else { const effect = exhibit.keys.find(k => k.number === decision!.number)?.effect; if (effect) section.querySelector('.drill-verdict')!.after(stopProof(decision!.report!, effect)); }
       stage.append(section);
     }
