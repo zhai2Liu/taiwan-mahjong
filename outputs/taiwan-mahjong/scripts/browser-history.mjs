@@ -21,7 +21,7 @@ const seeds = { [gameKey]: encodeSession(session), [PRACTICE_KEY]: encodePractic
 const modes = [
   { mode: 'game', key: gameKey, path: '/', newer: encodeSession(advance(session, 0, { type: 'DISCARD', tileId: '7z#0' }, session.game.version)), notice: '.notice' },
   { mode: 'practice', key: PRACTICE_KEY, path: '/', newer: encodePractice(discardPractice(practice, practice.hand[0])), notice: '.notice' },
-  { mode: 'learning', key: LEARN_KEY, path: '/learn.html', newer: encodeLearningProgress(markLesson(emptyProgress(), 2, 'read')), notice: '#save-notice' },
+  { mode: 'learning', key: LEARN_KEY, path: '/learn.html', newer: encodeLearningProgress(markLesson(emptyProgress(), 2, 'guided')), notice: '#save-notice' },
   { mode: 'trial', key: TRIAL_KEY, path: '/training.html', newer: trial(remoteReason), notice: '#storage-status' },
 ];
 const server = await preview({ root: fileURLToPath(new URL('../', import.meta.url)), preview: { host: '127.0.0.1', port: 4231, strictPort: true }, logLevel: 'silent' });
@@ -51,8 +51,8 @@ try {
       if (mode === 'game' || mode === 'practice') {
         assert.equal(await page.locator('.hand-tile').count(), 17); assert.equal(await page.locator('.hand-tile:enabled').count(), 0);
       } else if (mode === 'learning') {
-        await page.getByRole('button', { name: '重新讀取保存紀錄', exact: true }).click();
-        assert.match(await page.locator('.progress-list').innerText(), /第3課：已閱讀 ✓/);
+        await page.getByRole('button', { name: '重新讀取', exact: true }).click();
+        assert.equal(await page.getByRole('button', { name: /^第3課.*已完成$/ }).count(), 1);
       } else {
         assert.equal(await page.locator('#save-local').isDisabled(), true); assert.equal(await page.locator('#reason').inputValue(), originalReason);
         await page.getByText('本機保存／備份', { exact: true }).click();

@@ -14,7 +14,7 @@
 
 | 級別 | 範圍 | 合併條件 |
 |---|---|---|
-| 高風險 | engine.ts、scoring.ts、hand.ts、validation.ts、session.ts、review-store.ts、learning-round-store.ts、review-recorder.ts、training-draft.ts、learning-progress.ts、decision-snapshot.ts，以及 main.ts／learning.ts／training.ts 中的存檔讀寫 | Codex 規劃 → 實際 Claude Code 實作與自測 → Codex 驗收，使用 claude-rd；PR CI 通過 |
+| 高風險 | engine.ts、scoring.ts、hand.ts、validation.ts、session.ts、review-store.ts、review-recorder.ts、training-draft.ts、learning-progress.ts、decision-snapshot.ts，以及 main.ts／learning.ts／training.ts 中的存檔讀寫 | Codex 規劃 → 實際 Claude Code 實作與自測 → Codex 驗收，使用 claude-rd；PR CI 通過 |
 | 一般 | 畫面、CSS、文案、教材內容 | 實作者自測＋PR CI 綠燈＋使用者在正式站點操作一次，即可合併 |
 | 純文件 | 文件、索引與說明 | PR CI 綠燈即可 |
 
