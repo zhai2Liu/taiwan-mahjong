@@ -40,7 +40,7 @@ export const SECTIONS: Section[] = [
     { caption: '打出第幾張牌時聽牌，最後自己胡了幾成', unit: 'percent', first: '聽牌時間', groups: [{ name: '', rows: rows(TURN, i => `ready|${i}|win`) }] },
     { caption: '同一批牌局，平均每局得幾分', unit: 'points', first: '聽牌時間', groups: [{ name: '', rows: [...rows(TURN, i => `ready|${i}|score`), ...rows(['整局沒聽牌'], () => 'never')] }] },
   ] },
-  { id: 'push', title: '衝或退', lesson: '聽牌了就衝。差一張聽牌，放槍率 10% 以下才衝。差兩張以上，衝也只多一兩分。', notes: [`「衝」是打進攻最好的那張，「退」是打最安全的那張，之後都照均衡打法。${whole(PUSH.hands)} 局裡遇到要冒險的一手，就用同一副牌兩種各打到底。`, '放槍率可以用「各種牌的危險度」估：三家各查一次再加起來。'], charts: [
+  { id: 'push', title: '衝或退', lesson: '聽牌了就衝。差一張聽牌，放槍率 10% 以下才衝。差兩張以上，放槍率 10% 以下衝也只多一兩分，20% 以上就虧。', notes: [`「衝」是打進攻最好的那張，「退」是打最安全的那張，之後都照均衡打法。${whole(PUSH.hands)} 局裡遇到要冒險的一手，就用同一副牌兩種各打到底。`, '放槍率可以用「各種牌的危險度」估：三家各查一次再加起來。'], charts: [
     { caption: '衝比退平均多幾分（橫列是衝的那張放槍率）', unit: 'gap', sides: ['衝', '退'], first: '放槍率', groups: AWAY.map((name, i) => ({ name: `打完${name}`, rows: PUSH.cells[i].map((c, j) => gapRow(RISK[j], c)) })) },
   ] },
   { id: 'tenpai', title: '對手聽牌了沒', lesson: `對手亮兩組又打過 9 張，有 ${rate('tenpai|1|2')} 已經聽牌；亮到四組，打過 5 張就有 ${rate('tenpai|3|1')}。`, notes: [`只亮 0～1 組的對手慢很多，打過 13 張以上也才 ${rate('tenpai|0|3')}。`, '有沒有聽牌，是統計時看四家的牌算出來的；牌室裡的電腦和建議都看不到。'], charts: [

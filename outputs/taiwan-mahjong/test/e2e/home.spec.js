@@ -26,7 +26,8 @@ test('首頁三條路線可鍵盤到達，操作導覽回焦，窄畫面入口�
   await page.keyboard.press('Escape');
   await expect(page.locator('dialog')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '操作說明', exact: true })).toBeFocused();
-  const controls = [learn, page.getByRole('button', { name: '純練習模式', exact: true }), trial, page.getByRole('button', { name: '開始一將', exact: true })];
+  const middle = page.getByRole('link', { name: '中手課程（第9–18課）', exact: true });
+  const controls = [learn, middle, page.getByRole('button', { name: '純練習模式', exact: true }), trial, page.getByRole('button', { name: '開始一將', exact: true })];
   for (const control of controls) {
     await page.keyboard.press('Tab');
     await expect(control).toBeFocused();

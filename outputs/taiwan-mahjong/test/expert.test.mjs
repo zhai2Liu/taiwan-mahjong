@@ -32,6 +32,8 @@ test('老手數據：聽口、聽牌時間的結論由數字撐得住', () => {
 
 test('老手數據：對手聽牌、危險牌、吃碰的結論由數字撐得住', () => {
   for (const r of [1, 2, 3]) for (const m of [1, 2, 3]) assert.ok(at(`tenpai|${m}|${r}`).value > at(`tenpai|${m - 1}|${r}`).value); assert.ok(at('tenpai|0|3').value < 0.5 && at('tenpai|3|1').value > 0.8);
+  const [low, mid, high, top] = PUSH.cells[2]; // 差兩張以上：10% 以下小賺、10～20% 分不出、20% 以上虧。
+  for (const c of [low, mid]) assert.ok(c.gain - c.margin > 0 && c.gain < 3); assert.ok(Math.abs(high.gain) < high.margin && top.gain + top.margin < 0);
   const { middle, plain, suji, sameSuit, ownDiscard, fewLeft } = PUSH.danger;
   for (const m of [0, 1, 2, 3]) { assert.ok(suji[m].rate < plain[m].rate && plain[m].rate < middle[m].rate); assert.ok(ownDiscard[m].rate < 0.005 && (fewLeft[m].rate ?? 0) < 0.005); if (m) assert.ok(sameSuit[m].rate < plain[m].rate); }
   assert.ok(ownDiscard.some(x => x.rate > 0)); assert.ok(CLAIM.cells.every(([, same]) => same.gain + same.margin < 0));

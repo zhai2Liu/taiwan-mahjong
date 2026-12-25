@@ -44,6 +44,8 @@ S2.3教材：[S23教材](docs/archive/S23-LESSON-PREPARATION.md)供4–6課文�
 
 S2保存：[相容規格](docs/archive/S23-PROGRESS-COMPATIBILITY.md)保留S2.3當時六課的C01–C12驗收；現行v2仍八筆／4KiB、beginner-1-8-v1，S2.4開放7–8，前六課原值保持。有效v2不依賴v1；未知原文保留，缺v2才預覽舊版。帶入以v1→v2固定鎖順序、鎖內原文／不存在核對，只寫一次v2；缺鎖不降級，失敗保留本頁。只重建v2須確認及核對原文，不能順便刪續學點或其他存檔。不建立通用遷移器或同步／備份鍵。
 
+2026-12-25課程重編：第1–8課圖解在src/beginner-content.ts，第9–18課教材與題目在src/middle-content.ts，共用src/lesson-sections.ts呈現；learning-model.ts只留課名、一句目標與提示。中手頁為middle.html／src/middle.ts，進度在src/middle-progress.ts（鍵tw16:learn:middle:v1，十筆旗標，與新手v2分開）。題目的check欄位供test/course-content.test.mjs用引擎核對，改牌例後必跑。
+
 課程導覽：learning.render的go(i)遇到目前index直接返回，不確認、不重繪、不清除任務或寫入；aria-current課程仍可鍵盤聚焦。只有選不同課才走切課與未存段落確認，重開示範／換例、下一課與讀取續學仍用各自原入口。learning.spec及learning-round.spec保護第2課摸花後操作、第7課已存／未存段落及不同課取消／確認；不新增第1–6課中途保存，也不改完成判定。
 
 回看圖解：第1–6課的「回看本課圖解」只開原生recap、標記assisted並聚焦summary，不render、不清步驟／牌組／待確認選牌；收合後就在原任務續做。「重新開始／換例」確認後才回read並沿原start重開，取消不改任務或DOM。第7–8課回整頁圖解先assist(session)，一律同步離頁保護及續學面板，由roundDirty比較原存檔；不冒認已存或自動寫入，原已受助且存檔相符者仍為已存。回看後的完成沿既有受助公式判定，未新增持久格式。主要回歸為learning-recap.spec，learning-next原中途換例案例改用明確重開入口。
