@@ -15,9 +15,9 @@ const W = {
   waitHonor: [-2, -0.5, 0.5, -0.5, 0.5, -0.5],
   waitSuited: [-2.5, 0.5, -0.3, 0.5, 0.3, 0.4, -0.2, -0.5, -0.5, 0.1, 0.5, 0.3, -0.5],
   oppTai: [1, 0.5, 1, 1, 1, 2, 1, 1],
-  win: [0.5, -0.5, -1.5, -2.5, -3.5].map(base => [base, 0.5, 0.3, -0.4, 0.1, -0.3, 0.05, -0.1]),
-  laterDealIn: [-2, 0.3, 0.2, 0, -0.3, -0.2, 0.1, 0, 0, 0, -0.05, 0.1],
-  oppSelfDraw: [-2.2, 0.2, 0.2, 0, -0.1, 0, -0.1, 0, 0, 0, -0.05, -0.05],
+  win: [0.5, -0.5, -1.5, -2.5, -3.5].map(base => [base, 0.5, 0.3, -0.4, 0.1, -0.3, 0.05, -0.1, 0.1, 0, 0, 0, 0, 0]),
+  laterDealIn: [-2, 0.3, 0.2, 0, -0.3, -0.2, 0.1, 0, 0, 0, -0.05, 0.1, 0, 0, 0, 0, 0, 0],
+  oppSelfDraw: [-2.2, 0.2, 0.2, 0, -0.1, 0, -0.1, 0, 0, 0, -0.05, -0.05, 0, 0, 0, 0, 0, 0],
   ownTai: [1, 1, 1, 0.5, 1, 3, 0.5, 0.1, 1, 2], selfDrawShare: [0.2, 0.4],
 };
 const patch = (key, at, delta) => ({ ...W, [key]: W[key].map((v, i) => i === at ? v + delta : v) });
@@ -303,7 +303,7 @@ test('恆等式與範圍：真實局面的每個候選都對得起來，手寫�
 
 test('機率總和超過 1 時只壓縮失分事件，不改胡牌率', () => {
   const s = fixture({ hands: { 0: [...W02, '7z'] } });
-  const heavy = { ...W, laterDealIn: [3, ...Array(11).fill(0)], oppSelfDraw: [1, ...Array(11).fill(0)] };
+  const heavy = { ...W, laterDealIn: [3, ...Array(17).fill(0)], oppSelfDraw: [1, ...Array(17).fill(0)] };
   const a = report(s), b = report(s, 0, heavy);
   assertReport(b, getObservation(s, 0));
   for (const x of b.options) {
@@ -397,6 +397,19 @@ test('吃碰：「過」的係數只改變過，「亮出組數」的係數只�
   const s = discard(fixture({ turn: 3, hands: { 0: '22m 134m 147p 147s 12345z', 3: '2m' } }), 3, '2m'), o = getObservation(s, 0);
   const rates = (at, by) => new Map(evaluateStrategy(o, { ...W, win: W.win.map(row => row.map((x, i) => i === at ? x + by : x)) }).options.map(x => [x.type + x.id, x.winRate])), base = rates(0, 0);
   for (const [at, by, hit] of [[6, 0.5, k => k.startsWith('PASS')], [7, -0.5, k => !k.startsWith('PASS')]]) for (const [k, x] of rates(at, by)) if (base.has(k)) assert.equal(Math.sign(+(x - base.get(k)).toFixed(9)), hit(k) ? Math.sign(by) : 0, `${at} ${k}`);
+});
+
+test('退一步：有更接近聽牌、又沒有比較危險的打法才扣勝算，為了安全而退的不扣', () => {
+  const seen = { taxed: 0, safe: 0 };
+  for (const seed of [901, 902, 903]) playHand(seed, null, o => {
+    const r = evaluateStrategy(o, WEIGHTS);
+    if (r && o.phase === 'awaitDiscard') for (const x of r.options) {
+      const nearer = r.options.filter(y => y.shanten < x.shanten), taxed = nearer.some(y => y.dealIn < x.dealIn + 0.01);
+      assert.equal(x.state.win[12], +taxed); if (nearer.length) seen[taxed ? 'taxed' : 'safe']++;
+    }
+    return chooseBalanced(o, WEIGHTS, r);
+  });
+  assert.ok(seen.taxed > 0 && seen.safe > 0, JSON.stringify(seen));
 });
 
 test('吃碰：叫牌當下算的數字，等於真的叫成後站在出牌點重算的最佳值；過不含立即放槍', () => {
@@ -494,7 +507,7 @@ test('chooseBalanced：四家同打法整局走完，每一步合法、輸入凍
 // ── 8. 係數形狀 ──
 test('係數檔：形狀與特徵長度一致，全是有限數；null 時沒有報告', () => {
   const s = fixture({ hands: { 0: [...W02, '7z'] }, melds: { 1: [{ tiles: '999m' }] } }), o = getObservation(s, 0), table = readTable(o), read = table.reads[0];
-  const q = { shanten: 0, improving: 8 }, f = stateFeatures(o, kinds(W02), [], q, 1, 3, 10);
+  const q = { shanten: 0, improving: 8, effectiveTiles: [{ kind: '1m', count: 4 }, { kind: '4m', count: 4 }] }, f = stateFeatures(o, kinds(W02), [], q, null, 1, 3, 10);
   assert.ok(WEIGHTS, '正式版必須帶係數');
   assert.deepEqual(Object.keys(WEIGHTS).sort(), Object.keys(W).sort());
   const lengths = { tenpai: tenpaiFeatures(read), waitHonor: waitFeatures(read, '1z', table.counts, table.live), waitSuited: waitFeatures(read, '5m', table.counts, table.live), oppTai: oppTaiFeatures(o, read, true), laterDealIn: f.risk, oppSelfDraw: f.risk, ownTai: [...f.tai, 0, 0] };

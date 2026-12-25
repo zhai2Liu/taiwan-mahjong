@@ -76,7 +76,7 @@ test('推理用門檻說明取捨；結論方向和引擎的門檻一致', () =>
 });
 
 test('進攻差在哪：同樣遠比有效牌與進了之後，遠近不同就說距離；沒有胡牌機會時不比', () => {
-  const say = (a, b) => { const r = reportOf([option('5m', { winRate: 0.3, dealIn: 0, ...a }), option('9p', { winRate: 0.2, dealIn: 0, ...b })], '5m', '5m'); return [r.options[0], r.options[1]].map(o => strategyReason(r, o, 0).find(s => /有效牌|後差|後已/.test(s)) ?? null); };
+  const say = (a, b) => { const r = reportOf([option('5m', { winRate: 0.3, dealIn: 0, ...a }), option('9p', { winRate: 0.2, dealIn: 0, ...b })], '5m', '5m'); return [r.options[0], r.options[1]].map(o => strategyReason(r, o, 0).find(s => /有效牌|有效進牌/.test(s)) ?? null); };
   const [best, other] = say({ improving: 8, next: 5.2 }, { improving: 12, next: 2.6 });
   assert.equal(best, '「打五萬」有效牌 8 張，聽牌後平均約剩 5.2 張能胡；「打九筒」有效牌 12 張，聽牌後平均約剩 2.6 張能胡。進得快和聽得好，這兩張不能兼得。');
   assert.match(other, /^「打九筒」有效牌 12 張.*；「打五萬」有效牌 8 張/);

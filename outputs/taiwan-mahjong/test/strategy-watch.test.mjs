@@ -12,7 +12,7 @@ function finish(work, limit = 200_000) {
   for (let i = 0; i < limit; i++) { const step = work.next(); if (step.done) return step.value; }
   assert.fail('推進超過步數上限');
 }
-const seeds = [1, 2, 3, 77, 103, 4242, MAX_SEED], hands = new Map(seeds.map(seed => [seed, finish(watchHand(seed)).frames]));
+const seeds = [1, 2, 3, 4, 77, 103, 4242, MAX_SEED], hands = new Map(seeds.map(seed => [seed, finish(watchHand(seed)).frames]));
 const keyFrames = [...hands.values()].flat().filter(f => f.key);
 
 test('範例實戰與獨立重播逐格相同，每一格都不含他家暗手與牌牆', () => {
