@@ -1,6 +1,6 @@
 import type { getObservation } from './engine.js';
 import type { Intent, Meld, Seat, TileKind } from './model.js';
-import { analyzeObservation, publicPool, type Analysis } from './analysis.js';
+import { analyzeObservation, createAnalyzer, publicPool, type Analysis } from './analysis.js';
 import { ordinaryRonSafety } from './safety.js';
 import { evaluateHand } from './scoring.js';
 import { KINDS, kindOf, seatWind } from './tiles.js';
@@ -8,7 +8,7 @@ import { WEIGHTS, type Weights } from './strategy-weights.js';
 
 /** 攻守量化：把每個候選換算成同一單位（分），全部只讀自家手牌與公開資訊。
  * 係數由本專案引擎的電腦互打模擬校準（scripts/strategy-lab.mjs），不是真人牌局統計。 */
-export const STRATEGY_VERSION = 'tw16-balance-2';
+export const STRATEGY_VERSION = 'tw16-balance-3';
 /** 淨期望分差距小於此值就當成同樣好。
  * ponytail: 固定值；差 1 分以內的手實際平均也幾乎沒差，畫面另外提醒，見 STRATEGY-MODEL.md。 */
 export const SAME_SCORE = 0.5;
@@ -27,6 +27,8 @@ export type TileRisk = { seat: Seat; proven: boolean; tag: SafetyTag; wait: numb
 export type Option = {
   id: string; type: 'DISCARD' | 'PASS' | 'CHI' | 'PON'; intent: Intent; kind: TileKind | null;
   shanten: number; improving: number; closed: boolean;
+  /** 差一、兩張聽牌時，進了有效牌後平均還剩幾張有效牌；差一張時就是聽牌後剩幾張能胡。其他情況是 null；錄好的精選牌譜沒有這兩欄。 */
+  next?: number | null; state?: StateFeatures;
   winRate: number; winPoints: number; winTai: number;
   dealIn: number; dealInLoss: number; laterDealIn: number; laterLoss: number; oppSelfDraw: number; oppSelfDrawLoss: number;
   attack: number; defense: number; net: number; safeLeft: number; risks: TileRisk[];
@@ -145,13 +147,18 @@ function exactTai(o: Observation, hand: TileKind[], melds: Meld[], q: Analysis):
 }
 
 export type StateFeatures = { bucket: number; win: number[]; risk: number[]; tai: number[]; closed: boolean };
-/** turns＝自己大約還能摸幾次；passing＝剛放過吃碰，下一張輪到誰和打完牌時不同。亮出的組數越多，手上能換的牌越少。 */
-export function stateFeatures(o: Observation, hand: TileKind[], melds: Meld[], q: Pick<Analysis, 'shanten' | 'improving'>, threat: number, safe: number, turns: number, passing = false): StateFeatures {
-  const t = Math.log(Math.max(0, turns) + 0.5), s = Math.max(0, q.shanten), closed = melds.every(m => m.kind === 'concealedKong');
+/** turns＝自己大約還能摸幾次；passing＝剛放過吃碰，下一張輪到誰和打完牌時不同。亮出的組數越多，手上能換的牌越少。
+ * 有效牌除了張數，還看：進了之後好不好（next）、手上有對子可以碰的占幾成、字牌與么九占幾成、有幾種。聽得越好，自己先胡，後續放槍與他家自摸也跟著少。
+ * back＝同一手有別的打法更接近聽牌：退一步後有效牌看起來很多，其中不少只是摸回原來的樣子，勝算要另外修正。 */
+export function stateFeatures(o: Observation, hand: TileKind[], melds: Meld[], q: Pick<Analysis, 'shanten' | 'improving' | 'effectiveTiles'>, next: number | null, threat: number, safe: number, turns: number, passing = false, back = false): StateFeatures {
+  const t = Math.log(Math.max(0, turns) + 0.5), s = Math.max(0, q.shanten), closed = melds.every(m => m.kind === 'concealedKong'), draws = Math.log(q.improving + 0.5);
+  const share = (test: (k: TileKind) => boolean) => q.improving ? q.effectiveTiles.reduce((n, e) => n + (test(e.kind) ? e.count : 0), 0) / q.improving : 0;
   return {
     bucket: Math.min(4, s), closed, tai: ownTaiFeatures(o, hand, melds),
-    win: [1, Math.log(q.improving + 0.5), t, threat, flag(closed), Math.max(0, s - 4), flag(passing), melds.length],
-    risk: [1, t, threat, threat * t, Math.min(5, safe) / 5, threat * Math.min(5, safe) / 5, flag(s === 0), flag(s === 1), flag(s === 2), flag(s >= 4), flag(passing), melds.length],
+    win: [1, draws, t, threat, flag(closed), Math.max(0, s - 4), flag(passing), melds.length, next === null ? 0 : Math.log(next + 0.5),
+      share(k => hand.indexOf(k) !== hand.lastIndexOf(k)), share(k => /[19]|z/.test(k)), Math.log(q.effectiveTiles.filter(e => e.count).length + 0.5), flag(back)],
+    risk: [1, t, threat, threat * t, Math.min(5, safe) / 5, threat * Math.min(5, safe) / 5, flag(s === 0), flag(s === 1), flag(s === 2), flag(s >= 4), flag(passing), melds.length,
+      s === 0 ? draws : 0, s === 1 ? draws : 0, t * t],
   };
 }
 
@@ -187,7 +194,8 @@ export function evaluateStrategy(o: Observation, weights: Weights | null = WEIGH
   const without = (tiles: string[], used: string[]) => tiles.filter(t => !used.includes(t)).map(kindOf);
   const drop = (hand: TileKind[], k: TileKind) => { const rest = [...hand]; rest.splice(rest.indexOf(k), 1); return rest; };
 
-  function option(type: Option['type'], intent: Intent, kind: TileKind | null, hand: TileKind[], melds: Meld[], q: Analysis): Option {
+  const analyzer = createAnalyzer(publicPool(o)), shared = new Map<string, number>();
+  function option(type: Option['type'], intent: Intent, kind: TileKind | null, hand: TileKind[], melds: Meld[], q: Analysis, nearest = q.shanten): Option {
     const now = kind ? danger(kind) : { risks: [], dealIn: 0, loss: 0 };
     const safeLeft = hand.filter(k => k === kind || danger(k).dealIn < 0.01).length;
     // 過牌後到自己摸牌的距離比剛打完牌短；過水要等下次打牌才可能解除（R11），少算一巡。
@@ -195,7 +203,8 @@ export function evaluateStrategy(o: Observation, weights: Weights | null = WEIGH
     const banned = q.shanten === 0 && passedWin && (type === 'PASS' || q.effectiveTiles.some(t => t.kind === kind));
     // 尾盤依 R12 截斷：剩 0 張即流局；自己不再摸牌時不會再放槍，也只有已聽牌才可能等別人打。
     const ended = o.available === 0, lastTurn = turns < 1, alive = !ended && q.improving > 0 && !(lastTurn && (q.shanten > 0 || banned));
-    const f = stateFeatures(o, hand, melds, q, threat, safeLeft, banned ? turns - 1 : turns, type === 'PASS');
+    const next = q.shanten === 1 || q.shanten === 2 ? analyzer.outlook(hand, melds, q, shared) : null;
+    const f = stateFeatures(o, hand, melds, q, next, threat, safeLeft, banned ? turns - 1 : turns, type === 'PASS', q.shanten > nearest);
     const winRate = alive ? sigmoid(dot(w.win[f.bucket], f.win)) : 0;
     const exact = q.shanten === 0 ? exactTai(o, hand, melds, q) : null, average = (self: boolean) => Math.max(0, dot(w.ownTai, [...f.tai, flag(self), flag(self && f.closed)]));
     const selfShare = lastTurn ? 0 : w.selfDrawShare[flag(f.closed)];
@@ -209,16 +218,17 @@ export function evaluateStrategy(o: Observation, weights: Weights | null = WEIGH
     const pass = 1 - now.dealIn, attack = pass * winRate * winPoints;
     const defense = now.dealIn * now.loss + pass * (laterDealIn * laterLoss + oppSelfDraw * oppSelfDrawLoss);
     return { id: `${type}:${'ownTiles' in intent ? intent.ownTiles.map(kindOf).sort().join('') : ''}:${kind ?? ''}`, type, intent, kind,
-      shanten: q.shanten, improving: q.improving, closed: f.closed, winRate, winPoints, winTai: (1 - selfShare) * ronTai + selfShare * selfTai,
+      shanten: q.shanten, improving: q.improving, closed: f.closed, next, state: f, winRate, winPoints, winTai: (1 - selfShare) * ronTai + selfShare * selfTai,
       dealIn: now.dealIn, dealInLoss: now.loss, laterDealIn, laterLoss, oppSelfDraw, oppSelfDrawLoss,
       attack, defense, net: attack - defense, safeLeft, risks: now.risks };
   }
   // 眼前有胡卻選別的，也算過水（R11）。
   const passedWin = o.self.restrictions.passedWin || o.legalActions.some(a => a.type === 'WIN');
   const own = o.self.concealed.map(kindOf), options: Option[] = [];
+  const nearestOf = (list: typeof summary.discards) => Math.min(...list.map(d => d.analysis.shanten));
   if (discarding) for (const d of summary.discards) {
     const intent = o.legalActions.find(a => a.type === 'DISCARD' && kindOf(a.tileId) === d.kind)!;
-    options.push(option('DISCARD', intent, d.kind, drop(own, d.kind), o.self.melds, d.analysis));
+    options.push(option('DISCARD', intent, d.kind, drop(own, d.kind), o.self.melds, d.analysis, nearestOf(summary.discards)));
   } else {
     const pass = o.legalActions.find(a => a.type === 'PASS');
     if (pass) options.push(option('PASS', pass, null, own, o.self.melds, summary.current));
@@ -227,7 +237,7 @@ export function evaluateStrategy(o: Observation, weights: Weights | null = WEIGH
       const hand = without(o.self.concealed, c.intent.ownTiles);
       const melds: Meld[] = [...o.self.melds, { meldId: 'strategy', kind: c.intent.type === 'CHI' ? 'chi' : 'pon',
         tiles: [...c.intent.ownTiles, o.lastDiscard!.tileId], fromSeat: o.lastDiscard!.seat, sourceEvent: 0 }];
-      const after = c.discards.map(d => option(c.intent.type as 'CHI' | 'PON', c.intent, d.kind, drop(hand, d.kind), melds, d.analysis));
+      const after = c.discards.map(d => option(c.intent.type as 'CHI' | 'PON', c.intent, d.kind, drop(hand, d.kind), melds, d.analysis, nearestOf(c.discards)));
       if (after.length) options.push(after.reduce((a, b) => b.net > a.net ? b : a));
     }
   }

@@ -218,3 +218,22 @@ test('60個閉手字牌案例對照全部42種五刻子加將的完整目標', (
     if (a.shanten === -1) assert.ok(isWinningHand(hand));
   }
 });
+
+test('再進一步的有效牌：快算法和逐張摸、逐張打的直接寫法完全相同，亮牌後也一樣', () => {
+  let x = 20261225; const random = () => { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }, at = new Map(KINDS.map((k, i) => [k, i])), seen = [0, 0, 0];
+  const pon = (kind, n) => ({ meldId: `m${n}`, kind: 'pon', tiles: [0, 1, 2].map(i => `${kind}#${i}`), fromSeat: 1, sourceEvent: 0 });
+  for (let tries = 0; seen[1] + seen[2] < 60 && tries < 4000; tries++) {
+    const suits = ['m', 'p', 's', 'z'].filter(() => random() < 0.6), melds = random() < 0.5 ? [] : [pon('5z', 0)], pool = DECK.filter(t => !isFlower(t) && !melds.some(m => m.tiles.includes(t))).map(t => [random(), kindOf(t)]).sort((a, b) => a[0] - b[0]).map(p => p[1]);
+    const size = 16 - 3 * melds.length, hand = pool.filter(k => suits.includes(k[1])).slice(0, size); if (hand.length < size) continue;
+    const counts = Array(34).fill(4); melds.forEach(m => counts[at.get(kindOf(m.tiles[0]))] -= 3); hand.forEach(k => counts[at.get(k)]--); pool.slice(-50).forEach(k => { if (counts[at.get(k)] > 0) counts[at.get(k)]--; });
+    const analyzer = createAnalyzer({ source: 'public', counts }), q = analyzer.analyze(hand, melds, false); if (q.shanten < 1 || q.shanten > 2 || !q.improving) continue;
+    let sum = 0;
+    for (const e of q.effectiveTiles) if (e.count) {
+      const left = [...counts]; left[at.get(e.kind)]--; const after = createAnalyzer({ source: 'public', counts: left }), drawn = [...hand, e.kind];
+      sum += e.count * Math.max(...[...new Set(drawn)].map(k => { const rest = [...drawn]; rest.splice(rest.indexOf(k), 1); const y = after.analyze(rest, melds, false); return y.shanten < q.shanten ? y.improving : 0; }));
+    }
+    assert.ok(Math.abs(analyzer.outlook(hand, melds, q) - sum / q.improving) < 1e-9, hand.join(' ')); seen[q.shanten]++;
+    assert.deepEqual(analyzer.analyze(hand, melds, false), q); // 計算途中借用的張數有還原。
+  }
+  assert.ok(seen[1] >= 10 && seen[2] >= 10, seen.join());
+});
