@@ -1,0 +1,64 @@
+/* 竹影牌室共用外觀：五個內頁（新手、中手、決策題、每手推敲、老手數據）的字體、紙色、頁頭、標題橫幅與卡片。
+   各頁 CSS 以 @import 載入本檔，頁內只留各自的版面；牌桌與首頁在 style.css，沿用同一組顏色。 */
+:root{
+  --room-ink:#1f3a30;--room-muted:#55665a;--room-paper:#f6f1e4;--room-card:#fffdf6;--room-line:#e2d9c3;
+  --room-felt:#123f32;--room-green:#285c43;--room-gold:#c8a457;--room-gold-ink:#8c6c27;--room-seal:#b4362c;--room-focus:#33744b;
+  --room-sans:Inter,"Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;
+  --room-serif:"Noto Serif TC","PMingLiU","Songti TC",serif;
+  font-family:var(--room-sans);color:var(--room-ink);color-scheme:light;
+  background:radial-gradient(ellipse 80% 40% at 90% 0,#efe3c4 0,#f6f1e4 60%) no-repeat,var(--room-paper)
+}
+body{margin:0}
+a{color:var(--room-green);text-underline-offset:4px}
+:focus-visible{outline:3px solid var(--room-focus);outline-offset:4px}
+h1,h2{font-family:var(--room-serif);letter-spacing:1px}
+
+/* 頁頭：朱紅「雀」牌＋返回牌室，與首頁品牌一致；裝飾字不進入連結名稱。 */
+.learn-page-header,.trial-page-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;min-height:64px;padding:8px 0;border-bottom:1px solid var(--room-line)}
+.learn-page-header a,.trial-page-header a{display:inline-flex;align-items:center;min-height:44px;font-size:13px;font-weight:600;color:var(--room-green)}
+.learn-page-header>a:first-child,.trial-page-header>a:first-child,.trial-page-header nav>a:first-child{gap:10px;color:var(--room-ink);font-family:var(--room-serif);font-size:15px;font-weight:700;letter-spacing:1px;text-decoration:none}
+.learn-page-header>a:first-child::before,.trial-page-header>a:first-child::before,.trial-page-header nav>a:first-child::before{
+  content:"雀" / "";display:inline-grid;place-items:center;width:28px;height:36px;border:1px solid #c9b88a;border-radius:5px;rotate:-4deg;
+  background:linear-gradient(160deg,#fffaf0,#efe6cf);box-shadow:0 2px 0 #c9b88a,0 4px 0 var(--room-green);color:var(--room-seal);font:700 19px/1 var(--room-serif)
+}
+.learn-page-header>a:first-child:hover,.trial-page-header>a:first-child:hover,.trial-page-header nav>a:first-child:hover{text-decoration:underline}
+.learn-page-header>span,.trial-page-header>span{font-size:12px;color:var(--room-muted);letter-spacing:.5px}
+
+/* 標題橫幅：首頁同一套墨綠桌絨、金月、遠山與竹影，壓縮成一條，不搶操作區。 */
+.learn-intro,.trial-intro{
+  position:relative;max-width:none;margin:16px 0 18px;padding:20px 28px 18px;border-radius:18px;color:#f5efdc;
+  background:
+    radial-gradient(circle at var(--moon-x,calc(100% - 92px)) var(--moon-y,46px),#f6e2a6 0 21px,#e7c57c 22px,#f3d99340 23px,#f3d99300 58px) no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 150'%3E%3Cpath fill='%232c6650' opacity='.55' d='M0 112L60 88L120 102L190 66L250 92L310 70L400 98V150H0Z'/%3E%3Cpath fill='%231a4d3d' d='M0 132L90 112L170 126L260 104L340 124L400 114V150H0Z'/%3E%3Crect x='372' y='0' width='8' height='150' rx='4' fill='%230b3328'/%3E%3Crect x='388' y='20' width='6' height='130' rx='3' fill='%230a2f25'/%3E%3Cg fill='%230d3a2d'%3E%3Cpath d='M376 30C362 22 340 22 322 28C340 33 362 34 376 30Z'/%3E%3Cpath d='M376 62C360 58 344 64 330 74C346 74 364 70 376 62Z'/%3E%3Cpath d='M376 92C362 84 346 84 334 90C348 95 364 96 376 92Z'/%3E%3C/g%3E%3Cpath fill='%23c9a85a' opacity='.7' d='M376 46C366 40 354 40 344 44C354 48 366 49 376 46Z'/%3E%3C/svg%3E") right bottom/min(100%,560px) auto no-repeat,
+    repeating-linear-gradient(45deg,#ffffff05 0 2px,#0000 2px 5px),
+    radial-gradient(ellipse at 18% 20%,#1f5b47 0,#154536 50%,#0c3129 100%);
+  box-shadow:inset 0 0 0 1px #e9cf8f40,inset 0 0 0 5px #0d2f26,inset 0 0 0 6px #c8a45730,0 18px 36px -26px #0d2a2299
+}
+.learn-intro>*,.trial-intro>*{position:relative;max-width:min(760px,calc(100% - 120px))}
+.learn-intro h1,.trial-intro h1{font-size:30px;line-height:1.35;letter-spacing:2px;margin:6px 0 8px;color:#fbf4df;text-shadow:0 2px 14px #04201980}
+.learn-intro p,.trial-intro>p{font-size:14px;line-height:1.75;margin:6px 0;color:#d9e3d5}
+.learn-intro .learn-eyebrow,.trial-intro .trial-eyebrow{display:flex;align-items:center;gap:8px;margin:0;font-size:12px;letter-spacing:2px;color:#e8cf8e}
+.learn-intro .learn-eyebrow::before,.trial-intro .trial-eyebrow::before{content:"";width:22px;height:1px;background:linear-gradient(90deg,#e8cf8e,#e8cf8e00)}
+.learn-intro .learn-version,.trial-intro .trial-newcomer{font-size:12px;color:#c9d6c5;margin-bottom:0}
+.learn-intro a,.trial-intro a{color:#f3d993}
+.learn-intro :focus-visible,.trial-intro :focus-visible{outline-color:#f6dc95}
+
+/* 卡片：象牙紙、細金線，和首頁入口卡同一語彙。 */
+#lesson,.trial-question,#learning-progress,.trial-storage{position:relative;border:1px solid var(--room-line);border-radius:16px;background:linear-gradient(180deg,#fffdf6,#fcf7ea);box-shadow:0 1px 0 #fff inset,0 12px 26px -22px #3a2f1455}
+:is(#lesson,.trial-question,#learning-progress,.trial-storage)::before{content:"";position:absolute;left:22px;right:22px;top:0;height:2px;border-radius:0 0 2px 2px;background:linear-gradient(90deg,var(--room-gold),#c8a45700);pointer-events:none}
+#learning-progress{background:linear-gradient(180deg,#f8f1de,#f3ead3)}
+progress{accent-color:var(--room-gold-ink)}
+
+@media(max-width:540px){
+  .learn-page-header>span,.trial-page-header>span{display:none}
+  .learn-intro,.trial-intro{--moon-x:calc(100% - 28px);--moon-y:26px;margin:12px 0 14px;padding:16px 18px 14px;border-radius:14px}
+  .learn-intro>*,.trial-intro>*{max-width:calc(100% - 40px)}
+  .learn-intro h1,.trial-intro h1{font-size:24px;letter-spacing:1px}
+  .learn-intro p,.trial-intro>p{font-size:13px}
+}
+@media(forced-colors:active){
+  :focus-visible{outline-color:Highlight}
+  .learn-intro,.trial-intro{border:1px solid CanvasText}
+  .learn-page-header>a:first-child::before,.trial-page-header>a:first-child::before,.trial-page-header nav>a:first-child::before{border-color:CanvasText}
+  #lesson,.trial-question,#learning-progress,.trial-storage{border-color:CanvasText}
+}

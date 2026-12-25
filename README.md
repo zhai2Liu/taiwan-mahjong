@@ -6,6 +6,8 @@
 
 **[立即遊玩](https://zhai2liu.github.io/taiwan-mahjong/) · [新手課程](https://zhai2liu.github.io/taiwan-mahjong/learn.html) · [決策題](https://zhai2liu.github.io/taiwan-mahjong/training.html) · [每手推敲](https://zhai2liu.github.io/taiwan-mahjong/strategy.html)**
 
+竹影牌室採用一致的六頁介面。對戰選「即時輔助」時，金框與箭頭標示教練建議，單點其他手牌即可比較，雙擊才打出。
+
 ## 兩分鐘體驗路徑
 
 首頁「操作說明」看兩種吃法 →「純練習模式」選牌比較進牌、打牌再摸一張 →「決策題試讀」作答並看推導。
