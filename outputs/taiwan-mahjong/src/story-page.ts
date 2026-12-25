@@ -225,7 +225,8 @@ function renderBeat(b: Beat): HTMLElement {
 }
 function renderDone(): HTMLElement {
   const lesson = storyLessons[index], box = node('section', 'finish'); box.setAttribute('aria-label', '完成這一課');
-  const all = storyLessons.every((_, i) => finished(i));
+  const remaining = storyLessons.reduce((n, l, i) => finished(i) ? n : n + tilesOf(l.reward).length, 0);
+  const all = remaining === 0;
   const rain = node('div', 'rain'); rain.setAttribute('aria-hidden', 'true');
   const party = tilesOf(all ? REWARD_HAND : lesson.reward); for (let i = 0; i < 12; i++) { const drop = node('span', 'learn-tile'); drop.append(tileFace(party[i % party.length])); rain.append(drop); }
   const title = node('h3', '', all ? `${course.prize.name}，胡啦！` : `第${first + index}課完成！`); title.tabIndex = -1; title.dataset.heading = '';
@@ -233,8 +234,9 @@ function renderDone(): HTMLElement {
   const list = node('ul', 'learned'); lesson.learned.forEach(text => list.append(node('li', '', text)));
   box.append(node('p', '', '你現在會了：'), list);
   const missing = storyLessons.findIndex((_, i) => !finished(i));
-  // 可以跳著上，所以最後一課做完不一定集滿。
-  box.append(node('p', 'teaser', index === LAST && !all ? `還差第${first + missing}課的牌，集滿就是${course.prize.name}。` : lesson.teaser));
+  // 可以跳著上，集滿時也可能正在補前面的課。
+  const next = index === LAST ? `還差第${first + missing}課的牌。` : lesson.teaser;
+  box.append(node('p', 'teaser', all ? storyLessons[LAST].teaser : `${next}再收集 ${remaining} 張就能湊出${course.prize.name}。`));
   const actions = node('div', 'lesson-actions');
   if (all) course.links.forEach(([label, href], i) => { const link = node('a', i ? '' : 'primary', label); link.href = href; actions.append(link); });
   if (index < LAST) actions.append(button(`下一課：${storyLessons[index + 1].title}`, 'story-next-lesson', () => { play(CLACK); go(index + 1, 0); }, all ? '' : 'primary'));

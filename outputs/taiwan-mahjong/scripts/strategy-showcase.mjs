@@ -197,11 +197,16 @@ function build() {
     const text = TEXTS[seed]; if (!text) throw new Error(`種子 ${seed} 沒有說明文字`);
     const { frames, steps } = run(watchHand(seed, main)), effects = new Map(stops.map(({ number, ...effect }) => [number, effect])),
       keys = frames.filter(f => f.key && (f.decision.number === main || effects.has(f.decision.number))).map(({ key, decision: { number, report } }) => ({ number, kind: key, report: { ...report, balanced: report.balanced.id, attacker: report.attacker.id, defender: report.defender.id }, effect: effects.get(number) }));
-    let result; playHand(seed, ({ report }, number, session) => { if (number === main) result = finish(session, report.options.find(o => o.id === other).intent); });
-    const { self: { concealed } } = frames.find(f => f.decision?.number === main).observation, mine = frames.at(-1).observation.settlement;
+    const frame = frames.find(f => f.decision?.number === main), { session, report } = reach(seed, main);
+    const result = finish(session, report.options.find(o => o.id === other).intent);
+    const extra = explain(frame).candidates.filter(({ option }) => option.id !== report.balanced.id && option.id !== other).map(({ option }) => {
+      const sample = trialOf({ seed, main, other: option.id, rounds: trial.rounds, salt: 3 });
+      return { id: option.id, side: sample.other, result: finish(session, option.intent) };
+    });
+    const { self: { concealed } } = frame.observation, mine = frames.at(-1).observation.settlement;
     const ending = s => `${s.delta[0]}（${s.winner === null ? '流局' : `${s.winner} ${s.source}`}${s.externalTile ? ` ${kindOf(s.externalTile)}` : ''}）`;
     console.log(seed, theme, `第${main}手`, '示範家', ending(mine), '改打', other, ending(result));
-    return { seed, theme, ...text, main, hand: concealed, steps, keys, other: { id: other, result }, trial };
+    return { seed, theme, ...text, main, hand: concealed, steps, keys, other: { id: other, result }, trial, extra: extra.length ? extra : undefined };
   });
   const body = exhibits.map(e => ` ${JSON.stringify(e, short)}`).join(',\n');
   writeFileSync(new URL('../src/strategy-showcase.ts', import.meta.url), `// 由 scripts/strategy-showcase.mjs build 產生的固定牌譜，請勿手改。\nimport type { Exhibit, ShowcaseTheme } from './strategy-watch.js';\nexport const SHOWCASE: { hands: number; decisions: number; themes: Record<string, ShowcaseTheme>; exhibits: Exhibit[] } = { ${JSON.stringify(summary).slice(1, -1)}, "exhibits": [\n${body}\n] };\n`);
