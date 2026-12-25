@@ -220,7 +220,7 @@ if (!isMainThread) {
     const widths = { tenpai: 8, waitHonor: 6, waitSuited: 13, oppTai: 8 }, W = {}, rows = {};
     for (const [k, n] of Object.entries(widths)) { const f = simple(read[k], n, k !== 'oppTai'); W[k] = f.w; rows[k] = f.rows; }
     console.log(`讀牌模型 ${ms(start)}；硬安全證明核對 ${read.counters.proofs} 次，反例 0`, rows);
-    Object.assign(W, { win: Array.from({ length: 5 }, () => Array(14).fill(0)), laterDealIn: Array(18).fill(0), oppSelfDraw: Array(18).fill(0), ownTai: Array(10).fill(0), selfDrawShare: [0.25, 0.25] });
+    Object.assign(W, { win: Array.from({ length: 5 }, () => Array(13).fill(0)), laterDealIn: Array(18).fill(0), oppSelfDraw: Array(18).fill(0), ownTai: Array(10).fill(0), selfDrawShare: [0.25, 0.25] });
     // 第 0 輪以牌效打法起步，之後用均衡打法自己的牌局重擬，讓「後續」對應實際建議的打法。
     for (let round = 0; round < 3; round++) {
       start = performance.now();
@@ -228,7 +228,7 @@ if (!isMainThread) {
       // 進牌多、剩餘巡數多、下一步更好都不應降低胡牌率；樣本若因相關性擬出負號，就拿掉該特徵重擬。
       W.win = Array.from({ length: 5 }, (_, b) => {
         const drop = new Set();
-        for (;;) { const { w } = fit(v.win, 16, 1, 14, 15, true, at => v.win[at] === b, drop), bad = [1, 2, 8].find(i => w[i] < 0); if (bad === undefined) return w; drop.add(bad); }
+        for (;;) { const { w } = fit(v.win, 15, 1, 13, 14, true, at => v.win[at] === b, drop), bad = [1, 2, 8].find(i => w[i] < 0); if (bad === undefined) return w; drop.add(bad); }
       });
       W.laterDealIn = fit(v.risk, 20, 0, 18, 18, true).w; W.oppSelfDraw = fit(v.risk, 20, 0, 18, 19, true).w;
       const tai = simple(v.ownTai, 10, false); W.ownTai = tai.w; rows.value = v.risk.length / 20; rows.ownTai = tai.rows;
@@ -236,9 +236,6 @@ if (!isMainThread) {
       console.log(`局面價值第 ${round + 1} 輪 ${ms(start)}`, { rows: rows.value, wins: rows.ownTai });
     }
     const target = new URL('../src/strategy-weights.ts', import.meta.url), source = readFileSync(target, 'utf8');
-    // 每手十幾種打法，「退一步」中選的往往是模型剛好高估的那種：9,000 局裡挑出 1,781 手，同一副牌兩種各打到底，較遠的胡牌率高估約 3 個百分點、較近的低估約 3 個百分點。
-    // 迴歸看不到這種挑選偏差（平均係數接近 0），所以校準完再依分岔實測下修。只扣「有更近、又沒有比較危險的打法」；連為了安全而退的也扣，會把衝高估約 3 分。
-    const BACK = 0.45; W.win.forEach((w, b) => { if (b) w[12] = +(w[12] - BACK).toFixed(5); });
     writeFileSync(target, source.replace(/export const WEIGHTS[\s\S]*$/, `export const WEIGHTS: Weights | null = ${JSON.stringify(W, null, 1).replace(/\n\s{2,}/g, ' ').replace(/ ?\n ?\]/g, ']')};\n`));
     console.log(W);
   } else if (command === 'check') {

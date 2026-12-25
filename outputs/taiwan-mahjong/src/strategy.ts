@@ -148,19 +148,31 @@ function exactTai(o: Observation, hand: TileKind[], melds: Meld[], q: Analysis):
 
 export type StateFeatures = { bucket: number; win: number[]; risk: number[]; tai: number[]; closed: boolean };
 /** turns＝自己大約還能摸幾次；passing＝剛放過吃碰，下一張輪到誰和打完牌時不同。亮出的組數越多，手上能換的牌越少。
- * 有效牌除了張數，還看：進了之後好不好（next）、手上有對子可以碰的占幾成、字牌與么九占幾成、有幾種。聽得越好，自己先胡，後續放槍與他家自摸也跟著少。
- * back＝有別的打法更接近聽牌，又沒有比較危險：每手十幾種打法挑最高分，退一步的勝算容易挑到高估的，要扣回來。為了安全而退的不扣。
+ * 有效牌除了張數，還看：進了之後好不好（next）、手上有對子可以碰的占幾成、字牌與么九占幾成、有幾種；差三張以上時，現在的有效牌多半還會換掉，看這些反而變差，所以只在差兩張以內看。聽得越好，自己先胡，後續放槍與他家自摸也跟著少。
  * 後續放槍分距離看威脅：對手危險時，離聽牌越遠越會一路守到底，之後反而少放槍。 */
-export function stateFeatures(o: Observation, hand: TileKind[], melds: Meld[], q: Pick<Analysis, 'shanten' | 'improving' | 'effectiveTiles'>, next: number | null, threat: number, safe: number, turns: number, passing = false, back = false): StateFeatures {
+export function stateFeatures(o: Observation, hand: TileKind[], melds: Meld[], q: Pick<Analysis, 'shanten' | 'improving' | 'effectiveTiles'>, next: number | null, threat: number, safe: number, turns: number, passing = false): StateFeatures {
   const t = Math.log(Math.max(0, turns) + 0.5), s = Math.max(0, q.shanten), closed = melds.every(m => m.kind === 'concealedKong'), draws = Math.log(q.improving + 0.5);
-  const share = (test: (k: TileKind) => boolean) => q.improving ? q.effectiveTiles.reduce((n, e) => n + (test(e.kind) ? e.count : 0), 0) / q.improving : 0;
+  const useful = s <= 2, share = (test: (k: TileKind) => boolean) => useful && q.improving ? q.effectiveTiles.reduce((n, e) => n + (test(e.kind) ? e.count : 0), 0) / q.improving : 0;
   return {
     bucket: Math.min(4, s), closed, tai: ownTaiFeatures(o, hand, melds),
     win: [1, draws, t, threat, flag(closed), Math.max(0, s - 4), flag(passing), melds.length, next === null ? 0 : Math.log(next + 0.5),
-      share(k => hand.indexOf(k) !== hand.lastIndexOf(k)), share(k => /[19]|z/.test(k)), Math.log(q.effectiveTiles.filter(e => e.count).length + 0.5), flag(back), threat * threat],
+      share(k => hand.indexOf(k) !== hand.lastIndexOf(k)), share(k => /[19]|z/.test(k)), useful ? Math.log(q.effectiveTiles.filter(e => e.count).length + 0.5) : 0, threat * threat],
     risk: [1, t, threat, threat * t, Math.min(5, safe) / 5, threat * Math.min(5, safe) / 5, flag(s === 0), flag(s === 1), flag(s === 2), flag(s >= 4), flag(passing), melds.length,
       s === 0 ? draws : 0, s === 1 ? draws : 0, t * t, s === 0 ? threat : 0, s === 2 ? threat : 0, s >= 3 ? threat : 0],
   };
+}
+
+/** 退一步（離聽牌更遠）又沒有比較安全的打法：原始勝算平均是準的，但看起來追上更近那張的，往往是剛好高估的那一張。
+ * 36,000 局裡這樣的 13,260 手，模型說多 1.8 分，同一副牌各打到底實際少 4.0 分（±0.8）。
+ * 所以進攻力最多算到比更近的少 3 分；勝算（log-odds）最多扣 0.45，真的好很多的退一步仍會被選。為了安全而退的不受影響。 */
+export function capRetreats(list: Option[]): void {
+  for (const x of [...list].sort((a, b) => a.shanten - b.shanten)) {
+    const near = list.filter(y => y.shanten < x.shanten && y.dealIn < x.dealIn + 0.01).map(y => y.attack), limit = Math.max(...near) - 3;
+    if (!near.length || x.attack <= limit) continue;
+    const worth = (1 - x.dealIn) * x.winPoints;
+    x.winRate = Math.max(limit / worth, sigmoid(Math.log(x.winRate / (1 - x.winRate)) - 0.45));
+    x.attack = worth * x.winRate; x.net = x.attack - x.defense;
+  }
 }
 
 export function evaluateStrategy(o: Observation, weights: Weights | null = WEIGHTS): StrategyReport | null {
@@ -196,7 +208,7 @@ export function evaluateStrategy(o: Observation, weights: Weights | null = WEIGH
   const drop = (hand: TileKind[], k: TileKind) => { const rest = [...hand]; rest.splice(rest.indexOf(k), 1); return rest; };
 
   const analyzer = createAnalyzer(publicPool(o)), shared = new Map<string, number>();
-  function option(type: Option['type'], intent: Intent, kind: TileKind | null, hand: TileKind[], melds: Meld[], q: Analysis, rivals: typeof summary.discards = []): Option {
+  function option(type: Option['type'], intent: Intent, kind: TileKind | null, hand: TileKind[], melds: Meld[], q: Analysis): Option {
     const now = kind ? danger(kind) : { risks: [], dealIn: 0, loss: 0 };
     const safeLeft = hand.filter(k => k === kind || danger(k).dealIn < 0.01).length;
     // 過牌後到自己摸牌的距離比剛打完牌短；過水要等下次打牌才可能解除（R11），少算一巡。
@@ -205,7 +217,7 @@ export function evaluateStrategy(o: Observation, weights: Weights | null = WEIGH
     // 尾盤依 R12 截斷：剩 0 張即流局；自己不再摸牌時不會再放槍，也只有已聽牌才可能等別人打。
     const ended = o.available === 0, lastTurn = turns < 1, alive = !ended && q.improving > 0 && !(lastTurn && (q.shanten > 0 || banned));
     const next = q.shanten === 1 || q.shanten === 2 ? analyzer.outlook(hand, melds, q, shared) : null;
-    const f = stateFeatures(o, hand, melds, q, next, threat, safeLeft, banned ? turns - 1 : turns, type === 'PASS', rivals.some(d => d.analysis.shanten < q.shanten && danger(d.kind).dealIn < now.dealIn + 0.01));
+    const f = stateFeatures(o, hand, melds, q, next, threat, safeLeft, banned ? turns - 1 : turns, type === 'PASS');
     const winRate = alive ? sigmoid(dot(w.win[f.bucket], f.win)) : 0;
     const exact = q.shanten === 0 ? exactTai(o, hand, melds, q) : null, average = (self: boolean) => Math.max(0, dot(w.ownTai, [...f.tai, flag(self), flag(self && f.closed)]));
     const selfShare = lastTurn ? 0 : w.selfDrawShare[flag(f.closed)];
@@ -226,9 +238,12 @@ export function evaluateStrategy(o: Observation, weights: Weights | null = WEIGH
   // 眼前有胡卻選別的，也算過水（R11）。
   const passedWin = o.self.restrictions.passedWin || o.legalActions.some(a => a.type === 'WIN');
   const own = o.self.concealed.map(kindOf), options: Option[] = [];
-  if (discarding) for (const d of summary.discards) {
-    const intent = o.legalActions.find(a => a.type === 'DISCARD' && kindOf(a.tileId) === d.kind)!;
-    options.push(option('DISCARD', intent, d.kind, drop(own, d.kind), o.self.melds, d.analysis, summary.discards));
+  if (discarding) {
+    for (const d of summary.discards) {
+      const intent = o.legalActions.find(a => a.type === 'DISCARD' && kindOf(a.tileId) === d.kind)!;
+      options.push(option('DISCARD', intent, d.kind, drop(own, d.kind), o.self.melds, d.analysis));
+    }
+    capRetreats(options);
   } else {
     const pass = o.legalActions.find(a => a.type === 'PASS');
     if (pass) options.push(option('PASS', pass, null, own, o.self.melds, summary.current));
@@ -237,7 +252,8 @@ export function evaluateStrategy(o: Observation, weights: Weights | null = WEIGH
       const hand = without(o.self.concealed, c.intent.ownTiles);
       const melds: Meld[] = [...o.self.melds, { meldId: 'strategy', kind: c.intent.type === 'CHI' ? 'chi' : 'pon',
         tiles: [...c.intent.ownTiles, o.lastDiscard!.tileId], fromSeat: o.lastDiscard!.seat, sourceEvent: 0 }];
-      const after = c.discards.map(d => option(c.intent.type as 'CHI' | 'PON', c.intent, d.kind, drop(hand, d.kind), melds, d.analysis, c.discards));
+      const after = c.discards.map(d => option(c.intent.type as 'CHI' | 'PON', c.intent, d.kind, drop(hand, d.kind), melds, d.analysis));
+      capRetreats(after);
       if (after.length) options.push(after.reduce((a, b) => b.net > a.net ? b : a));
     }
   }
