@@ -118,7 +118,7 @@ exactPool只接剩餘一般牌的唯一實體ID；publicPool扣自家牌、公�
 
 精選實戰是固定牌譜：`src/strategy-showcase.ts`由scripts/strategy-showcase.mjs產生，不手改，每局存種子、全桌每一步、關鍵手當時的量化報告，以及主題那一手重洗牌山1,000次的結果。playRecord()只用引擎重播，不呼叫ai.ts或模型，所以改係數或ai.ts後內容不變；只有改桌規或引擎讓牌譜走不通時，strategy-showcase測試會失敗，才需要重做。頁面只換格，不碰牌局狀態；別家摸牌、放棄或搶輸的意圖不會出現。示範家決定槓時不解說，因為模型不含槓。
 
-推敲頁開頭的「該衝還是該退？」讀`src/strategy-push.ts`，由`node scripts/strategy-push.mjs <資料夾>`產生（約15分鐘）；「該不該吃碰？」讀`src/strategy-claim.ts`，由`node scripts/strategy-claim.mjs <資料夾>`產生（約13分鐘），重跑時機都相同。推敲頁開頭的「這套建議準不準？」讀`src/strategy-gap.ts`，由`node scripts/strategy-gap.mjs <資料夾>`產生；改了係數、桌規或ai.ts就要重跑，頁面結論由strategy-drill測試核對。「照著打有多好？」讀`src/strategy-duel.ts`，`npm run strategy:duel`會連同STRATEGY-DUEL.json一起寫入，不手改。
+推敲頁開頭的「該衝還是該退？」讀`src/strategy-push.ts`，由`node scripts/strategy-push.mjs <資料夾>`產生（約15分鐘）；「該不該吃碰？」讀`src/strategy-claim.ts`，由`node scripts/strategy-claim.mjs <資料夾>`產生（約13分鐘），重跑時機都相同。推敲頁開頭的「這套建議準不準？」讀`src/strategy-gap.ts`，由`node scripts/strategy-gap.mjs <資料夾>`產生；改了係數、桌規或ai.ts就要重跑，頁面結論由strategy-drill測試核對。老手數據頁（expert.html）的內容在`src/expert.ts`，數字讀`src/expert-data.ts`（由`node scripts/expert-data.mjs <資料夾>`產生，6萬局約40分鐘，不手改）與strategy-push.ts、strategy-claim.ts；文字裡的數字從資料帶入，「哪個較好、分不出」由expert測試核對，重跑時機與上面相同，不成立就改寫結論。「照著打有多好？」讀`src/strategy-duel.ts`，`npm run strategy:duel`會連同STRATEGY-DUEL.json一起寫入，不手改。
 
 重做精選實戰：先`npm run check`，再依序執行`node scripts/strategy-showcase.mjs mine <資料夾>`（9個程序約6分鐘）、`stats <資料夾>`（含重洗牌山，約9分鐘）、`stops`（其他關鍵抉擇只留差距清楚的，約6分鐘）、`build`。分類條件在腳本的RULES，挑例子的條件在telling與fair；主題那一手要先讓人選，選之前畫面不得透露示範家的決定；例子換了，scripts/strategy-showcase-texts.mjs的標題與說明也要依新牌局重寫，標題不得透露結局。統計結果見[STRATEGY-MODEL](STRATEGY-MODEL.md)。
 

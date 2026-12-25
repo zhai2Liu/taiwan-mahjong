@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="台灣十六張麻將老手數據：用電腦互打的大量牌局，量聽口、聽牌巡數、衝與退、吃碰、大牌、危險牌與莊家的實際差距，每個數字都附 95% 區間與樣本數。">
+  <title>老手數據｜從零到一百的麻將路</title>
+  <link rel="stylesheet" href="/src/expert.css">
+</head>
+<body>
+  <main>
+    <header class="trial-page-header">
+      <nav aria-label="學習導覽">
+        <a href="./">返回牌室</a>
+        <a href="./strategy.html">每手推敲</a>
+      </nav>
+      <span>從零到一百的麻將路 / 台灣十六張</span>
+    </header>
+    <div class="trial-intro">
+      <p class="trial-eyebrow">給已經會打的人</p>
+      <h1>老手數據</h1>
+      <p>同樣的問題，讓電腦打 <span id="expert-hands">數萬</span> 局來回答。自家照本站的均衡打法，其他三家是牌室裡的電腦，所以這是電腦互打的結果，不是真人牌局；遇到習慣不同的對手，數字會變。</p>
+      <p>每個數字後面的 ± 是 95% 區間。比較兩種選擇時，區間跨過 0 就標「分不出」，表示現有樣本看不出哪個好。</p>
+    </div>
+    <div id="expert"></div>
+    <noscript>請啟用 JavaScript 以顯示圖表。</noscript>
+  </main>
+  <script type="module" src="/src/expert-page.ts"></script>
+</body>
+</html>

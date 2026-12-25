@@ -52,7 +52,7 @@ test('先選態勢與牌才揭曉，揭曉後鎖定選擇並可進到下一手',
 
 test('只用鍵盤完成一手', async ({ page }) => {
   await page.goto(hand); await expect(title(page)).toHaveText(/^第 1 手：/);
-  await page.getByRole('link', { name: '決策練習', exact: true }).focus();
+  await page.getByRole('link', { name: '老手數據', exact: true }).focus();
   await page.keyboard.press('Tab'); await expect(stance(page, /^進攻/)).toBeFocused();
   await page.keyboard.press('ArrowDown'); await expect(stance(page, /^攻守兼顧/)).toBeChecked();
   await page.keyboard.press('Tab'); await expect(choices(page).first()).toBeFocused();
