@@ -90,26 +90,28 @@ test('建議準不準：頁面說的「差越多實際就差越多、總平均�
   assert.equal(bins.reduce((n, b) => n + b.count, 0), all.count); assert.ok(all.count > 50_000);
   assert.ok(Math.abs(all.predicted - all.actual) <= all.margin + 0.1); assert.ok(bins[0].predicted < 1 && Math.abs(bins[0].actual) < 1.5);
   for (const [i, b] of bins.entries()) { if (i) { assert.ok(b.predicted > bins[i - 1].predicted && b.actual > bins[i - 1].actual); assert.ok(b.actual > b.margin); } }
+  const top = bins.at(-1); assert.equal(top.from, 12); assert.ok(top.predicted - top.actual > top.margin); // 頁面寫明「差 12 分以上的，實際平均少一點」。
 });
 
 test('該衝還是該退：頁面的通則由實測撐得住，放槍率越高越不該衝，模型和實測相符', () => {
   const side = c => Math.abs(c.gain) <= c.margin ? 0 : Math.sign(c.gain), { cells, danger, edges, count } = PUSH;
   assert.deepEqual(edges, [0.02, 0.05, 0.1, 0.2]); assert.equal(cells.flat().reduce((n, c) => n + c.count, 0), count); assert.ok(count > 50_000);
-  assert.deepEqual(cells.map(row => row.map(side)), [[1, 1, 1, 1], [1, 1, 0, -1], [1, 1, 0, -1]]); assert.ok(cells[2][0].gain < 3 && cells[2][1].gain < 3); // 頁面說差兩張以上「衝也只多一兩分」。
+  assert.deepEqual(cells.map(row => row.map(side)), [[1, 1, 1, 1], [1, 1, 1, -1], [1, 0, -1, -1]]); assert.ok(cells[1][2].gain < 1.5 && cells[2][0].gain < 1.5); // 頁面說這兩格「衝也只多 1 分左右」。
+  const over = cells.map(row => row.reduce((n, c) => n + c.count * (c.predicted - c.gain), 0) / row.reduce((n, c) => n + c.count, 0)); assert.ok(over[1] > 1 && Math.abs(over[0]) < 1 && Math.abs(over[2]) < 1); // 頁面寫明只有差一張聽牌會高估。
   for (const row of cells) row.forEach((c, i) => { assert.ok(c.count >= 200); assert.ok(Math.abs(c.gain - c.predicted) <= c.margin * 2); if (i) assert.ok(c.gain < row[i - 1].gain); });
   // 牌的線索：他打過的、字牌最安全，中張最危險；亮兩組同花色的那一門放槍反而比二～八少。
   for (const m of [0, 1, 2]) { const rate = tag => danger[tag][m].rate; for (const tag of ['ownDiscard', 'fewLeft', 'liveHonor']) assert.ok(rate(tag) < rate('edge')); assert.ok(rate('edge') < rate('plain') && rate('plain') < rate('middle')); if (m) assert.ok(rate('sameSuit') < rate('plain')); }
 });
 
-test('該不該吃碰：更近聽牌一步才值得，沒有更近就放過；差兩張以上時差距較小', () => {
+test('該不該吃碰：更近聽牌一步才值得，沒有更近就放過；離聽牌越遠差距越小', () => {
   const { cells, count } = CLAIM; assert.equal(cells.flat().reduce((n, c) => n + c.count, 0), count); assert.ok(count > 50_000);
-  cells.forEach(([closer, same], i) => { assert.ok(closer.gain > closer.margin); assert.ok(-same.gain > same.margin); assert.equal(Math.sign(closer.predicted), 1); assert.equal(Math.sign(same.predicted), -1); if (i) for (const k of [0, 1]) assert.ok(Math.abs(cells[i][k].gain) < Math.abs(cells[Math.min(i, 2) - 1][k].gain)); if (i > 1) for (const c of [closer, same]) assert.ok(Math.abs(c.gain) > 2.5 && Math.abs(c.gain) < 4.5); });
+  cells.forEach(([closer, same], i) => { assert.ok(closer.gain > closer.margin); assert.ok(-same.gain > same.margin); assert.equal(Math.sign(closer.predicted), 1); assert.equal(Math.sign(same.predicted), -1); if (i) for (const k of [0, 1]) assert.ok(Math.abs(cells[i][k].gain) < Math.abs(cells[i - 1][k].gain)); if (i === 3) for (const c of [closer, same]) assert.ok(Math.abs(c.gain) > 2.5 && Math.abs(c.gain) < 4.5); });
 });
 
 test('照著打有多好：頁面數字和 STRATEGY-DUEL.json 一致，結論由數字撐得住', () => {
   const { hands, styles } = JSON.parse(fs.readFileSync(new URL('../STRATEGY-DUEL.json', import.meta.url), 'utf8')), { attacker, defender, legacy } = styles;
   assert.deepEqual(DUEL, { hands, styles });
-  assert.ok(legacy.ci95[0] > 0); assert.ok(attacker.ci95[0] > 0); assert.ok(attacker.dealIn - styles.balanced.dealIn > 0.01); assert.ok(defender.score < -10 && defender.win < 0.01);
+  assert.ok(legacy.ci95[0] > 0); assert.ok(attacker.ci95[0] >= 0 && attacker.balancedGain < 1); /* 頁面說和最攻「幾乎分不出高下」。 */ assert.ok(attacker.dealIn - styles.balanced.dealIn > 0.01); assert.ok(defender.score < -10 && defender.win < 0.01);
 });
 
 test('選錯的方向：太拚、太保守、兩頭吃虧，誤差內不歸類', () => {
@@ -137,10 +139,10 @@ test('關鍵手題庫：每一題都指到同一手，重洗結果看得出差�
 
 test('實際牌局案例：種子指到同一手，結局與說明一致', () => {
   const expected = [
-    [['均衡', '8p', 60], ['最攻', '2p', -60], ['最守', '7z', 0]],
-    [['均衡＝最攻', '2m', 110], ['最守', null, 0]],
+    [['均衡', '1m', 50], ['最攻', '3m', -40], ['最守', '1p', 0]],
+    [['均衡＝最攻', '1p', 60], ['最守', null, -70]],
     [['均衡＝最守', null, 30], ['最攻', '4m', -60]],
-    [['均衡', '5p', 0], ['最攻', '6s', -60], ['最守', '8m', 0]],
+    [['均衡', '5p', 0], ['最攻', '6s', -60], ['最守', '5m', 0]],
     [['均衡', undefined, 60], ['最攻', undefined, 60], ['最守', undefined, 0], ['原本電腦', undefined, 0]],
   ];
   const results = CASES.map(c => {
@@ -151,12 +153,11 @@ test('實際牌局案例：種子指到同一手，結局與說明一致', () =>
   });
   assert.deepEqual(results.map(r => r.list.map(e => [e.name, e.option?.kind, e.observation.settlement.delta[0]])), expected);
   // 標題與說明提到的事實：改了模型而不再成立時要重寫文字。
-  const melds = i => results[i].turn.observation.players.map(p => p.melds.length), winner = (i, k) => { const { winner, source, externalTile } = results[i].list[k].observation.settlement; return [winner, source, externalTile && kindOf(externalTile)]; };
+  const winner = (i, k) => { const { winner, source, externalTile } = results[i].list[k].observation.settlement; return [winner, source, externalTile && kindOf(externalTile)]; };
   const offered = i => { const { seat, tileId } = results[i].turn.observation.lastDiscard; return [seat, kindOf(tileId)]; }, away = i => { const { balanced, attacker, defender } = results[i].turn.report; return [balanced, attacker, defender].map(o => o.shanten); };
-  assert.equal(melds(0)[3], 4); assert.deepEqual([away(1), away(2), away(3)], [[2, 2, 3], [0, 0, 0], [1, 1, 2]]);
-  const held = Map.groupBy(results[1].turn.observation.self.concealed, kindOf); assert.ok([...held.values()].filter(x => x.length > 1).length >= 5);
-  assert.deepEqual([offered(1), offered(2)], [[1, '1s'], [3, '8m']]);
-  assert.deepEqual(winner(0, 1), [2, 'ron', '2p']); assert.deepEqual(winner(2, 0), [0, 'ron', '5s']); assert.deepEqual(winner(2, 1), [1, 'ron', '4m']); assert.deepEqual(winner(3, 1), [2, 'ron', '6s']);
+  assert.deepEqual([away(0), away(1), away(2), away(3)], [[0, 0, 1], [1, 1, 2], [0, 0, 0], [1, 1, 2]]);
+  assert.deepEqual([offered(1), offered(2)], [[3, '7m'], [3, '8m']]);
+  assert.deepEqual(winner(0, 1), [2, 'ron', '3m']); assert.deepEqual(winner(1, 1), [3, 'ron', '1p']); assert.deepEqual(winner(2, 0), [0, 'ron', '5s']); assert.deepEqual(winner(2, 1), [1, 'ron', '4m']); assert.deepEqual(winner(3, 1), [2, 'ron', '6s']);
   CASES.forEach(({ from, seed, lesson }, i) => {
     if (from !== 'key') return;
     assert.ok(bankHand(seed), `案例 ${seed} 不在題庫，沒有重洗實測可看`);
