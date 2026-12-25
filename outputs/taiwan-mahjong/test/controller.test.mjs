@@ -68,6 +68,8 @@ function controller(raw = null, confirm = true, faults = {}) {
     raw: () => storage.get(key) ?? null,
     practiceRaw: () => storage.get(practices.PRACTICE_KEY) ?? null,
     reviewRaw: () => storage.get(reviewStore.REVIEW_KEY) ?? null,
+    /** 他頁已寫入，但這一頁沒收到 storage 事件（例如從返回快取回來）。 */
+    silent(k, raw) { if (raw === null) storage.delete(k); else storage.set(k, raw); },
     remotePractice(raw) {
       if (raw === null) storage.delete(practices.PRACTICE_KEY); else storage.set(practices.PRACTICE_KEY, raw);
       handlers.get('storage')({ key: practices.PRACTICE_KEY, newValue: raw });
@@ -184,6 +186,48 @@ test('對戰跨分頁競爭後拒絕重試寫入，避免覆蓋遠端存檔', ()
   app.send({ type: 'retry-save' });
   assert.equal(app.raw(), remote); assert.equal(app.writes, writes);
   assert.equal(app.view.canRetrySave, false); assert.match(app.view.notice, /另一個分頁/);
+});
+
+test('沒收到 storage 事件時，對戰與練習仍不覆寫他頁較新的存檔', () => {
+  const old = initial(), next = sessions.automaticAction(old);
+  const remote = sessions.encodeSession(sessions.advance(old, next.actor, next.intent, old.game.version, next.randomState));
+  for (const newer of [remote, null]) {
+    const app = controller(sessions.encodeSession(old)); app.send({ type: 'resume' });
+    app.silent(key, newer); app.tick();
+    assert.equal(app.raw(), newer); assert.equal(app.timers.size, 0); assert.equal(app.view.hasSave, false);
+    assert.equal(app.view.canRetrySave, false); assert.match(app.view.notice, /另一個分頁/);
+  }
+  const p = practices.createPractice(42), app = controller(null, true, { practiceRaw: practices.encodePractice(p) });
+  app.send({ type: 'practice' }); app.send({ type: 'practice-resume' });
+  const newer = practices.encodePractice(practices.discardPractice(p, p.hand[1])); app.silent(practices.PRACTICE_KEY, newer);
+  app.send({ type: 'practice-discard', tileId: p.hand[0] });
+  assert.equal(app.practiceRaw(), newer); assert.equal(app.view.blocked, true); assert.match(app.view.notice, /另一個分頁/);
+});
+
+test('沒收到 storage 事件時，開新局或新題仍先詢問；取消保留、確認才取代', () => {
+  const recent = sessions.encodeSession(initial()), recentPractice = practices.encodePractice(practices.createPractice(42));
+  for (const confirm of [false, true]) {
+    const app = controller(null, confirm); app.silent(key, recent); app.send({ type: 'start' });
+    assert.equal(app.confirmations, 1); assert.equal(app.raw() === recent, !confirm); assert.equal(app.view.game !== null, confirm);
+    const other = controller(null, confirm); other.send({ type: 'practice' }); other.silent(practices.PRACTICE_KEY, recentPractice);
+    other.send({ type: 'practice-start' });
+    assert.equal(other.confirmations, 1); assert.equal(other.practiceRaw() === recentPractice, !confirm); assert.equal(other.view.blocked, false);
+  }
+});
+
+test('沒收到 storage 事件時按重新開始再取消，繼續舊牌局或舊題仍不覆寫較新存檔', () => {
+  const old = initial(), next = sessions.automaticAction(old);
+  const newer = sessions.encodeSession(sessions.advance(old, next.actor, next.intent, old.game.version, next.randomState));
+  const app = controller(sessions.encodeSession(old), false); app.send({ type: 'resume' }); app.silent(key, newer);
+  app.send({ type: 'new' }); assert.equal(app.confirmations, 1); app.tick();
+  assert.equal(app.raw(), newer); assert.match(app.view.notice, /另一個分頁/);
+  const p = practices.createPractice(42), newerPractice = practices.encodePractice(practices.discardPractice(p, p.hand[1]));
+  for (const type of ['practice-start', 'practice-replay']) {
+    const other = controller(null, false, { practiceRaw: practices.encodePractice(p) }); other.send({ type: 'practice' }); other.send({ type: 'practice-resume' });
+    other.silent(practices.PRACTICE_KEY, newerPractice); other.send({ type }); assert.equal(other.confirmations, 1);
+    other.send({ type: 'practice-discard', tileId: p.hand[0] });
+    assert.equal(other.practiceRaw(), newerPractice); assert.equal(other.view.blocked, true);
+  }
 });
 
 test('練習跨分頁競爭後拒絕重試寫入，避免覆蓋遠端存檔', () => {

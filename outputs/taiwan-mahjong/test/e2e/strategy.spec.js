@@ -274,6 +274,7 @@ test('精選實戰：主題以外的每次停下都列出重洗成效，示範�
 });
 
 test('精選實戰：每一局都打得開主題那一手；清單外的局號回到清單；離開後自己打仍稱「你」', async ({ page }) => {
+  test.setTimeout(90000); // 連開 25 局，單獨跑就要 20 秒以上，預設 30 秒在忙碌時不夠。
   await page.setViewportSize({ width: 320, height: 800 }); await page.goto('/strategy.html?seed=1&from=watch');
   await expect(title(page)).toHaveText('精選實戰'); await expect(page.locator('#drill-status')).toContainText('不在精選清單裡');
   const names = await page.locator('.drill-gallery h3').allTextContents();

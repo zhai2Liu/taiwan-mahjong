@@ -41,8 +41,11 @@ function roundDirty(): boolean {
   if (roundSession.off) return true;
   try { return encodeRoundSave(sessionSave(roundSession)) !== roundRaw; } catch { return true; }
 }
+/** 第1–6課沒有續學點：做到一半離開就要重來，所以先問。 */
+const lessonActive = () => !isRound() && (stage === 'guided' || stage === 'transfer');
+const leaveLesson = () => `離開第${index + 1}課會放棄本課未完成的操作，已保存完成紀錄保留。確定？`;
 const warnLeave = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = 'true'; };
-function syncLeaveGuard(): void { window.removeEventListener('beforeunload', warnLeave); if (dirty || roundDirty()) window.addEventListener('beforeunload', warnLeave); }
+function syncLeaveGuard(): void { window.removeEventListener('beforeunload', warnLeave); if (dirty || roundDirty() || lessonActive()) window.addEventListener('beforeunload', warnLeave); }
 const openLessons = () => progress.lessons.slice(0, OPEN_LESSONS);
 
 function readLegacy(): Legacy | null {
@@ -299,6 +302,7 @@ function resumeStored(): void {
     return;
   }
   if (roundSession && roundDirty() && !confirm(`接續已存教學會放棄本頁第${roundSession.course}課尚未保存的段落。確定？`)) return;
+  if (lessonActive() && !confirm(leaveLesson())) return;
   roundSession = resumeRound(latest.save, latest.checkpoint); roundOwn = latest.raw; roundRaw = latest.raw; roundStored = latest; roundIssue = '';
   index = latest.save.courseLesson - 1; stage = latest.save.mode; assisted = latest.checkpoint.assisted; detail = '';
   const quiz = ['result', 'nextHand'].includes(latest.checkpoint.point) ? '結算小檢核的作答沒有保存，會重新問一次。' : '';
@@ -783,9 +787,11 @@ function supplement(): HTMLElement | null {
 }
 function render(): void {
   if (isRound() && !roundSession && (stage === 'guided' || stage === 'transfer')) stage = 'read';
+  syncLeaveGuard();
   const nav = document.querySelector<HTMLElement>('#lesson-nav')!; nav.replaceChildren();
   const go = (i: number) => {
     if (i === index) return;
+    if (lessonActive() && !confirm(leaveLesson())) return;
     if (roundSession && roundDirty() && !confirm(`第${roundSession.course}課有尚未保存的段落；切換課程後本頁段落不保留（已存的續學點不受影響）。確定？`)) return;
     roundSession = null; roundOwn = null; index = i; stage = 'read'; round = null; detail = ''; syncLeaveGuard(); render(); renderRoundPanel();
     say(i >= 6 ? '可跳課；第7–8課的段落可用「保存並暫停」另存續學點，其他未完成操作不續存。' : '可跳課；本頁未完成的操作不續存，已保存完成紀錄保留。', false);
