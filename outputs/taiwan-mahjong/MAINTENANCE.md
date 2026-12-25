@@ -36,7 +36,7 @@ S3.2：hand-review.ts從原決策快照算證據，claimResolution另對同局�
 
 S3.1九題試讀：兩份TRAINING JSON負責題幹／答案／牌面／範圍；scripts/training-content.mjs負責四能力導引、固定九題允許名單與完整內容雜湊，生成器及review-trial同讀。不要直接改生成的training-data.ts。畫面分類只改瀏覽順序，drafts仍按原題位置保留，匯出必含所有題；舊schema2版本不符轉人工，schema1保留缺完整版本警告。新增分類回歸在test/e2e/training-guidance.spec.js，詳見[S3.1](docs/archive/S31-VALIDATION.md)。修改題量先處理允許名單／題族與舊匯出相容，不另外散落九題常數；人類資料和合成檔分開，接收見[審閱流程](docs/archive/TRIAL-REVIEW.md)。
 
-S2新手課：learn.html／src/learning.ts與learning.css為獨立頁；learning-model.ts管八課文字及前三課操作，learning-fixtures.ts為4–6課教材，learning-progress.ts管v2完成旗標及唯讀v1明確帶入。第7–8課依下段專用模組，內容與保存契約見[BEGINNER-LEARNING](docs/archive/BEGINNER-LEARNING.md)，最新驗收／發布只查HANDOFF。改完成條件先定版本與對照，不能因擴課判舊紀錄壞。若任務要求正式資源比對，涵蓋三頁HTML全部preload／JS／CSS，不假定固定資源數；一般驗證分級依[AGENTS](../../AGENTS.md)。
+S2新手課（2026-12-26改為無題目引導）：learn.html／src/learning.ts，引擎在src/story-page.ts。內容全在src/beginner-story.ts，每步最多一種互動（tap／flip／order／count／peek），該點的地方會發亮，沒有對錯、提示或換例；新增步驟只改這份資料。第7–8課手牌由src/learning-round.ts重播取得。src/beginner-content.ts是收合的小抄，src/learning-appendix.ts是實桌附錄。完成一課仍寫tw16:learn:v2的guided旗標，舊independent照算完成且不改值；步驟只放在網址#課-步。test/beginner-story.test.mjs用正式引擎核對牌例、台數與收付。舊續學鍵tw16:learn:round:v1不再讀寫，也不刪除。音效偏好存在tw16:learn:sound。learning-fixtures.ts的第4–6課牌例只剩測試使用。改完成條件先定版本與對照。
 
 玩家回饋收集已依2026-10-22指示撤下：learn.html／learning.ts不再有回饋表單、TXT、report草稿或其離頁判斷；lesson-feedback仍是答題狀態，不可一起刪。training.ts不再呈現意見／曝光自陳控制、意見TXT與交回邀請；舊Draft／TrialRecord中的feedback及exposure仍須讀寫原值以保護舊檔，不升版、不清除。JSON僅置於本機工具作個人備份／原檔復原；下載不解除未存或跨頁保護。test/e2e/learning-feedback.spec.js改驗撤下入口及課程保護，training-page／training-guidance／trial-save保護舊欄位、完整備份與錯誤回退；[試用紀錄](docs/archive/BEGINNER-TRIAL.md)只留歷史維護參考。
 
@@ -44,13 +44,9 @@ S2.3教材：[S23教材](docs/archive/S23-LESSON-PREPARATION.md)供4–6課文�
 
 S2保存：[相容規格](docs/archive/S23-PROGRESS-COMPATIBILITY.md)保留S2.3當時六課的C01–C12驗收；現行v2仍八筆／4KiB、beginner-1-8-v1，S2.4開放7–8，前六課原值保持。有效v2不依賴v1；未知原文保留，缺v2才預覽舊版。帶入以v1→v2固定鎖順序、鎖內原文／不存在核對，只寫一次v2；缺鎖不降級，失敗保留本頁。只重建v2須確認及核對原文，不能順便刪續學點或其他存檔。不建立通用遷移器或同步／備份鍵。
 
-課程導覽：learning.render的go(i)遇到目前index直接返回，不確認、不重繪、不清除任務或寫入；aria-current課程仍可鍵盤聚焦。只有選不同課才走切課與未存段落確認，重開示範／換例、下一課與讀取續學仍用各自原入口。learning.spec及learning-round.spec保護第2課摸花後操作、第7課已存／未存段落及不同課取消／確認；不新增第1–6課中途保存，也不改完成判定。
+2026-12-25課程重編：第1–8課圖解在src/beginner-content.ts，第9–18課小抄在src/middle-content.ts，共用src/lesson-sections.ts呈現；learning-model.ts只留引擎步進輔助。中手頁為middle.html／src/middle.ts，進度在src/middle-progress.ts（鍵tw16:learn:middle:v1，十筆旗標，與新手v2分開）。2026-12-26起兩頁共用引導引擎src/story-page.ts（learning.ts、middle.ts只給內容與保存方式），故事在src/beginner-story.ts、src/middle-story.ts；改牌例後必跑test/beginner-story.test.mjs與test/middle-story.test.mjs。
 
-回看圖解：第1–6課的「回看本課圖解」只開原生recap、標記assisted並聚焦summary，不render、不清步驟／牌組／待確認選牌；收合後就在原任務續做。「重新開始／換例」確認後才回read並沿原start重開，取消不改任務或DOM。第7–8課回整頁圖解先assist(session)，一律同步離頁保護及續學面板，由roundDirty比較原存檔；不冒認已存或自動寫入，原已受助且存檔相符者仍為已存。回看後的完成沿既有受助公式判定，未新增持久格式。主要回歸為learning-recap.spec，learning-next原中途換例案例改用明確重開入口。
-
-S2.4：[整局教材與契約](docs/archive/S24-LESSON-PREPARATION.md)的src/learning-round.ts從完整144張經DEAL重播；test/learning-round-core.test.mjs逐點對照，原test/learning-round.test.mjs為獨立參考。src/learning-round-view.ts管7–8課分段任務／台項收付／實桌附錄，僅用getObservation(state,0)呈現。合法偏離只在本頁保留執行後的公開Observation，禁止保存，明確重試才回原檢查點；選過是合法停止點，均不等於完成。實際答完結算與莊位檢核才標完成，不看輸贏。
-
-src/learning-round-store.ts只有嚴格codec及可注入Storage／Locks的CAS保存／刪除，鍵tw16:learn:round:v1，四欄封套2048 bytes；內嵌512字元內的core正規原文，scriptVersion同時綁牌堆及引擎語義。learning.ts負責已讀原文、錯誤／衝突、兩區狀態與離頁保護。syncSavePanels在各類保存結束依當下busy重算兩區及按鈕；不可只恢復舊DOM參照，否則並行的v2／round保存會把新按鈕卡在disabled。freezeControls以原生inert保護課程（含summary），保留外部status可讀並復原原狀。Web Locks缺失不降級，其他頁storage及真實BFCache返回都比對原文；不要自動重載丟掉本頁。錯誤、未知原文可複製／下載，刪除需確認及鎖內CAS，只動round鍵，不動Session／其他模式。test/learning-round-store.test.mjs與test/e2e/learning-round.spec.js為主要回歸，真實BFCache必須persisted＋同文件marker，不能因未還原改成skip。
+S2.4：[整局教材與契約](docs/archive/S24-LESSON-PREPARATION.md)的src/learning-round.ts從完整144張經DEAL重播；test/learning-round-core.test.mjs逐點對照，原test/learning-round.test.mjs為獨立參考。該規格的分段任務、續學與保存畫面已於2026-12-26移除。
 
 S4.2牌面語意／選取：[限定驗收](docs/archive/S42-ACCESSIBILITY.md)。共用view.tile以role=img呈現名稱，裝飾牌及他家暗手維持隱藏；不能為可及性把暗槓未知牌種填回DOM。learning.css在forced-colors用雙線框，保持內距／邊框總尺寸及獨立焦點；對應test/e2e/accessibility.spec.js，含light／dark、暗槓遮罩與未推進牌局。
 
@@ -110,7 +106,7 @@ exactPool只接剩餘一般牌的唯一實體ID；publicPool扣自家牌、公�
 
 `src/strategy.ts`的evaluateStrategy只接getObservation(state,seat)，回傳每個合法捨牌／吃碰過的進攻期望、防守代價與淨期望分；槓不在模型內。strategy-view.ts供教練、局後檢討與推敲頁共用，文字只能把passed／exhausted說成保證，其他線索一律用機率語氣（本桌規沒有振聽）。推敲頁strategy.html不讀寫任何存檔鍵，牌局只存在記憶體，畫面只拿turnOf()的結果。
 
-係數檔strategy-weights.ts由scripts/strategy-lab.mjs產生，不手改；特徵與係數長度不同會直接丟STRATEGY_WEIGHT_SHAPE。fit／check／duel各用不同種子區段。電腦對手仍是ai.ts；它若改變，校準就失效。教練的收合摘要與推敲頁揭曉前都不得透露建議。局後檢討在顯示當下重算，不寫入決策快照，因此沒有改EVIDENCE_VERSION。算法、結果與限制見[STRATEGY-MODEL](STRATEGY-MODEL.md)。
+係數檔strategy-weights.ts由scripts/strategy-lab.mjs產生，不手改；特徵與係數長度不同會直接丟STRATEGY_WEIGHT_SHAPE。胡牌率、後續放槍與他家自摸的特徵含「這一手是不是過」與「自己亮出幾組」，少了這兩項會高估吃碰。fit／check／duel各用不同種子區段。電腦對手仍是ai.ts；它若改變，校準就失效。教練的收合摘要與推敲頁揭曉前都不得透露建議。局後檢討在顯示當下重算，不寫入決策快照，因此沒有改EVIDENCE_VERSION。算法、結果與限制見[STRATEGY-MODEL](STRATEGY-MODEL.md)。
 
 推敲頁的五個實際牌局案例在`src/strategy-drill.ts`的CASES：只存種子、標題與說明，結局由endings()當場重打同一副牌算出。關鍵手案例必須也在題庫裡。標題不得透露結局；改了係數、桌規或ai.ts後，strategy-drill測試若指出種子或說明不再成立，須重挑案例並改寫文字。
 
@@ -118,7 +114,7 @@ exactPool只接剩餘一般牌的唯一實體ID；publicPool扣自家牌、公�
 
 精選實戰是固定牌譜：`src/strategy-showcase.ts`由scripts/strategy-showcase.mjs產生，不手改，每局存種子、全桌每一步、關鍵手當時的量化報告，以及主題那一手重洗牌山1,000次的結果。playRecord()只用引擎重播，不呼叫ai.ts或模型，所以改係數或ai.ts後內容不變；只有改桌規或引擎讓牌譜走不通時，strategy-showcase測試會失敗，才需要重做。頁面只換格，不碰牌局狀態；別家摸牌、放棄或搶輸的意圖不會出現。示範家決定槓時不解說，因為模型不含槓。
 
-推敲頁開頭的「該衝還是該退？」讀`src/strategy-push.ts`，由`node scripts/strategy-push.mjs <資料夾>`產生（約15分鐘）；「該不該吃碰？」讀`src/strategy-claim.ts`，由`node scripts/strategy-claim.mjs <資料夾>`產生（約13分鐘），重跑時機都相同。推敲頁開頭的「這套建議準不準？」讀`src/strategy-gap.ts`，由`node scripts/strategy-gap.mjs <資料夾>`產生；改了係數、桌規或ai.ts就要重跑，頁面結論由strategy-drill測試核對。「照著打有多好？」讀`src/strategy-duel.ts`，`npm run strategy:duel`會連同STRATEGY-DUEL.json一起寫入，不手改。
+推敲頁開頭的「該衝還是該退？」讀`src/strategy-push.ts`，由`node scripts/strategy-push.mjs <資料夾>`產生（約15分鐘）；「該不該吃碰？」讀`src/strategy-claim.ts`，由`node scripts/strategy-claim.mjs <資料夾>`產生（約13分鐘），重跑時機都相同。推敲頁開頭的「這套建議準不準？」讀`src/strategy-gap.ts`，由`node scripts/strategy-gap.mjs <資料夾>`產生；改了係數、桌規或ai.ts就要重跑，頁面結論由strategy-drill測試核對。老手數據頁（expert.html）的內容在`src/expert.ts`，數字讀`src/expert-data.ts`（由`node scripts/expert-data.mjs <資料夾>`產生，6萬局約40分鐘，不手改）與strategy-push.ts、strategy-claim.ts；文字裡的數字從資料帶入，「哪個較好、分不出」由expert測試核對，重跑時機與上面相同，不成立就改寫結論。「照著打有多好？」讀`src/strategy-duel.ts`，`npm run strategy:duel`會連同STRATEGY-DUEL.json一起寫入，不手改。
 
 重做精選實戰：先`npm run check`，再依序執行`node scripts/strategy-showcase.mjs mine <資料夾>`（9個程序約6分鐘）、`stats <資料夾>`（含重洗牌山，約9分鐘）、`stops`（其他關鍵抉擇只留差距清楚的，約6分鐘）、`build`。分類條件在腳本的RULES，挑例子的條件在telling與fair；主題那一手要先讓人選，選之前畫面不得透露示範家的決定；例子換了，scripts/strategy-showcase-texts.mjs的標題與說明也要依新牌局重寫，標題不得透露結局。統計結果見[STRATEGY-MODEL](STRATEGY-MODEL.md)。
 
@@ -171,7 +167,6 @@ main推送後由GitHub Actions發布，正式網址與回復步驟見DEPLOYMENT�
 
 S1.2a：所有指向main的PR（含純文件）共用build檢查，npm test已涵蓋TypeScript，不另加重複型別job。PR不上傳Pages artifact、不執行deploy；只有非PR的main能發布。PR按編號分組，main按ref序列。當輪雲端驗收見[S12A](docs/archive/S12A-VALIDATION.md)；未設定分支保護，不把CI存在等同強制合併門檻。M0 cases.json被scoring測試匯入，與RULES.md一起加入main的觸發覆蓋。
 
-
 ## 純練習模式（M5.2）
 
 src/practice.ts維護136張一般牌、種子、手牌、池、棄牌、摸入牌及階段。初始16加摸入1張；discardPractice將17變16且棄牌不回池；drawPractice只在draw階段取池首。牌池耗盡或五面子一對完成即結束。
@@ -221,7 +216,6 @@ src/tutorial-view.ts只接root，不接Session、getObservation、localStorage�
 離線偏好比較：src/strategy-comparison.ts、test/strategy-comparison.test.mjs。共用scripts/research-risk.mjs生成RISK-EXAMPLES.json；限制與下一步見DEALER-STRATEGY-VALIDATION.md。未接正式入口，不要把偏好分數當危險機率。
 
 L2-B1：src/hand-review.ts只讀已驗證封套，挑最近三筆可比較決策並合併相同牌種實體候選。已發布的局後畫面守已結算本局入口，不把此函式直接當存檔驗證器；見L2B1-HAND-REVIEW.md。
-
 
 2026-10-13：對戰提示已分 on/off/after，偏好鍵不變。事後捨牌解釋只在成功提交後建立暫存快照並暫停；共用 hand-review.ts 的 buildDecisionReview 與 hand-review-view.ts decision 畫面。不可把此入口改為出牌前預覽；不得因分析失敗重新執行 advance。詳細範圍、保存失敗及驗收見 [AFTER-DISCARD-VALIDATION](docs/archive/AFTER-DISCARD-VALIDATION.md)。
 

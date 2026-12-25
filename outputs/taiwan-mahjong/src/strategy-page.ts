@@ -85,10 +85,10 @@ function fold(title: string, gist: string, className = ''): HTMLElement {
   const box = node('details', `drill-proof drill-fold ${className}`), head = node('summary'); head.append(node('h3', '', title), node('p', '', gist)); box.append(head); return box;
 }
 function strength(): HTMLElement {
-  const section = fold('照著打有多好？', `平均每局比電腦原本的打法多 ${DUEL.styles.legacy.balancedGain!.toFixed(1)} 分。`), scroll = node('div', 'strategy-scroll'), { balanced, attacker, legacy } = DUEL.styles, [low, high] = legacy.ci95!;
+  const section = fold('照著打有多好？', `平均每局比電腦原本的打法多 ${DUEL.styles.legacy.balancedGain!.toFixed(1)} 分。`), scroll = node('div', 'strategy-scroll'), { balanced, attacker, legacy } = DUEL.styles, [low, high] = legacy.ci95!, [least, most] = attacker.ci95!;
   scroll.append(grid(['整局的打法', '平均每局', '胡牌率', '放槍率'], ([['balanced', '均衡'], ['attacker', '最攻'], ['legacy', '電腦原本'], ['defender', '最守']] as const).map(([key, name]) => { const s = DUEL.styles[key]; return [name, `${s.score > 0 ? '+' : ''}${s.score.toFixed(1)} 分`, percent(s.win), percent(s.dealIn)]; })));
   section.append(node('p', '', `同一副牌打 ${DUEL.hands.toLocaleString('en-US')} 局，只換自己這一家的打法，其他三家都是本站的電腦。`), scroll,
-    node('p', '', `照均衡打，平均每局比電腦原本的打法多 ${legacy.balancedGain!.toFixed(1)} 分（95% 區間 ${low.toFixed(1)}～${high.toFixed(1)}）。和最攻比，得分分不出高下，但放槍率少 ${((attacker.dealIn - balanced.dealIn) * 100).toFixed(1)} 個百分點。每一手都挑最安全的牌，幾乎胡不了，平均大輸。`));
+    node('p', '', `照均衡打，平均每局比電腦原本的打法多 ${legacy.balancedGain!.toFixed(1)} 分（95% 區間 ${low.toFixed(1)}～${high.toFixed(1)}）。和最攻比，平均多 ${attacker.balancedGain!.toFixed(1)} 分（${least.toFixed(1)}～${most.toFixed(1)}），放槍率少 ${((attacker.dealIn - balanced.dealIn) * 100).toFixed(1)} 個百分點。每一手都挑最安全的牌，幾乎胡不了，平均大輸。`));
   return section;
 }
 const riskBands = PUSH.edges.map((x, i) => i + 1 < PUSH.edges.length ? `${x * 100}～${PUSH.edges[i + 1]! * 100}%` : `${x * 100}% 以上`), distances = ['聽牌', '差一張', '差兩張以上'];
@@ -99,8 +99,8 @@ function rules(): HTMLElement {
   push.append(grid(['放槍率', ...distances], riskBands.map((band, i) => [band, ...PUSH.cells.map(row => verdict(row[i]!))])));
   danger.append(grid(['他亮出幾組', '0～1', '2', '3', '4 以上'], ([['ownDiscard', '他自己打過的牌'], ['fewLeft', '字牌，外面最多剩一張'], ['liveHonor', '字牌，外面還有兩張以上'], ['edge', '一、九'], ['suji', '筋牌'], ['plain', '二、八'], ['middle', '三～七']] as const)
     .map(([tag, name]) => [name, ...PUSH.danger[tag].map(({ rate }) => rate === null ? '—' : percent(rate))])));
-  section.append(node('p', '', `「衝」是選進攻最好的打法，「退」是改打最安全的一張。${whole(PUSH.hands)} 局裡遇到要冒險的一手，就用同一副牌兩種各打到底，共比了 ${whole(PUSH.count)} 次。直欄是衝的那張打完後離聽牌多遠；「衝 +27」是衝平均多 27 分。`), push,
-    node('p', '', '已經聽牌，平均都該衝。差一張聽牌，放槍率 10% 以下衝，10～20% 差不多，20% 以上退。差兩張以上，衝也多不了幾分，放槍率 20% 以上就退。這是平均；手牌特別大或特別小時，看當時的建議。'),
+  section.append(node('p', '', `「衝」是選進攻最好的打法，「退」是改打最安全的一張。${whole(PUSH.hands)} 局裡遇到要冒險的一手，就用同一副牌兩種各打到底，共比了 ${whole(PUSH.count)} 次。直欄是衝的那張打完後離聽牌多遠；「${verdict(PUSH.cells[0]![0]!)}」是衝平均多 ${PUSH.cells[0]![0]!.gain.toFixed(0)} 分。`), push,
+    node('p', '', '已經聽牌，平均都該衝。差一張聽牌，放槍率 10% 以下衝，10～20% 差不多，20% 以上退。差兩張以上，放槍率 10% 以下衝也只多一兩分，20% 以上就退。這是平均；手牌特別大或特別小時，看當時的建議。'),
     node('h4', '', '這張牌大概多危險？'), node('p', '', '牌河打了 8 張以後，這種牌真的放槍給其中一家的比例。三家各查一次再加起來，就是這張的放槍率。'), danger,
     node('p', 'drill-note', '筋牌：他打過同花色差三號的牌，例如他打過四萬，一萬和七萬就是筋牌。對手是本站的電腦，真人的習慣可能不同。'));
   return section;
@@ -109,7 +109,7 @@ function rules(): HTMLElement {
 function claiming(): HTMLElement {
   const section = fold('該不該吃碰？', '吃碰後更近聽牌一步才值得，沒有更近就放過。', 'drill-accuracy'), scroll = node('div', 'strategy-scroll'), whole = (n: number) => n.toLocaleString('en-US');
   scroll.append(grid(['吃碰後', '更近聽牌一步', '沒有更近'], ['就聽牌', '差一張', '差兩張', '差三張以上'].map((name, i) => [name, ...CLAIM.cells[i]!.map(c => verdict(c, '吃碰', '過'))])));
-  section.append(node('p', '', `${whole(CLAIM.hands)} 局裡遇到能吃碰的一手，用同一副牌吃碰和過各打到底，共比了 ${whole(CLAIM.count)} 次。「吃碰 +17」是吃碰平均多 17 分。`), scroll, node('p', '', '吃碰後會更近聽牌一步，平均就值得；能直接聽牌的差最多。沒有更近，只是換一組牌，平均都該放過。離聽牌還遠時差距很小，選哪個都影響不大。')); return section;
+  section.append(node('p', '', `${whole(CLAIM.hands)} 局裡遇到能吃碰的一手，用同一副牌吃碰和過各打到底，共比了 ${whole(CLAIM.count)} 次。「${verdict(CLAIM.cells[0]![0]!, '吃碰', '過')}」是吃碰平均多 ${CLAIM.cells[0]![0]!.gain.toFixed(0)} 分。`), scroll, node('p', '', '吃碰後會更近聽牌一步，平均就值得；能直接聽牌的差最多。沒有更近，只是換一組牌，平均都該放過。離聽牌還差兩張以上時，差距只有 3～4 分，影響比較小。')); return section;
 }
 /** 這一手落在通則的哪一格；最攻的打法不比最守的危險時不適用。 */
 function ruleText({ attacker, defender, options }: StrategyReport): string {

@@ -18,7 +18,7 @@ function keys(value: unknown, expected: string): void {
   requireValue(Object.keys(value as object).sort().join(',') === expected.split(' ').sort().join(','));
 }
 const blank = (): LessonProgress => ({ read: false, guided: false, independent: false });
-function decodeEnvelope(raw: string, schemaVersion: 1 | 2, courseVersion: string, count: number): LessonProgress[] {
+export function decodeEnvelope(raw: string, schemaVersion: 1 | 2, courseVersion: string, count: number): LessonProgress[] {
   requireValue(typeof raw === 'string' && new TextEncoder().encode(raw).length <= 4096);
   const p = JSON.parse(raw) as LearningProgress;
   keys(p, 'schemaVersion courseVersion rulesVersion lessons');

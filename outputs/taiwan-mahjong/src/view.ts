@@ -153,8 +153,10 @@ function home(model: ViewModel, send: Send): HTMLElement {
   routeHeading.append(heading, node('p', '', '不用依序完成，隨時選擇適合你的入口。')); routes.append(routeHeading);
   const cards = node('div', 'home-cards');
   const learnCard = node('article', 'home-card');
-  learnCard.append(node('span', 'home-card-label', '01 / 還不會打'), node('h3', '', '從零學習'), node('p', 'home-card-description', '認牌、摸打、吃碰、聽牌到結算，再完整打一局。\n用第1–8課，走出入門的第一步。'));
-  const learn = node('a', 'button home-action', '新手課程（第1–8課）'); learn.href = './learn.html'; learn.dataset.focus = 'home-learn'; learnCard.append(learn, node('p', 'home-card-note', '入門試用版・可操作牌例'));
+  learnCard.append(node('span', 'home-card-label', '01 / 還不會打'), node('h3', '', '從零學習'), node('p', 'home-card-description', '新手第1–8課：從認牌到打完一局。\n中手第9–18課：學會選牌、吃碰與攻守。'));
+  const learn = node('a', 'button home-action', '新手課程（第1–8課）'); learn.href = './learn.html'; learn.dataset.focus = 'home-learn';
+  const middle = node('a', 'home-text-link', '中手課程（第9–18課）'); middle.href = './middle.html'; middle.dataset.focus = 'home-middle';
+  learnCard.append(learn, middle);
   const practiceCard = node('article', 'home-card');
   practiceCard.append(node('span', 'home-card-label', '02 / 想打得更好'), node('h3', '', '練習判斷'), node('p', 'home-card-description', '慢慢比較進牌與捨牌，\n看懂每個選擇背後的取捨。'), button('純練習模式', 'practice', () => send({ type: 'practice' }), 'button home-action'));
   const trial = node('a', 'home-text-link', '決策題試讀'); trial.href = './training.html'; trial.dataset.focus = 'home-trial';
@@ -164,9 +166,10 @@ function home(model: ViewModel, send: Send): HTMLElement {
   playCard.append(button(model.hasSave ? '開始新的一將' : '開始一將', 'start', () => send({ type: 'start' }), `button home-action ${model.hasSave ? '' : 'home-action-primary'}`, model.busy), node('p', 'home-card-note', model.hasSave ? '將詢問是否取代上次牌局' : '真人操作不限時・隨時暫停'));
   // 借用續玩橫幅的版面，跨滿三張卡片下方。
   const strategyBand = node('section', 'home-resume'); strategyBand.setAttribute('aria-label', '每手推敲'); strategyBand.style.gridColumn = '1 / -1';
-  const strategyText = node('div'); strategyText.append(node('strong', '', '每一手都想清楚：該攻，還是該守？'), node('p', '', '在完整牌局裡逐手練習：先判斷態勢、選好牌，再對照量化的攻守期望分。'));
+  const strategyText = node('div'); strategyText.append(node('strong', '', '每一手都想清楚：該攻，還是該守？'), node('p', '', '在完整牌局裡逐手練習：先判斷態勢、選好牌，再對照量化的攻守期望分。已經很會打，可以直接看電腦打幾萬局的統計。'));
   const strategy = node('a', 'button home-action', '每手推敲'); strategy.href = './strategy.html'; strategy.dataset.focus = 'home-strategy';
-  strategyBand.append(strategyText, strategy);
+  const expert = node('a', 'home-text-link', '老手數據'); expert.href = './expert.html'; expert.dataset.focus = 'home-expert';
+  const strategyLinks = node('div'); strategyLinks.append(strategy, expert); strategyBand.append(strategyText, strategyLinks);
   cards.append(learnCard, practiceCard, playCard, strategyBand); routes.append(cards);
   const note = node('div', 'home-assurances');
   note.append(node('p', '', '不需登入・純積分遊玩'), node('p', '', '電腦只看自己的牌與公開資訊'), node('p', '', '進度留在此瀏覽器，請留意保存提示'));

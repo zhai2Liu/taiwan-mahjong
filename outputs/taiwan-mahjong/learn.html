@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="從零學台灣十六張麻將：第1–8課入門試用，透過認牌、摸打補花、組牌、吃碰槓、聽牌、結算與完整一局示例親手練習，學習進度獨立保存在此瀏覽器。">
+  <meta name="description" content="從零學台灣十六張麻將：新手第1–8課，不用背、不考試，跟著發亮的牌一步一步點，從認牌玩到打完一整局。進度保存在此瀏覽器。">
   <title>從零學台灣麻將｜從零到一百的麻將路</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🀄%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="/src/learning.css">
 </head>
 <body>
@@ -14,21 +15,20 @@
       <span>從零到一百的麻將路 / 台灣十六張</span>
     </header>
     <div class="learn-intro">
-      <p class="learn-eyebrow">新手課程 · 從第一張牌開始</p>
+      <p class="learn-eyebrow">新手課程 · 第1–8課</p>
       <h1>從零學台灣麻將</h1>
-      <p class="learn-version">入門試用版 · 第1–8課 · TW16-CLASSIC-v1</p>
-      <p>短圖解、親手做、換例再試。都是固定教學示例，不改對戰、練習或檢討存檔；第7–8課帶你走完整一局，可暫停並另存續學點。六步「操作說明」仍在牌室，正常對戰隨時可從牌室開始。</p>
+      <p>不用背、不考試。跟著發亮的牌點下去，每課只要幾分鐘，八課玩完就能上桌。</p>
+      <p class="learn-version">課程裡的牌都是事先排好的，不影響你的對戰和練習紀錄。已經會打一局？直接去<a href="./middle.html">中手課程（第9–18課）</a>。</p>
     </div>
-    <nav id="lesson-nav" aria-label="選擇入門課程"></nav>
+    <nav id="lesson-nav" class="lesson-path" aria-label="選擇入門課程"></nav>
     <div class="learning-workspace">
       <div class="learning-task">
         <section id="lesson"></section>
-        <p id="lesson-feedback" role="status" aria-live="polite" tabindex="-1"></p>
+        <p id="lesson-feedback" class="sr-only" role="status" aria-live="polite" tabindex="-1"></p>
       </div>
       <aside class="learning-sidebar" aria-label="進度與保存說明">
-        <section id="learning-progress" aria-label="本機學習進度"></section>
-        <section id="learning-round-save" aria-label="第7–8課續學點"></section>
-        <p class="muted">學習進度只保存閱讀與整段完成紀錄；第1–6課未完成的操作離頁或重載會重新開始。第7–8課可按「保存並暫停」另存一個續學點，只存牌局段落與提示紀錄，不存結算小檢核的作答。自行完成只表示本次換例未使用提示、未回看圖解、未經錯答推導，也未按重試；重練、牌面可讀名稱與本機紀錄都不是陌生題能力認證。</p>
+        <section id="learning-progress" aria-label="收集進度"></section>
+        <p class="muted">做到一半重新整理，會回到同一步。</p>
       </aside>
     </div>
     <noscript>請啟用JavaScript以進行教學。</noscript>

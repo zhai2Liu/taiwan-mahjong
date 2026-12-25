@@ -8,7 +8,7 @@ import { WEIGHTS, type Weights } from './strategy-weights.js';
 
 /** 攻守量化：把每個候選換算成同一單位（分），全部只讀自家手牌與公開資訊。
  * 係數由本專案引擎的電腦互打模擬校準（scripts/strategy-lab.mjs），不是真人牌局統計。 */
-export const STRATEGY_VERSION = 'tw16-balance-1';
+export const STRATEGY_VERSION = 'tw16-balance-2';
 /** 淨期望分差距小於此值就當成同樣好。
  * ponytail: 固定值；差 1 分以內的手實際平均也幾乎沒差，畫面另外提醒，見 STRATEGY-MODEL.md。 */
 export const SAME_SCORE = 0.5;
@@ -145,13 +145,13 @@ function exactTai(o: Observation, hand: TileKind[], melds: Meld[], q: Analysis):
 }
 
 export type StateFeatures = { bucket: number; win: number[]; risk: number[]; tai: number[]; closed: boolean };
-/** turns＝自己大約還能摸幾次。 */
-export function stateFeatures(o: Observation, hand: TileKind[], melds: Meld[], q: Pick<Analysis, 'shanten' | 'improving'>, threat: number, safe: number, turns: number): StateFeatures {
+/** turns＝自己大約還能摸幾次；passing＝剛放過吃碰，下一張輪到誰和打完牌時不同。亮出的組數越多，手上能換的牌越少。 */
+export function stateFeatures(o: Observation, hand: TileKind[], melds: Meld[], q: Pick<Analysis, 'shanten' | 'improving'>, threat: number, safe: number, turns: number, passing = false): StateFeatures {
   const t = Math.log(Math.max(0, turns) + 0.5), s = Math.max(0, q.shanten), closed = melds.every(m => m.kind === 'concealedKong');
   return {
     bucket: Math.min(4, s), closed, tai: ownTaiFeatures(o, hand, melds),
-    win: [1, Math.log(q.improving + 0.5), t, threat, flag(closed), Math.max(0, s - 4)],
-    risk: [1, t, threat, threat * t, Math.min(5, safe) / 5, threat * Math.min(5, safe) / 5, flag(s === 0), flag(s === 1), flag(s === 2), flag(s >= 4)],
+    win: [1, Math.log(q.improving + 0.5), t, threat, flag(closed), Math.max(0, s - 4), flag(passing), melds.length],
+    risk: [1, t, threat, threat * t, Math.min(5, safe) / 5, threat * Math.min(5, safe) / 5, flag(s === 0), flag(s === 1), flag(s === 2), flag(s >= 4), flag(passing), melds.length],
   };
 }
 
@@ -195,7 +195,7 @@ export function evaluateStrategy(o: Observation, weights: Weights | null = WEIGH
     const banned = q.shanten === 0 && passedWin && (type === 'PASS' || q.effectiveTiles.some(t => t.kind === kind));
     // 尾盤依 R12 截斷：剩 0 張即流局；自己不再摸牌時不會再放槍，也只有已聽牌才可能等別人打。
     const ended = o.available === 0, lastTurn = turns < 1, alive = !ended && q.improving > 0 && !(lastTurn && (q.shanten > 0 || banned));
-    const f = stateFeatures(o, hand, melds, q, threat, safeLeft, banned ? turns - 1 : turns);
+    const f = stateFeatures(o, hand, melds, q, threat, safeLeft, banned ? turns - 1 : turns, type === 'PASS');
     const winRate = alive ? sigmoid(dot(w.win[f.bucket], f.win)) : 0;
     const exact = q.shanten === 0 ? exactTai(o, hand, melds, q) : null, average = (self: boolean) => Math.max(0, dot(w.ownTai, [...f.tai, flag(self), flag(self && f.closed)]));
     const selfShare = lastTurn ? 0 : w.selfDrawShare[flag(f.closed)];

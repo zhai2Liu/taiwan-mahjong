@@ -52,7 +52,7 @@ test('先選態勢與牌才揭曉，揭曉後鎖定選擇並可進到下一手',
 
 test('只用鍵盤完成一手', async ({ page }) => {
   await page.goto(hand); await expect(title(page)).toHaveText(/^第 1 手：/);
-  await page.getByRole('link', { name: '決策練習', exact: true }).focus();
+  await page.getByRole('link', { name: '老手數據', exact: true }).focus();
   await page.keyboard.press('Tab'); await expect(stance(page, /^進攻/)).toBeFocused();
   await page.keyboard.press('ArrowDown'); await expect(stance(page, /^攻守兼顧/)).toBeChecked();
   await page.keyboard.press('Tab'); await expect(choices(page).first()).toBeFocused();
@@ -98,7 +98,7 @@ test('實際牌局案例：決定前不透露結局，之後可直接看對照�
   await expect(ending.locator('tbody tr')).toHaveText([/均衡：打八筒【你的選擇】\+60你胡牌（.*三筒）$/, /最攻：打二筒-60對席胡牌（你放槍二筒）/, /最守：打白0流局/]);
   await expect(ending).toContainText('單局結果看牌運');
   await page.getByRole('button', { name: '下一個案例', exact: true }).click();
-  await expect(page).toHaveURL(/\?seed=1704&from=key$/); await expect(title(page)).toHaveText(/^第 16 手：/); await expect(ending).toHaveCount(0);
+  await expect(page).toHaveURL(/\?seed=3548&from=key$/); await expect(title(page)).toHaveText(/^第 7 手：右席打出一條/); await expect(ending).toHaveCount(0);
   // 照建議打完整局，結束畫面也要有同一份對照。
   for (let i = 0; !/^本局結束/.test(await title(page).textContent()); i++) {
     expect(i).toBeLessThan(40); const before = await title(page).textContent(), win = page.getByRole('button', { name: '胡牌', exact: true });
@@ -106,7 +106,7 @@ test('實際牌局案例：決定前不透露結局，之後可直接看對照�
     else { await decide(page); const balanced = page.getByRole('button', { name: '改照均衡建議繼續', exact: true }); await (await balanced.count() ? balanced : page.getByRole('button', { name: '照我的選擇繼續', exact: true })).click(); }
     await expect(title(page)).not.toHaveText(before);
   }
-  await expect(title(page)).toHaveText('本局結束：你胡牌'); await expect(ending).toContainText(/碰後打九條.*\+50/); expect(await fits(page)).toBe(true);
+  await expect(title(page)).toHaveText('本局結束：你胡牌'); await expect(ending).toContainText(/碰後打二萬.*\+110/); expect(await fits(page)).toBe(true);
   // 一般牌局沒有案例對照。
   await page.goto(hand); await decide(page); await expect(skip).toHaveCount(0);
 });
@@ -128,10 +128,10 @@ test('關鍵手題庫：揭曉後列出重洗實測與答題統計，可直接�
 });
 
 test('題庫選了沒列入實測的牌，可以當場重洗自己的選擇', async ({ page }) => {
-  await page.goto('/strategy.html?seed=9525&from=key'); await expect(title(page)).toHaveText(/^第 \d+ 手：/);
-  await stance(page, /^防守/).check(); await page.getByRole('radio', { name: '三筒', exact: true }).first().check(); await page.getByRole('button', { name: '確定', exact: true }).click();
+  await page.goto('/strategy.html?seed=679&from=key'); await expect(title(page)).toHaveText(/^第 \d+ 手：/);
+  await stance(page, /^防守/).check(); await page.getByRole('radio', { name: '六筒', exact: true }).first().check(); await page.getByRole('button', { name: '確定', exact: true }).click();
   await page.getByRole('button', { name: '重洗 200 次，實測我的選擇', exact: true }).click();
-  await expect(page.locator('.drill-proof').nth(1).locator('tbody tr')).toHaveText([/（均衡）/, /打三筒【你的選擇】/], { timeout: 20_000 }); expect(await fits(page)).toBe(true);
+  await expect(page.locator('.drill-proof').nth(1).locator('tbody tr')).toHaveText([/（均衡）/, /打六筒【你的選擇】/], { timeout: 20_000 }); expect(await fits(page)).toBe(true);
 });
 
 test('精選實戰選完後，成效緊接在作答結果下面，不必滑過整段解說', async ({ page }) => {
@@ -250,11 +250,11 @@ test('該衝還是該退：開頭有實測通則，作答後標出這一手落�
   await page.setViewportSize({ width: 320, height: 800 }); await page.goto('/strategy.html');
   const section = page.locator('.drill-proof', { has: page.getByRole('heading', { name: '該衝還是該退？', exact: true }) }), rows = section.locator('table').first().locator('tbody tr');
   await expect(rows.first()).toBeHidden(); await expect(section.locator('summary')).toContainText('聽牌了就衝'); await section.locator('summary').focus(); await page.keyboard.press('Enter'); await expect(rows.first()).toBeVisible();
-  await expect(rows).toHaveText([/^2～5%衝 \+\d+衝 \+\d+衝 \+\d+$/, /^5～10%衝 \+\d+衝 \+\d+差不多$/, /^10～20%衝 \+\d+差不多差不多$/, /^20% 以上衝 \+\d+退 \+\d+退 \+\d+$/]); expect(await section.locator('.strategy-scroll').first().evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await expect(rows).toHaveText([/^2～5%衝 \+\d+衝 \+\d+衝 \+\d+$/, /^5～10%衝 \+\d+衝 \+\d+衝 \+\d+$/, /^10～20%衝 \+\d+差不多差不多$/, /^20% 以上衝 \+\d+退 \+\d+退 \+\d+$/]); expect(await section.locator('.strategy-scroll').first().evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   const claim = page.locator('.drill-proof', { has: page.getByRole('heading', { name: '該不該吃碰？', exact: true }) }); await expect(claim.locator('tbody tr')).toHaveText(['就聽牌', '差一張', '差兩張', '差三張以上'].map(name => new RegExp(`^${name}吃碰 \\+\\d+過 \\+\\d+$`)));
   await expect(section.locator('table').nth(1).locator('tbody tr')).toHaveCount(7); await expect(section).not.toContainText('NaN'); expect(await fits(page)).toBe(true);
   // 固定題目：衝或退、吃碰、兩者都不適用各一題；從題庫隨機抽會抽到不同的說明。
-  for (const [seed, rule] of [[247, /衝還是退：衝是.+（放槍率 .+），退是.+同類情況實測 [\d,]+ 次/], [1704, /該不該吃碰：.+聽牌.+同類情況實測 [\d,]+ 次/], [8987, null]]) {
+  for (const [seed, rule] of [[606, /衝還是退：衝是.+（放槍率 .+），退是.+同類情況實測 [\d,]+ 次/], [34433, /該不該吃碰：.+聽牌.+同類情況實測 [\d,]+ 次/], [53, null]]) {
     await page.goto(`/strategy.html?seed=${seed}&from=key`); const form = page.locator('#drill form'), reveal = page.locator('.drill-reveal');
     await form.locator('input[name=stance]').first().check({ force: true }); await form.locator('button[aria-pressed], input[type=radio]:not([name=stance])').first().click({ force: true }); await page.getByRole('button', { name: '確定', exact: true }).click();
     await expect(reveal).toContainText('量化結果'); if (rule) await expect(reveal).toContainText(rule); else await expect(reveal).not.toContainText('同類情況實測'); expect(await fits(page)).toBe(true);
@@ -274,6 +274,7 @@ test('精選實戰：主題以外的每次停下都列出重洗成效，示範�
 });
 
 test('精選實戰：每一局都打得開主題那一手；清單外的局號回到清單；離開後自己打仍稱「你」', async ({ page }) => {
+  test.setTimeout(90000); // 連開 25 局，單獨跑就要 20 秒以上，預設 30 秒在忙碌時不夠。
   await page.setViewportSize({ width: 320, height: 800 }); await page.goto('/strategy.html?seed=1&from=watch');
   await expect(title(page)).toHaveText('精選實戰'); await expect(page.locator('#drill-status')).toContainText('不在精選清單裡');
   const names = await page.locator('.drill-gallery h3').allTextContents();

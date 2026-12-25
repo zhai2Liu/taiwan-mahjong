@@ -7,7 +7,8 @@
     "dev": "vite --host 127.0.0.1",
     "check": "node scripts/prepare-training.mjs && tsc",
     "check:docs": "node scripts/check-doc-links.mjs",
-    "build": "npm run check && vite build",
+    "build": "npm run check && npm run clean:site && vite build",
+    "clean:site": "node -e \"require('node:fs').promises.rm('site',{recursive:true,force:true})\"",
     "preview": "vite preview --host 127.0.0.1",
     "verify:release": "node scripts/verify-release.mjs",
     "test": "npm run check && node --test test/*.test.mjs",
@@ -24,7 +25,7 @@
   "devDependencies": {
     "@playwright/test": "1.64.0",
     "typescript": "~5.9.3",
-    "vite": "8.3.5"
+    "vite": "8.3.8"
   },
   "license": "MIT"
 }

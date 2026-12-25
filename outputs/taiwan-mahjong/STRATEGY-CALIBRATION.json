@@ -1,461 +1,461 @@
 {
-  "version": "tw16-balance-1",
+  "version": "tw16-balance-2",
   "hands": 6000,
   "firstSeed": 50000000,
   "opponents": "正式電腦 ×3",
   "stances": {
-    "attack": 46262,
-    "aligned": 28670,
-    "balance": 2386,
-    "defend": 194,
-    "hopeless": 172
+    "attack": 45742,
+    "aligned": 29253,
+    "balance": 2739,
+    "defend": 231,
+    "hopeless": 188
   },
   "metrics": {
     "dealIn": {
       "title": "當下放槍率",
-      "samples": 677927,
+      "samples": 689957,
       "bins": [
         {
-          "n": 67792,
+          "n": 68995,
           "predicted": 0.0001,
           "actual": 0
         },
         {
-          "n": 67793,
-          "predicted": 0.0003,
+          "n": 68996,
+          "predicted": 0.0002,
           "actual": 0.0001
         },
         {
-          "n": 67793,
+          "n": 68996,
           "predicted": 0.0006,
-          "actual": 0.0003
+          "actual": 0.0002
         },
         {
-          "n": 67792,
-          "predicted": 0.0014,
+          "n": 68995,
+          "predicted": 0.0013,
           "actual": 0.0006
         },
         {
-          "n": 67793,
-          "predicted": 0.0031,
+          "n": 68996,
+          "predicted": 0.003,
           "actual": 0.0022
         },
         {
-          "n": 67793,
+          "n": 68996,
           "predicted": 0.0067,
-          "actual": 0.0056
+          "actual": 0.0058
         },
         {
-          "n": 67792,
-          "predicted": 0.0142,
-          "actual": 0.0131
+          "n": 68995,
+          "predicted": 0.0144,
+          "actual": 0.0137
         },
         {
-          "n": 67793,
-          "predicted": 0.0284,
-          "actual": 0.0262
+          "n": 68996,
+          "predicted": 0.0291,
+          "actual": 0.0264
         },
         {
-          "n": 67793,
-          "predicted": 0.0553,
-          "actual": 0.0509
+          "n": 68996,
+          "predicted": 0.0567,
+          "actual": 0.0515
         },
         {
-          "n": 67793,
-          "predicted": 0.1325,
+          "n": 68996,
+          "predicted": 0.1356,
           "actual": 0.1348
         }
       ]
     },
     "win": {
       "title": "胡牌率",
-      "samples": 58242,
+      "samples": 58469,
       "bins": [
         {
-          "n": 5824,
-          "predicted": 0.045,
-          "actual": 0.0671
+          "n": 5846,
+          "predicted": 0.041,
+          "actual": 0.0546
         },
         {
-          "n": 5824,
-          "predicted": 0.1142,
-          "actual": 0.1183
+          "n": 5847,
+          "predicted": 0.1078,
+          "actual": 0.1081
         },
         {
-          "n": 5824,
-          "predicted": 0.1519,
-          "actual": 0.1511
+          "n": 5847,
+          "predicted": 0.1498,
+          "actual": 0.1443
         },
         {
-          "n": 5824,
-          "predicted": 0.1839,
-          "actual": 0.1887
+          "n": 5847,
+          "predicted": 0.1884,
+          "actual": 0.1777
         },
         {
-          "n": 5825,
-          "predicted": 0.2129,
-          "actual": 0.2245
+          "n": 5847,
+          "predicted": 0.2231,
+          "actual": 0.2227
         },
         {
-          "n": 5824,
-          "predicted": 0.2461,
-          "actual": 0.2601
+          "n": 5847,
+          "predicted": 0.2559,
+          "actual": 0.256
         },
         {
-          "n": 5824,
-          "predicted": 0.2811,
-          "actual": 0.2993
+          "n": 5847,
+          "predicted": 0.2929,
+          "actual": 0.2937
         },
         {
-          "n": 5824,
-          "predicted": 0.3256,
-          "actual": 0.3486
+          "n": 5847,
+          "predicted": 0.3376,
+          "actual": 0.3431
         },
         {
-          "n": 5824,
-          "predicted": 0.3933,
-          "actual": 0.4205
+          "n": 5847,
+          "predicted": 0.4052,
+          "actual": 0.4161
         },
         {
-          "n": 5825,
-          "predicted": 0.5471,
-          "actual": 0.5777
+          "n": 5847,
+          "predicted": 0.5556,
+          "actual": 0.5646
         }
       ]
     },
     "later": {
       "title": "後續放槍率",
-      "samples": 58242,
+      "samples": 58469,
       "bins": [
         {
-          "n": 5824,
-          "predicted": 0.0718,
-          "actual": 0.0685
+          "n": 5846,
+          "predicted": 0.0757,
+          "actual": 0.0624
         },
         {
-          "n": 5824,
-          "predicted": 0.1064,
-          "actual": 0.1018
+          "n": 5847,
+          "predicted": 0.1126,
+          "actual": 0.0985
         },
         {
-          "n": 5824,
-          "predicted": 0.1281,
-          "actual": 0.1427
+          "n": 5847,
+          "predicted": 0.1262,
+          "actual": 0.1377
         },
         {
-          "n": 5824,
-          "predicted": 0.1392,
-          "actual": 0.1549
+          "n": 5847,
+          "predicted": 0.1318,
+          "actual": 0.1432
         },
         {
-          "n": 5825,
-          "predicted": 0.1424,
-          "actual": 0.1653
+          "n": 5847,
+          "predicted": 0.139,
+          "actual": 0.1355
         },
         {
-          "n": 5824,
-          "predicted": 0.1448,
-          "actual": 0.1528
+          "n": 5847,
+          "predicted": 0.1453,
+          "actual": 0.1426
         },
         {
-          "n": 5824,
-          "predicted": 0.1474,
-          "actual": 0.1475
+          "n": 5847,
+          "predicted": 0.1493,
+          "actual": 0.1432
         },
         {
-          "n": 5824,
-          "predicted": 0.1495,
-          "actual": 0.1514
+          "n": 5847,
+          "predicted": 0.1526,
+          "actual": 0.1408
         },
         {
-          "n": 5824,
-          "predicted": 0.1516,
-          "actual": 0.1451
+          "n": 5847,
+          "predicted": 0.1559,
+          "actual": 0.137
         },
         {
-          "n": 5825,
-          "predicted": 0.1557,
-          "actual": 0.1483
+          "n": 5847,
+          "predicted": 0.1622,
+          "actual": 0.1399
         }
       ]
     },
     "self": {
       "title": "他家自摸率",
-      "samples": 58242,
+      "samples": 58469,
       "bins": [
         {
-          "n": 5824,
-          "predicted": 0.1072,
-          "actual": 0.1178
+          "n": 5846,
+          "predicted": 0.1101,
+          "actual": 0.1095
         },
         {
-          "n": 5824,
-          "predicted": 0.1352,
-          "actual": 0.1274
+          "n": 5847,
+          "predicted": 0.1379,
+          "actual": 0.1385
         },
         {
-          "n": 5824,
-          "predicted": 0.1522,
-          "actual": 0.1533
+          "n": 5847,
+          "predicted": 0.1517,
+          "actual": 0.1532
         },
         {
-          "n": 5824,
-          "predicted": 0.161,
-          "actual": 0.1631
+          "n": 5847,
+          "predicted": 0.1594,
+          "actual": 0.1721
         },
         {
-          "n": 5825,
-          "predicted": 0.1701,
-          "actual": 0.1825
+          "n": 5847,
+          "predicted": 0.1678,
+          "actual": 0.1698
         },
         {
-          "n": 5824,
-          "predicted": 0.1788,
-          "actual": 0.1686
+          "n": 5847,
+          "predicted": 0.1729,
+          "actual": 0.1856
         },
         {
-          "n": 5824,
-          "predicted": 0.1829,
-          "actual": 0.1801
+          "n": 5847,
+          "predicted": 0.1819,
+          "actual": 0.189
         },
         {
-          "n": 5824,
-          "predicted": 0.1857,
-          "actual": 0.1975
+          "n": 5847,
+          "predicted": 0.1935,
+          "actual": 0.1929
         },
         {
-          "n": 5824,
-          "predicted": 0.1939,
-          "actual": 0.204
+          "n": 5847,
+          "predicted": 0.1996,
+          "actual": 0.1987
         },
         {
-          "n": 5825,
-          "predicted": 0.2272,
-          "actual": 0.2199
+          "n": 5847,
+          "predicted": 0.2294,
+          "actual": 0.2235
         }
       ]
     },
     "net": {
       "title": "淨期望分（打牌）",
-      "samples": 59140,
+      "samples": 59316,
       "bins": [
         {
-          "n": 5914,
-          "predicted": -17.1307,
-          "actual": -14.6365
+          "n": 5931,
+          "predicted": -17.5604,
+          "actual": -14.4208
         },
         {
-          "n": 5914,
-          "predicted": -10.4451,
-          "actual": -10.7592
+          "n": 5932,
+          "predicted": -10.8677,
+          "actual": -10.4231
         },
         {
-          "n": 5914,
-          "predicted": -7.1378,
-          "actual": -8.5205
+          "n": 5931,
+          "predicted": -7.275,
+          "actual": -8.2499
         },
         {
-          "n": 5914,
-          "predicted": -4.5287,
-          "actual": -4.9577
+          "n": 5932,
+          "predicted": -4.1162,
+          "actual": -4.7775
         },
         {
-          "n": 5914,
-          "predicted": -1.9066,
-          "actual": -0.9148
+          "n": 5932,
+          "predicted": -1.0443,
+          "actual": -1.2677
         },
         {
-          "n": 5914,
-          "predicted": 0.9313,
-          "actual": 2.0358
+          "n": 5931,
+          "predicted": 1.9223,
+          "actual": 1.6372
         },
         {
-          "n": 5914,
-          "predicted": 4.252,
-          "actual": 6.2935
+          "n": 5932,
+          "predicted": 5.2984,
+          "actual": 5.7889
         },
         {
-          "n": 5914,
-          "predicted": 8.5291,
-          "actual": 11.2918
+          "n": 5931,
+          "predicted": 9.4999,
+          "actual": 11.0673
         },
         {
-          "n": 5914,
-          "predicted": 14.9964,
-          "actual": 20.8032
+          "n": 5932,
+          "predicted": 15.7749,
+          "actual": 20.3776
         },
         {
-          "n": 5914,
-          "predicted": 30.2385,
-          "actual": 33.3378
+          "n": 5932,
+          "predicted": 30.6228,
+          "actual": 32.6939
         }
       ]
     },
     "claim": {
       "title": "淨期望分（吃碰過）",
-      "samples": 17054,
+      "samples": 17383,
       "bins": [
         {
-          "n": 1705,
-          "predicted": -16.6997,
-          "actual": -12.7566
+          "n": 1738,
+          "predicted": -16.8358,
+          "actual": -12.9229
         },
         {
-          "n": 1705,
-          "predicted": -9.6997,
-          "actual": -8.1994
+          "n": 1738,
+          "predicted": -9.6818,
+          "actual": -9.9194
         },
         {
-          "n": 1706,
-          "predicted": -5.6139,
-          "actual": -5.8324
+          "n": 1738,
+          "predicted": -5.266,
+          "actual": -4.8849
         },
         {
-          "n": 1705,
-          "predicted": -2.2177,
-          "actual": -2.2287
+          "n": 1739,
+          "predicted": -1.6144,
+          "actual": -1.7711
         },
         {
-          "n": 1706,
-          "predicted": 0.986,
-          "actual": 1.0082
+          "n": 1738,
+          "predicted": 1.6069,
+          "actual": -0.0575
         },
         {
-          "n": 1705,
-          "predicted": 4.2875,
-          "actual": 6.0587
+          "n": 1738,
+          "predicted": 4.881,
+          "actual": 5.0115
         },
         {
-          "n": 1705,
-          "predicted": 8.016,
-          "actual": 7.5777
+          "n": 1739,
+          "predicted": 8.5181,
+          "actual": 9.0972
         },
         {
-          "n": 1706,
-          "predicted": 12.9913,
-          "actual": 19.408
+          "n": 1738,
+          "predicted": 13.1528,
+          "actual": 15.9033
         },
         {
-          "n": 1705,
-          "predicted": 20.0585,
-          "actual": 23.4956
+          "n": 1738,
+          "predicted": 19.8123,
+          "actual": 23.6881
         },
         {
-          "n": 1706,
-          "predicted": 34.3828,
-          "actual": 38.1301
+          "n": 1739,
+          "predicted": 33.5665,
+          "actual": 37.2973
         }
       ]
     },
     "points": {
       "title": "胡牌得分",
-      "samples": 15469,
+      "samples": 15090,
       "bins": [
         {
-          "n": 1546,
-          "predicted": 60.4811,
-          "actual": 63.7387
+          "n": 1509,
+          "predicted": 59.9243,
+          "actual": 63.0881
         },
         {
-          "n": 1547,
-          "predicted": 66.8141,
-          "actual": 63.4906
+          "n": 1509,
+          "predicted": 66.9823,
+          "actual": 63.4924
         },
         {
-          "n": 1547,
-          "predicted": 69.4161,
-          "actual": 72.2366
+          "n": 1509,
+          "predicted": 70.4936,
+          "actual": 71.5507
         },
         {
-          "n": 1547,
-          "predicted": 71.2695,
-          "actual": 69.2372
+          "n": 1509,
+          "predicted": 71.7936,
+          "actual": 73.943
         },
         {
-          "n": 1547,
-          "predicted": 74.8874,
-          "actual": 72.3465
+          "n": 1509,
+          "predicted": 75.6171,
+          "actual": 77.1836
         },
         {
-          "n": 1547,
-          "predicted": 78.3646,
-          "actual": 81.0084
+          "n": 1509,
+          "predicted": 78.973,
+          "actual": 82.9821
         },
         {
-          "n": 1547,
-          "predicted": 81.1976,
-          "actual": 82.2883
+          "n": 1509,
+          "predicted": 82.4483,
+          "actual": 83.5918
         },
         {
-          "n": 1547,
-          "predicted": 84.6932,
-          "actual": 89.8643
+          "n": 1509,
+          "predicted": 85.7723,
+          "actual": 83.5852
         },
         {
-          "n": 1547,
-          "predicted": 90.1359,
-          "actual": 94.7317
+          "n": 1509,
+          "predicted": 91.832,
+          "actual": 95.5202
         },
         {
-          "n": 1547,
-          "predicted": 104.3423,
-          "actual": 111.2734
+          "n": 1509,
+          "predicted": 105.8763,
+          "actual": 112.558
         }
       ]
     },
     "loss": {
       "title": "放槍賠分",
-      "samples": 898,
+      "samples": 847,
       "bins": [
         {
-          "n": 89,
-          "predicted": 39.008,
-          "actual": 40.1124
+          "n": 84,
+          "predicted": 38.7684,
+          "actual": 41.1905
         },
         {
-          "n": 90,
-          "predicted": 42.5587,
-          "actual": 43.7778
+          "n": 85,
+          "predicted": 42.2026,
+          "actual": 42.8235
         },
         {
-          "n": 90,
-          "predicted": 44.5364,
-          "actual": 43.3333
+          "n": 85,
+          "predicted": 44.3983,
+          "actual": 43.6471
         },
         {
-          "n": 90,
-          "predicted": 45.4077,
-          "actual": 45.5556
+          "n": 84,
+          "predicted": 45.2911,
+          "actual": 45.7143
         },
         {
-          "n": 90,
-          "predicted": 46.6146,
-          "actual": 47.8889
+          "n": 85,
+          "predicted": 46.6338,
+          "actual": 46.9412
         },
         {
-          "n": 89,
-          "predicted": 48.5257,
-          "actual": 49.1011
+          "n": 85,
+          "predicted": 48.5258,
+          "actual": 50.9412
         },
         {
-          "n": 90,
-          "predicted": 50.2883,
-          "actual": 48.3333
+          "n": 84,
+          "predicted": 50.4311,
+          "actual": 48.6905
         },
         {
-          "n": 90,
-          "predicted": 52.3599,
-          "actual": 50.6667
+          "n": 85,
+          "predicted": 52.5959,
+          "actual": 52.8235
         },
         {
-          "n": 90,
-          "predicted": 54.7968,
-          "actual": 54.2222
+          "n": 85,
+          "predicted": 54.7792,
+          "actual": 53.2941
         },
         {
-          "n": 90,
-          "predicted": 60.7925,
-          "actual": 59.3333
+          "n": 85,
+          "predicted": 60.4829,
+          "actual": 60.2353
         }
       ]
     }
@@ -463,59 +463,59 @@
   "choiceGap": {
     "title": "選擇差距（分）",
     "all": {
-      "n": 16773,
-      "predicted": 8.3,
-      "actual": 9.04,
+      "n": 16781,
+      "predicted": 8.49,
+      "actual": 8.05,
       "se": 0.55
     },
     "riskier": {
-      "n": 2945,
-      "predicted": 11.76,
-      "actual": 12.58,
-      "se": 1.15
+      "n": 3054,
+      "predicted": 11.8,
+      "actual": 11.28,
+      "se": 1.1
     },
     "safer": {
-      "n": 1874,
+      "n": 1781,
       "predicted": 13.89,
-      "actual": 11.81,
+      "actual": 8.66,
       "se": 1.53
     },
     "claims": {
-      "n": 3839,
-      "predicted": 8.73,
-      "actual": 8.34,
-      "se": 1.19
+      "n": 3884,
+      "predicted": 8.48,
+      "actual": 7.06,
+      "se": 1.2
     },
     "bins": [
       {
-        "n": 3354,
-        "predicted": 0.42,
-        "actual": 1.04,
-        "se": 1.15
+        "n": 3356,
+        "predicted": 0.59,
+        "actual": -0.16,
+        "se": 1.16
       },
       {
-        "n": 3355,
-        "predicted": 2.41,
-        "actual": 0.97,
-        "se": 1.12
+        "n": 3356,
+        "predicted": 2.71,
+        "actual": 1.14,
+        "se": 1.16
       },
       {
-        "n": 3354,
-        "predicted": 5.43,
-        "actual": 6.86,
-        "se": 1.2
+        "n": 3356,
+        "predicted": 5.77,
+        "actual": 5.31,
+        "se": 1.21
       },
       {
-        "n": 3355,
-        "predicted": 9.81,
-        "actual": 10.42,
-        "se": 1.27
+        "n": 3356,
+        "predicted": 9.91,
+        "actual": 10.54,
+        "se": 1.23
       },
       {
-        "n": 3355,
-        "predicted": 23.44,
-        "actual": 25.89,
-        "se": 1.36
+        "n": 3357,
+        "predicted": 23.48,
+        "actual": 23.4,
+        "se": 1.35
       }
     ]
   }

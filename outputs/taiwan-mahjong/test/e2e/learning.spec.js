@@ -1,239 +1,110 @@
 import { test, expect } from '@playwright/test';
-import { createBrowserFixtures } from '../../scripts/browser-fixtures.mjs';
-import { createPractice, PRACTICE_KEY } from '../../dist/practice.js';
-import { LEARN_KEY, emptyProgress, markLesson, encodeLearningProgress } from '../../dist/learning-progress.js';
-import { ROUND_KEY } from '../../dist/learning-round-store.js';
+import { LEARN_KEY, LEGACY_LEARN_KEY, LEGACY_COURSE_VERSION, emptyProgress, markLesson, encodeLearningProgress } from '../../dist/learning-progress.js';
+import { storyLessons } from '../../dist/beginner-story.js';
 
-const otherSaves = {
-  'tw16:TW16-CLASSIC-v1:save': JSON.stringify(createBrowserFixtures().find(s => s.name === 'feedbackReady').session),
-  [PRACTICE_KEY]: JSON.stringify(createPractice(20261014)),
-  'tw16:review:v2': '{"schemaVersion":2,"records":[]}',
-};
-const course = page => page.evaluate(key => JSON.parse(localStorage.getItem(key)), LEARN_KEY);
-async function seededPage(page) {
-  await page.addInitScript(data => { for (const [k, v] of Object.entries(data)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v); }, otherSaves);
-  await page.goto('/learn.html');
-}
-async function recognition(page, transfer) {
-  await page.getByRole('button', { name: transfer ? '換例自己試' : '我讀完了，開始示範', exact: true }).click();
-  await page.getByRole('button', { name: transfer ? '選四筒' : '選六條', exact: true }).click();
-  await page.getByRole('button', { name: transfer ? '下家（右側）' : '上家（左側）', exact: true }).click();
-  await page.getByRole('button', { name: '不可以，字牌沒有連號順子', exact: true }).click();
-}
-async function round(page, transfer, recap = false) {
-  await page.getByRole('button', { name: transfer ? '換例自己試' : '我讀完了，開始示範', exact: true }).click();
-  if (recap) await page.getByText('回看圖解（本次會列提示下完成）', { exact: true }).click();
-  await page.getByRole('button', { name: transfer ? '上家' : '下家', exact: true }).click();
-  await page.getByRole('button', { name: '摸一張', exact: true }).click();
-  await expect(page.locator('#lesson')).toContainText('一般手牌 16 張 · 花 1 張');
-  await page.getByRole('button', { name: '補花', exact: true }).click();
-  await expect(page.locator('#lesson')).toContainText('一般手牌 17 張');
-  const hand = page.getByRole('group', { name: '教學手牌' });
-  await hand.getByRole('button').first().focus(); await page.keyboard.press('Enter');
-  await expect(page.locator('#lesson')).toContainText('一般手牌 16 張');
-  await page.getByRole('button', { name: '下家', exact: true }).click();
-}
-// Reload/rebuild tools fold away in normal use; open them like a user would.
-async function openTools(page) { const s = page.locator('#learning-progress .learn-tools > summary'); if (!await s.evaluate(e => e.parentElement.open)) await s.click(); }
-async function select(page, ids) { for (const id of ids) await page.locator(`#lesson [data-tile="${id}"]`).click(); }
-async function composition(page, transfer) {
-  await page.getByRole('button', { name: transfer ? '換例自己試' : '我讀完了，開始示範', exact: true }).click();
-  const sets = transfer ? [['1s#0','1s#1','1s#2','1s#3'], ['2m#0','3m#0','4m#0'], ['6p#0','7p#0','8p#0'], ['4z#0','4z#1','4z#2'], ['6z#0','6z#1','6z#2']] : [['1m#0','2m#0','3m#0'], ['4m#0','5m#0','6m#0'], ['1p#0','2p#0','3p#0'], ['7p#0','8p#0','9p#0'], ['5s#0','5s#1','5s#2']];
-  for (const ids of sets) { await select(page, ids); await page.getByRole('button', { name: '收成一組', exact: true }).click(); }
-  await select(page, transfer ? ['9m#0','9m#1'] : ['7z#0','7z#1']);
-  await page.getByRole('button', { name: '留作眼睛', exact: true }).click();
-  await page.getByRole('button', { name: /^示例B/ }).click();
+const others = { 'tw16:TW16-CLASSIC-v1:save': 'game-sentinel', 'tw16:practice:v1': 'hand-sentinel', 'tw16:review:v2': 'review-sentinel', 'tw16:trial:v1': 'trial-sentinel', 'tw16:learn:round:v1': 'round-sentinel', 'tw16:learn:middle:v1': 'middle-sentinel' };
+const seed = (page, data) => page.addInitScript(data => { for (const [k, v] of Object.entries(data)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v); }, data);
+const stored = page => page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? 'null'), LEARN_KEY);
+const values = page => page.evaluate(() => Object.fromEntries(Object.entries(localStorage)));
+const fits = page => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+/** 只做一件事：有發亮的就點發亮的，沒有就按繼續。完全不看題目也能走完。 */
+async function playLesson(page, lesson, act = b => b.click()) {
+  for (let i = 0; i < 150; i++) {
+    if (await page.locator('.finish').count()) return;
+    const glow = page.locator('.beat .glow');
+    await act(await glow.count() ? glow.first() : page.locator('[data-focus="story-next"]'));
+  }
+  throw new Error(`第${lesson}課走不完`);
 }
 
-test('三課示範與換例、含槓組牌、提示標記、重載與舊檔隔離', async ({ page }) => {
-  await seededPage(page);
-  await recognition(page, false); await recognition(page, true);
-  await page.getByRole('button', { name: '2. 摸牌、補花與打牌', exact: true }).click();
-  await round(page, false); await round(page, true);
-  await page.setViewportSize({ width: 320, height: 844 });
-  await page.getByRole('button', { name: '3. 五組牌加一對眼睛', exact: true }).click();
-  await composition(page, false); await composition(page, true);
-  await expect.poll(async () => (await course(page))?.lessons).toEqual([...Array.from({ length: 3 }, () => ({ read: true, guided: true, independent: true })),
-    ...Array.from({ length: 5 }, () => ({ read: false, guided: false, independent: false }))]);
-  await page.reload();
-  expect((await course(page)).lessons.slice(0, 3).every(p => p.independent)).toBe(true);
-  await expect(page.locator('#learning-progress')).toContainText('第3課：已閱讀 ✓');
-  expect(await page.evaluate(keys => Object.fromEntries(keys.map(k => [k, localStorage.getItem(k)])), Object.keys(otherSaves))).toEqual(otherSaves);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await openTools(page); page.once('dialog', d => d.accept());
-  await page.getByRole('button', { name: '重新建立新手進度', exact: true }).click();
-  await expect.poll(async () => (await course(page)).lessons.every(p => !p.read)).toBe(true);
-  await page.getByRole('button', { name: '換例自己試', exact: true }).click();
-  await page.getByRole('button', { name: '看提示', exact: true }).click();
-  await page.getByRole('button', { name: '選四筒', exact: true }).click();
-  await page.getByRole('button', { name: '下家（右側）', exact: true }).click();
-  await page.getByRole('button', { name: '不可以，字牌沒有連號順子', exact: true }).click();
-  await expect.poll(async () => (await course(page)).lessons[0]).toEqual({ read: true, guided: true, independent: false });
-  await page.getByRole('button', { name: '2. 摸牌、補花與打牌', exact: true }).click();
-  await round(page, true, true);
-  await expect.poll(async () => (await course(page)).lessons[1]).toEqual({ read: true, guided: true, independent: false });
+test('只點發亮的地方就能連續走完八課，集滿大三元；不動其他存檔，窄畫面不溢出', async ({ page }) => {
+  test.setTimeout(90_000); await page.emulateMedia({ reducedMotion: 'reduce' });
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  await seed(page, others); await page.setViewportSize({ width: 320, height: 844 }); await page.goto('/learn.html');
+  await expect(page.locator('#lesson-nav button')).toHaveCount(8); await expect(page.locator('.collection .back')).toHaveCount(17);
+  for (let i = 0; i < 8; i++) {
+    await expect(page.locator('#lesson h2')).toHaveText(`第${i + 1}課：${storyLessons[i].title}`);
+    await playLesson(page, i + 1, async b => { if (await page.locator('[data-focus="story-back"]').count()) await expect(b).toBeInViewport({ ratio: 1 }); await b.click(); }); expect(await fits(page), `第${i + 1}課`).toBe(true);
+    await expect.poll(async () => (await stored(page))?.lessons[i].guided).toBe(true);
+    if (i < 7) await page.getByRole('button', { name: `下一課：${storyLessons[i + 1].title}`, exact: true }).click();
+  }
+  await expect(page.locator('.finish h3')).toHaveText('大三元，胡啦！'); await expect(page.locator('.collection .back')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: '上桌打一場！', exact: true })).toHaveAttribute('href', './');
+  const after = await values(page); expect(Object.fromEntries(Object.keys(others).map(k => [k, after[k]]))).toEqual(others);
+  expect(Object.keys(after).sort()).toEqual([...Object.keys(others), LEARN_KEY].sort()); expect(errors).toEqual([]);
 });
-
-test('第2課摸到花時重按目前課程（滑鼠與鍵盤）：不確認、不回圖解，可補花完成；其他紀錄不變', async ({ page }) => {
-  const dialogs = []; page.on('dialog', d => { dialogs.push(d.message()); d.dismiss(); });
-  await seededPage(page);
-  const current = page.getByRole('button', { name: '2. 摸牌、補花與打牌', exact: true });
-  await current.click();
-  await page.getByRole('button', { name: '我讀完了，開始示範', exact: true }).click();
-  await page.getByRole('button', { name: '下家', exact: true }).click();
-  await page.getByRole('button', { name: '摸一張', exact: true }).click();
-  await expect(page.locator('#lesson')).toContainText('一般手牌 16 張 · 花 1 張');
-  await expect.poll(async () => (await course(page))?.lessons[1].read).toBe(true);
-  const before = await course(page);
-  await current.click();
-  await current.focus(); await page.keyboard.press('Enter');
-  await expect(current).toBeFocused(); await expect(current).toHaveAttribute('aria-current', 'step');
-  await expect(page.locator('#lesson')).toContainText('一般手牌 16 張 · 花 1 張');
-  await expect(page.getByRole('button', { name: '我讀完了，開始示範', exact: true })).toHaveCount(0);
-  expect(await course(page)).toEqual(before);
-  await page.getByRole('button', { name: '補花', exact: true }).click();
-  await expect(page.locator('#lesson')).toContainText('一般手牌 17 張');
-  await page.getByRole('group', { name: '教學手牌' }).getByRole('button').first().focus(); await page.keyboard.press('Enter');
-  await expect(page.locator('#lesson')).toContainText('一般手牌 16 張');
-  await page.getByRole('button', { name: '下家', exact: true }).click();
-  await expect.poll(async () => (await course(page)).lessons[1]).toEqual({ read: true, guided: true, independent: false });
-  expect((await course(page)).lessons.filter((_, i) => i !== 1)).toEqual(before.lessons.filter((_, i) => i !== 1));
-  expect(await page.evaluate(keys => Object.fromEntries(keys.map(k => [k, localStorage.getItem(k)])), Object.keys(otherSaves))).toEqual(otherSaves);
-  expect(dialogs).toEqual([]);
+test('每一步在 320 像素都不溢出，按鈕夠大，沒有錯答字樣', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 }); await page.goto('/learn.html');
+  for (const [i, lesson] of storyLessons.entries()) for (const j of lesson.beats.keys()) {
+    await page.evaluate(h => { location.hash = h; }, `#${i + 1}-${j + 1}`);
+    await expect(page.locator('.beat')).toHaveAttribute('aria-label', `第 ${j + 1} 步`); await expect(page.locator('#lesson h2')).toContainText(`第${i + 1}課`);
+    expect(await fits(page), `第${i + 1}課第${j + 1}步`).toBe(true);
+    expect(await page.locator('#lesson button:visible').evaluateAll(bs => bs.filter(b => b.getBoundingClientRect().height < 44).length), `第${i + 1}課第${j + 1}步`).toBe(0);
+    await expect(page.locator('.beat')).not.toContainText(/答對|答錯|再想想|第 \d+ 題/);
+  }
 });
-
-test('保存失敗保留本頁、重試；壞檔清除要確認，跨頁更新不覆蓋', async ({ page, context }) => {
-  await page.addInitScript(key => {
-    window.__failLearningWrite = true; const set = Storage.prototype.setItem;
-    Storage.prototype.setItem = function(k, v) { if (k === key && window.__failLearningWrite) throw new DOMException('Test quota', 'QuotaExceededError'); return set.call(this, k, v); };
-  }, LEARN_KEY);
-  await seededPage(page); await recognition(page, false);
-  await expect(page.locator('#save-notice')).toContainText('未能保存');
-  expect(await course(page)).toBeNull();
-  await expect(page.locator('#learning-progress')).toContainText('提示下完成 ✓');
-  const warningPending = page.waitForEvent('dialog');
-  const reload = page.evaluate(() => location.reload());
-  const warning = await warningPending; expect(warning.type()).toBe('beforeunload'); await warning.dismiss(); await reload;
-  await expect(page.locator('#learning-progress')).toContainText('提示下完成 ✓');
-  await page.evaluate(() => window.__failLearningWrite = false);
-  await page.getByRole('button', { name: '重試保存進度', exact: true }).click();
-  await expect.poll(async () => (await course(page))?.lessons[0].guided).toBe(true);
-  await page.evaluate(key => {
-    window.__pauseLearningLock = true; const request = navigator.locks.request.bind(navigator.locks);
-    navigator.locks.request = (name, options, callback) => request(name, options, async lock => {
-      if (name === key && window.__pauseLearningLock) await new Promise(resolve => window.__releaseLearningLock = resolve);
-      return callback(lock);
-    });
-  }, LEARN_KEY);
-  await openTools(page);
-  page.once('dialog', d => d.accept()); await page.getByRole('button', { name: '重新建立新手進度', exact: true }).click();
-  await expect(page.getByRole('button', { name: '1. 認牌與桌面', exact: true })).toBeDisabled();
-  await expect.poll(async () => page.evaluate(() => typeof window.__releaseLearningLock)).toBe('function');
-  await page.evaluate(() => { window.__pauseLearningLock = false; window.__releaseLearningLock(); });
-  await expect.poll(async () => (await course(page)).lessons.every(p => !p.read)).toBe(true);
-  await expect(page.getByRole('button', { name: '1. 認牌與桌面', exact: true })).toBeEnabled();
-  const second = await context.newPage(); await seededPage(second);
-  await page.getByRole('button', { name: '2. 摸牌、補花與打牌', exact: true }).click();
-  await page.getByRole('button', { name: '我讀完了，開始示範', exact: true }).click();
-  await expect(second.locator('#save-notice')).toContainText('另一頁');
-  const fresh = await course(page);
-  await second.getByRole('button', { name: '3. 五組牌加一對眼睛', exact: true }).click();
-  await second.getByRole('button', { name: '換例自己試', exact: true }).click();
-  expect(await course(second)).toEqual(fresh);
-  await expect(second.getByRole('button', { name: '重試保存進度', exact: true })).toBeDisabled();
-  second.once('dialog', d => d.dismiss()); await second.getByRole('button', { name: '重新讀取保存紀錄', exact: true }).click();
-  await expect(second.locator('#learning-progress')).toContainText('第3課：已閱讀 ✓');
-  second.once('dialog', d => d.accept()); await second.getByRole('button', { name: '重新讀取保存紀錄', exact: true }).click();
-  await expect(second.locator('#learning-progress')).toContainText('第3課：已閱讀 —');
-  await second.close();
-  const broken = '{"schemaVersion":999}';
-  await page.evaluate(({ key, broken }) => localStorage.setItem(key, broken), { key: LEARN_KEY, broken });
-  await page.reload();
-  await expect(page.locator('#save-notice')).toContainText('原檔已保留');
-  page.once('dialog', d => d.dismiss()); await page.getByRole('button', { name: '重新建立新手進度', exact: true }).click();
-  expect(await page.evaluate(key => localStorage.getItem(key), LEARN_KEY)).toBe(broken);
-  await page.evaluate(() => window.__failLearningWrite = false);
-  page.once('dialog', d => d.accept()); await page.getByRole('button', { name: '重新建立新手進度', exact: true }).click();
-  await expect.poll(async () => (await course(page))?.lessons?.every(p => !p.read)).toBe(true);
-  expect(await page.evaluate(keys => Object.fromEntries(keys.map(k => [k, localStorage.getItem(k)])), Object.keys(otherSaves))).toEqual(otherSaves);
-  const unreadable = await context.newPage();
-  await unreadable.addInitScript(key => {
-    const get = Storage.prototype.getItem;
-    Storage.prototype.getItem = function(k) { if (k === key) throw new DOMException('Test read failure', 'SecurityError'); return get.call(this, k); };
-  }, LEARN_KEY);
-  await unreadable.goto('/learn.html');
-  await expect(unreadable.locator('#save-notice')).toContainText('無法讀取');
-  await expect(unreadable.getByRole('button', { name: '重新建立新手進度', exact: true })).toBeDisabled();
-  await unreadable.getByRole('button', { name: '我讀完了，開始示範', exact: true }).click();
-  await expect(unreadable.getByRole('button', { name: '重試保存進度', exact: true })).toBeDisabled();
-  expect((await course(page)).lessons.every(p => !p.read)).toBe(true);
-  await unreadable.close();
+test('全程鍵盤：焦點自動落在下一個該按的地方', async ({ page }) => {
+  await page.goto('/learn.html'); await page.locator('[data-focus="story-next"]').focus();
+  await playLesson(page, 1, async b => { await expect(b).toBeFocused(); await page.keyboard.press('Enter'); });
+  await expect(page.locator('.finish h3')).toBeFocused();
 });
-
-test('次要工具預設收合、鍵盤可展開；重讀後保持展開與焦點；跨頁衝突自動展開救援，警告不收合', async ({ page, context }) => {
-  await seededPage(page);
-  const tools = page.locator('#learning-progress .learn-tools'), reread = page.getByRole('button', { name: '重新讀取保存紀錄', exact: true });
-  await expect(page.locator('#save-notice')).toBeVisible(); await expect(page.locator('#learning-progress .progress-list')).toBeVisible();
-  await expect(tools).not.toHaveAttribute('open', ''); await expect(reread).toBeHidden();
-  await expect(page.locator('#learning-round-save .learn-tools')).not.toHaveAttribute('open', '');
-  await tools.locator('summary').focus(); await page.keyboard.press('Enter');
-  await expect(reread).toBeVisible();
-  await page.keyboard.press('Tab'); await expect(reread).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(page.locator('#save-notice')).toContainText('已讀取');
-  await expect(tools).toHaveAttribute('open', ''); await expect(reread).toBeFocused();
-  const second = await context.newPage(); await seededPage(second);
-  const secondTools = second.locator('#learning-progress .learn-tools'), roundTools = second.locator('#learning-round-save .learn-tools');
-  await expect(secondTools).not.toHaveAttribute('open', ''); await expect(roundTools).not.toHaveAttribute('open', '');
-  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [LEARN_KEY, encodeLearningProgress(markLesson(emptyProgress(), 2, 'read'))]);
-  await expect(second.locator('#save-notice')).toContainText('另一頁已更動學習進度');
-  await expect(secondTools).toHaveAttribute('open', '');
-  await second.getByRole('button', { name: '重新讀取保存紀錄', exact: true }).focus();
-  await expect(second.getByRole('button', { name: '重新讀取保存紀錄', exact: true })).toBeFocused();
-  await page.evaluate(key => localStorage.setItem(key, '{broken-round'), ROUND_KEY);
-  await expect(second.locator('#round-notice')).toContainText('另一頁已變更或清除第7–8課續學點');
-  await expect(roundTools).toHaveAttribute('open', '');
-  await expect(second.getByRole('button', { name: '重新讀取續學點', exact: true })).toBeVisible();
-  await second.close();
+test('重新整理回到同一步；壞網址不出錯；兩條路都點開看才往下；跳課不用確認', async ({ page }) => {
+  await page.goto('/learn.html#8-6'); await page.reload(); await expect(page.locator('.beat')).toHaveAttribute('aria-label', '第 6 步');
+  await page.getByRole('button', { name: '看「過」會發生什麼', exact: true }).click(); await expect(page.locator('.peek')).toContainText('50 分'); await expect(page.getByRole('button', { name: '繼續', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: '看「自摸」怎麼收錢', exact: true }).click(); await page.getByRole('button', { name: '繼續', exact: true }).click(); await expect(page.locator('.beat')).toHaveAttribute('aria-label', '第 7 步');
+  await page.getByRole('button', { name: /^第3課/ }).click(); await expect(page).toHaveURL(/#3-1$/);
+  await page.goto('/learn.html#9-99'); await expect(page.locator('#lesson h2')).toContainText('第1課');
+  await page.evaluate(() => { location.hash = '#2-99'; }); await expect(page.locator('.beat')).toHaveAttribute('aria-label', '第 6 步');
 });
-
-for (const failure of ['read-error', 'broken', 'future']) test(`重讀${failure}保留本頁未存進度及離頁提醒，修復後才採用保存紀錄`, async ({ page }) => {
-  const original = encodeLearningProgress(markLesson(emptyProgress(), 0, 'read'));
-  const bad = failure === 'broken' ? '{broken' : JSON.stringify({ ...emptyProgress(), schemaVersion: 3 });
-  await page.addInitScript(({ key, original }) => {
-    if (localStorage.getItem(key) === null) localStorage.setItem(key, original);
-    window.__failLearningRead = false; window.__failLearningWrite = true;
-    const get = Storage.prototype.getItem, set = Storage.prototype.setItem;
-    Storage.prototype.getItem = function(k) { if (k === key && window.__failLearningRead) throw new DOMException('Test read failure', 'SecurityError'); return get.call(this, k); };
-    Storage.prototype.setItem = function(k, v) { if (k === key && window.__failLearningWrite) throw new DOMException('Test quota', 'QuotaExceededError'); return set.call(this, k, v); };
-  }, { key: LEARN_KEY, original });
-  await seededPage(page); await recognition(page, false);
-  await expect(page.locator('#save-notice')).toContainText('未能保存');
-  await expect(page.locator('.progress-list')).toContainText('第1課：已閱讀 ✓ · 提示下完成 ✓');
-  const memory = await page.locator('.progress-list').innerText();
-  await page.evaluate(({ key, bad, failure }) => {
-    if (failure === 'read-error') window.__failLearningRead = true;
-    else { window.__failLearningWrite = false; localStorage.setItem(key, bad); window.__failLearningWrite = true; }
-  }, { key: LEARN_KEY, bad, failure });
-  await openTools(page); page.once('dialog', d => d.accept()); await page.getByRole('button', { name: '重新讀取保存紀錄', exact: true }).click();
-  expect(await page.locator('.progress-list').innerText()).toBe(memory);
-  await expect(page.locator('#save-notice')).toContainText('本頁紀錄仍保留');
-  await expect(page.getByRole('button', { name: '重試保存進度', exact: true })).toBeDisabled();
-  const stored = await page.evaluate(key => {
-    const failed = window.__failLearningRead; window.__failLearningRead = false;
-    const value = localStorage.getItem(key); window.__failLearningRead = failed; return value;
-  }, LEARN_KEY);
-  expect(stored).toBe(failure === 'read-error' ? original : bad);
-  const pending = page.waitForEvent('dialog'), reload = page.evaluate(() => location.reload());
-  const warning = await pending; expect(warning.type()).toBe('beforeunload'); await warning.dismiss(); await reload;
-  expect(await page.locator('.progress-list').innerText()).toBe(memory);
-  await page.evaluate(({ key, original }) => {
-    window.__failLearningRead = false; window.__failLearningWrite = false;
-    localStorage.setItem(key, original); window.__failLearningWrite = true;
-  }, { key: LEARN_KEY, original });
-  page.once('dialog', d => d.accept()); await page.getByRole('button', { name: '重新讀取保存紀錄', exact: true }).click();
-  await expect(page.locator('.progress-list')).toContainText('第1課：已閱讀 ✓ · 提示下完成 —');
-  await expect(page.locator('#save-notice')).toContainText('已讀取');
-  await page.reload(); expect((await course(page)).lessons[0]).toEqual({ read: true, guided: false, independent: false });
-  expect(await page.evaluate(keys => Object.fromEntries(keys.map(k => [k, localStorage.getItem(k)])), Object.keys(otherSaves))).toEqual(otherSaves);
+test('舊的完成紀錄照算並保留原值；跳著上時提醒還差哪一課；音效設定記得住', async ({ page }) => {
+  let p = emptyProgress(); for (const i of [0, 1, 3, 4, 5, 6]) p = markLesson(p, i, 'independent');
+  await seed(page, { [LEARN_KEY]: encodeLearningProgress(p) }); await page.goto('/learn.html');
+  await expect(page.locator('#lesson h2')).toContainText('第3課'); await expect(page.locator('#learning-progress')).toContainText('已完成 6／8 課');
+  await page.getByRole('button', { name: '音效：開', exact: true }).click(); await page.goto('/learn.html#8-8'); await expect(page.getByRole('button', { name: '音效：關', exact: true })).toBeVisible();
+  await page.locator('[data-focus="story-next"]').click(); await expect(page.locator('.teaser')).toContainText('還差第3課');
+  await expect.poll(async () => (await stored(page)).lessons[7]).toEqual({ read: true, guided: true, independent: false });
+  expect((await stored(page)).lessons[0]).toEqual({ read: true, guided: false, independent: true });
+  await page.getByRole('button', { name: '去第3課', exact: true }).click(); await expect(page.locator('#lesson h2')).toContainText('第3課');
+});
+test('舊三課紀錄可帶入，原檔不動', async ({ page }) => {
+  const old = JSON.stringify({ schemaVersion: 1, courseVersion: LEGACY_COURSE_VERSION, rulesVersion: 'TW16-CLASSIC-v1', lessons: [{ read: true, guided: true, independent: false }, { read: true, guided: false, independent: false }, { read: false, guided: false, independent: false }] });
+  await seed(page, { [LEGACY_LEARN_KEY]: old }); await page.goto('/learn.html');
+  await page.getByRole('button', { name: '帶入舊進度', exact: true }).click(); await expect(page.locator('#learning-progress')).toContainText('已完成 1／8 課');
+  expect((await values(page))[LEGACY_LEARN_KEY]).toBe(old); expect((await stored(page)).lessons[1]).toEqual({ read: true, guided: false, independent: false });
+});
+test('保存失敗可重試且離開前提醒；別頁更新與壞檔都不覆寫，重新收集要確認', async ({ page, context }) => {
+  await page.goto('/learn.html#1-9');
+  await page.evaluate(key => { const set = Storage.prototype.setItem; window.restore = () => { Storage.prototype.setItem = set; }; Storage.prototype.setItem = function (k, v) { if (k === key) throw new DOMException('quota', 'QuotaExceededError'); return set.call(this, k, v); }; }, LEARN_KEY);
+  await playLesson(page, 1); await expect(page.locator('#save-notice')).toContainText('沒有保存成功');
+  const guarded = () => page.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); dispatchEvent(e); return e.defaultPrevented; });
+  expect(await guarded()).toBe(true);
+  await page.evaluate(() => window.restore()); await page.getByRole('button', { name: '再存一次', exact: true }).click();
+  await expect(page.locator('#save-notice')).toHaveText('已保存。'); expect(await guarded()).toBe(false);
+  const other = await context.newPage(); await other.goto('/'); const newer = encodeLearningProgress(markLesson(emptyProgress(), 4, 'guided'));
+  await other.evaluate(({ key, newer }) => localStorage.setItem(key, newer), { key: LEARN_KEY, newer });
+  await expect(page.locator('#save-notice')).toContainText('另一個分頁');
+  await page.evaluate(() => { location.hash = '#2-6'; }); await page.getByRole('button', { name: '完成這一課！', exact: true }).click();
+  await expect(page.locator('.finish')).toBeVisible(); expect((await values(page))[LEARN_KEY]).toBe(newer);
+  await page.evaluate(key => localStorage.setItem(key, '{broken'), LEARN_KEY); page.on('dialog', d => d.accept()); await page.reload();
+  await expect(page.locator('#save-notice')).toContainText('進度壞了'); expect((await values(page))[LEARN_KEY]).toBe('{broken');
+  await page.getByRole('button', { name: '重新開始收集', exact: true }).click(); await expect.poll(async () => (await stored(page).catch(() => null))?.lessons.every(l => !l.guided)).toBe(true);
+});
+for (const kind of ['帶入舊進度', '重新開始收集']) test(`${kind}等待寫入時課程先停住，期間不會弄丟完課紀錄`, async ({ page }) => {
+  const old = JSON.stringify({ schemaVersion: 1, courseVersion: LEGACY_COURSE_VERSION, rulesVersion: 'TW16-CLASSIC-v1', lessons: Array.from({ length: 3 }, () => ({ read: true, guided: true, independent: false })) });
+  if (kind === '帶入舊進度') await seed(page, { [LEGACY_LEARN_KEY]: old });
+  await page.addInitScript(() => { const request = LockManager.prototype.request, gate = new Promise(r => { window.release = r; }); LockManager.prototype.request = async function (...args) { await gate; return request.apply(this, args); }; });
+  page.on('dialog', d => d.accept()); await page.goto('/learn.html#8-8');
+  if (kind === '重新開始收集') await page.getByText('進度工具', { exact: true }).click();
+  await page.getByRole('button', { name: kind, exact: true }).click();
+  await expect(page.locator('#lesson')).toHaveJSProperty('inert', true);
+  await page.locator('[data-focus="story-next"]').click({ force: true, timeout: 1000 }).catch(() => {}); await expect(page.locator('.beat')).toBeVisible();
+  await page.evaluate(() => window.release()); await expect(page.locator('#lesson')).toHaveJSProperty('inert', false);
+  await page.locator('[data-focus="story-next"]').click(); await expect.poll(async () => (await stored(page))?.lessons[7].guided).toBe(true);
+  expect((await stored(page)).lessons.filter(l => l.guided).length).toBe(kind === '帶入舊進度' ? 4 : 1);
+});
+test('保存還沒寫完時按重新讀取，不會把完課紀錄換回舊的', async ({ page }) => {
+  await page.addInitScript(() => { const request = LockManager.prototype.request, gate = new Promise(r => { window.release = r; }); LockManager.prototype.request = async function (...args) { await gate; return request.apply(this, args); }; });
+  page.on('dialog', d => d.accept()); await page.goto('/learn.html#8-8'); await page.locator('[data-focus="story-next"]').click(); await expect(page.locator('.finish')).toBeVisible();
+  await page.getByText('進度工具', { exact: true }).click(); await page.getByRole('button', { name: '重新讀取', exact: true }).click(); await expect(page.locator('#learning-progress')).toContainText('已完成 1／8 課');
+  await page.evaluate(() => window.release()); await expect(page.locator('#save-notice')).toHaveText('已保存。'); expect((await stored(page)).lessons[7].guided).toBe(true);
 });

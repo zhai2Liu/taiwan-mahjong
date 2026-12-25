@@ -24,22 +24,13 @@ test('靜態牌面有圖片名稱，海底可讀、暗槓不揭牌種，未更�
   expect(JSON.parse(await page.evaluate(key => localStorage.getItem(key), key)).game).toEqual(game);
 });
 
-for (const colorScheme of ['light', 'dark']) test(`強制色彩${colorScheme}下已選牌與鍵盤焦點可分辨，選取不改尺寸、空白鍵可取消`, async ({ page }) => {
+for (const colorScheme of ['light', 'dark']) test(`強制色彩${colorScheme}下，發亮的牌與鍵盤焦點仍可分辨`, async ({ page }) => {
   await page.emulateMedia({ forcedColors: 'active', colorScheme });
-  await page.goto('/learn.html');
-  await page.getByRole('button', { name: '3. 五組牌加一對眼睛', exact: true }).click();
-  await page.getByRole('button', { name: '我讀完了，開始示範', exact: true }).click();
-  const first = page.locator('[data-tile="1m#0"]'), second = page.locator('[data-tile="2m#0"]');
-  const before = await first.boundingBox();
-  await first.click(); await page.keyboard.press('Tab'); await expect(second).toBeFocused();
-  await expect(first).toHaveAttribute('aria-pressed', 'true'); await expect(second).toHaveAttribute('aria-pressed', 'false');
-  const cue = control => control.evaluate(e => { const c = getComputedStyle(e); return { border: c.borderTopStyle, width: c.borderTopWidth, outline: c.outlineStyle, outlineWidth: c.outlineWidth }; });
-  const selected = await cue(first), unselected = await cue(second);
-  expect([selected.border, selected.width]).not.toEqual([unselected.border, unselected.width]);
-  expect(unselected.outline).not.toBe('none'); expect(parseFloat(unselected.outlineWidth)).toBeGreaterThan(0);
-  const after = await first.boundingBox(); expect(after.width).toBe(before.width); expect(after.height).toBe(before.height);
-  await page.keyboard.press('Shift+Tab'); await expect(first).toBeFocused(); await page.keyboard.press('Space');
-  await expect(first).toHaveAttribute('aria-pressed', 'false');
-  const cleared = await cue(first); expect([cleared.border, cleared.width]).toEqual([unselected.border, unselected.width]);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.goto('/learn.html#1-3');
+  const tap = page.getByRole('button', { name: '點七萬', exact: true }), plain = page.locator('.hand .learn-tile').first();
+  const cue = e => { const c = getComputedStyle(e); return { border: c.borderTopStyle, outline: c.outlineStyle }; };
+  expect((await tap.evaluate(cue)).border).not.toBe((await plain.evaluate(cue)).border);
+  await tap.focus(); await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Tab'); await expect(tap).toBeFocused();
+  expect((await tap.evaluate(cue)).outline).not.toBe('none');
+  await page.keyboard.press('Space'); await expect(page.getByRole('button', { name: '點四筒', exact: true })).toBeFocused(); await expect(page.locator('.board .grouped-tiles')).toContainText('七萬');
 });

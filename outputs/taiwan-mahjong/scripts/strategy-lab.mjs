@@ -73,17 +73,18 @@ const jobs = {
   value({ from, to, weights, policy, explore }) {
     const out = { win: [], risk: [], ownTai: [], selfDraw: [] };
     for (let seed = from; seed < to; seed++) {
-      const legacy = legacyPolicy(seed), random = rng(seed), rows = [], odd = random() < explore ? Math.floor(random() * 14) : -1; let turn = 0;
+      const legacy = legacyPolicy(seed), random = rng(seed), rows = [], odd = random() < explore ? Math.floor(random() * 18) : -1; let turn = 0;
       const end = playHand(seed, (o, seat) => {
         if (seat !== 0) return legacy(o, seat);
         const report = evaluateStrategy(o, weights);
         let intent = policy === 'balanced' ? chooseBalanced(o, weights, report) : legacy(o, seat);
+        // 吃碰也要探索：該叫卻過的局面平常幾乎不會出現，不收就學不到過牌的真實結果。
+        if (report && ['DISCARD', 'PASS', 'CHI', 'PON'].includes(intent.type) && turn++ === odd) { intent = report.options[Math.floor(random() * report.options.length)].intent; rows.length = 0; }
         if (!report || !['DISCARD', 'PASS'].includes(intent.type)) return intent;
-        if (intent.type === 'DISCARD' && turn++ === odd) { intent = report.options[Math.floor(random() * report.options.length)].intent; rows.length = 0; }
         const option = report.options.find(x => x.type === intent.type && (!x.kind || x.kind === kindOf(intent.tileId)));
         if (!option) return intent;
         const hand = o.self.concealed.filter(t => t !== intent.tileId).map(kindOf), nearer = option.kind ? 4 : (4 - o.lastDiscard.seat) % 4;
-        rows.push([intent.tileId, option, stateFeatures(o, hand, o.self.melds, option, report.opponents.reduce((n, p) => n + p.tenpai, 0), option.safeLeft, (o.available + 4 - nearer) / 4), o.available]);
+        rows.push([intent.tileId, option, stateFeatures(o, hand, o.self.melds, option, report.opponents.reduce((n, p) => n + p.tenpai, 0), option.safeLeft, (o.available + 4 - nearer) / 4, !option.kind), o.available]);
         return intent;
       });
       const won = end.winner === 0, lost = end.delta[0] < 0, ron = end.source === 'ron' || end.source === 'robKong';
@@ -220,7 +221,7 @@ if (!isMainThread) {
     const widths = { tenpai: 8, waitHonor: 6, waitSuited: 13, oppTai: 8 }, W = {}, rows = {};
     for (const [k, n] of Object.entries(widths)) { const f = simple(read[k], n, k !== 'oppTai'); W[k] = f.w; rows[k] = f.rows; }
     console.log(`讀牌模型 ${ms(start)}；硬安全證明核對 ${read.counters.proofs} 次，反例 0`, rows);
-    Object.assign(W, { win: Array.from({ length: 5 }, () => Array(6).fill(0)), laterDealIn: Array(10).fill(0), oppSelfDraw: Array(10).fill(0), ownTai: Array(10).fill(0), selfDrawShare: [0.25, 0.25] });
+    Object.assign(W, { win: Array.from({ length: 5 }, () => Array(8).fill(0)), laterDealIn: Array(12).fill(0), oppSelfDraw: Array(12).fill(0), ownTai: Array(10).fill(0), selfDrawShare: [0.25, 0.25] });
     // 第 0 輪以牌效打法起步，之後用均衡打法自己的牌局重擬，讓「後續」對應實際建議的打法。
     for (let round = 0; round < 3; round++) {
       start = performance.now();
@@ -228,10 +229,10 @@ if (!isMainThread) {
       // 進牌多、剩餘巡數多不應降低胡牌率；樣本若因相關性擬出負號，就拿掉該特徵重擬。
       W.win = Array.from({ length: 5 }, (_, b) => {
         const drop = new Set();
-        for (;;) { const { w } = fit(v.win, 8, 1, 6, 7, true, at => v.win[at] === b, drop), bad = [1, 2].find(i => w[i] < 0); if (bad === undefined) return w; drop.add(bad); }
+        for (;;) { const { w } = fit(v.win, 10, 1, 8, 9, true, at => v.win[at] === b, drop), bad = [1, 2].find(i => w[i] < 0); if (bad === undefined) return w; drop.add(bad); }
       });
-      W.laterDealIn = fit(v.risk, 12, 0, 10, 10, true).w; W.oppSelfDraw = fit(v.risk, 12, 0, 10, 11, true).w;
-      const tai = simple(v.ownTai, 10, false); W.ownTai = tai.w; rows.value = v.risk.length / 12; rows.ownTai = tai.rows;
+      W.laterDealIn = fit(v.risk, 14, 0, 12, 12, true).w; W.oppSelfDraw = fit(v.risk, 14, 0, 12, 13, true).w;
+      const tai = simple(v.ownTai, 10, false); W.ownTai = tai.w; rows.value = v.risk.length / 14; rows.ownTai = tai.rows;
       W.selfDrawShare = [0, 1].map(c => { let n = 0, k = 0; for (let i = 0; i < v.selfDraw.length; i += 2) if (v.selfDraw[i] === c) { n++; k += v.selfDraw[i + 1]; } return Number((k / n).toFixed(4)); });
       console.log(`局面價值第 ${round + 1} 輪 ${ms(start)}`, { rows: rows.value, wins: rows.ownTai });
     }

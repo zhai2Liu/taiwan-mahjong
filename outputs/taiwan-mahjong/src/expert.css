@@ -1,0 +1,24 @@
+/* 老手數據：頁首、卡片沿用 training.css，這裡只放圖表。 */
+@import './training.css';
+html{scroll-padding:12px 0 24px}
+.trial-page-header nav{margin:0;gap:4px 20px}
+#expert .trial-question{margin-bottom:24px}
+.expert-list{margin:12px 0 0;padding:0;list-style:none;counter-reset:n}.expert-list li{counter-increment:n;display:grid;grid-template-columns:2em 11em minmax(0,1fr);gap:4px 8px;padding:10px 0;border-top:1px solid #e3e0cf;font-size:15px}
+.expert-list li::before{content:counter(n);color:#58695f;font-variant-numeric:tabular-nums}.expert-list a{font-weight:650}
+.trial-question .expert-lesson{font-size:18px;font-weight:650;line-height:1.6;margin:8px 0 16px;max-width:44em}
+.expert-charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:28px 40px;align-items:start}.expert-chart{min-width:0;overflow-x:auto}.expert-chart table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.expert-chart caption{text-align:left;font-size:14px;color:#40584b;padding-bottom:8px}
+.expert-chart th{font-weight:400;font-size:14px;text-align:left}.expert-chart thead th{font-size:12px;color:#58695f;padding:4px 0}
+.expert-bars td,.expert-bars tbody th{padding:5px 0;border-top:1px solid #efeddf}.expert-bars tbody th{width:12em;padding-right:12px}
+.expert-bars :is(td,th):nth-child(n+3){text-align:right;white-space:nowrap;padding-left:12px;font-size:14px;width:1%}.expert-bars td:last-child{color:#58695f;font-size:12px}
+.expert-bars small{display:inline-block;margin-left:6px;font-size:12px;color:#58695f}.expert-bars .expert-group{padding-top:16px;font-weight:650;border-top:0}
+.expert-plot{position:relative;height:24px;min-width:80px}.expert-plot span{position:absolute}
+.expert-bar{top:6px;height:12px;border-radius:0 4px 4px 0;background:#1f6fb5}.expert-bar.is-left{border-radius:4px 0 0 4px}.expert-bar.is-worse{background:#c05a1e}.expert-bar.is-even{background:#a9b0a6}
+.expert-range{top:11px;height:2px;background:#203d32;box-shadow:0 0 0 1px #fffef9}.expert-zero{top:0;bottom:0;width:1px;background:#8b978d}
+.expert-heat{table-layout:fixed;border-spacing:2px;border-collapse:separate!important}.expert-heat :is(td,thead th:not(:first-child)){text-align:center}
+.expert-heat td{padding:8px 2px;border-radius:4px;background:color-mix(in oklab,#e2915f var(--depth,0%),#fbf4ea);color:#17291f}.expert-heat :is(strong,small){display:block}.expert-heat small{font-size:12px}
+.expert-key{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:13px}.expert-key i{display:inline-block;width:14px;height:12px;margin-right:6px;border-radius:0 4px 4px 0;vertical-align:-1px;background:#1f6fb5}.expert-key .is-worse{background:#c05a1e}.expert-key .is-even{background:#a9b0a6}
+.expert-notes{margin:12px 0 0;padding-left:1.3em;font-size:14px;color:#40584b}
+.expert-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:640px){main{padding-inline:16px}.trial-question{padding:20px 14px}.expert-list li{grid-template-columns:1.6em minmax(0,1fr)}.expert-list span{grid-column:2}.expert-bars tbody th{width:7em;padding-right:8px}.expert-bars td:nth-child(3) small{display:block;margin:0}.expert-bars :is(td,th):nth-child(n+3){padding-left:8px}.expert-heat :is(th,strong){font-size:13px}}
+@media(forced-colors:active){.expert-bar,.expert-key i{forced-color-adjust:none}.expert-range,.expert-zero{background:CanvasText;forced-color-adjust:none}}
