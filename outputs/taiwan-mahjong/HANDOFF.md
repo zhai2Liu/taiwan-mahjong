@@ -40,7 +40,7 @@ PR：分支 claude/defect-fix-20261225，接在 claude/merge-courses-expert-2026
 
 ## 課程重編交接（2026-12-25）
 改了什麼：第1–8課圖解全部重寫成分段白話教材（任務、完成條件與保存鍵不變）；新增 middle.html 中手課程第9–18課，共十課六十題，進度存在新鍵 `tw16:learn:middle:v1`；首頁加入口。
-PR：和老手數據、量化模型tw16-balance-3一起由分支 claude/release-20261226 發布，合併與部署結果見該分支的PR。
+PR：已隨 [PR #52](https://github.com/zhai2Liu/taiwan-mahjong/pull/52) 合併發布。
 結果：可計算的答案由 test/course-content.test.mjs 用正式引擎核對；Node、建置及瀏覽器回歸通過。
 未驗證：真人是否讀得懂、實體手機／Safari；攻守與安全牌的情境題屬教學原則，沒有逐題模擬。 Codex 已獨立驗收課程內容：第一輪指出第15課張數說明錯誤與第14課碰碰胡例子少一組，修正後複驗通過。
 下一步：使用者試讀後回饋。

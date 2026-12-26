@@ -35,7 +35,8 @@ test('老手數據：聽口、聽牌時間的結論由數字撐得住', () => {
 });
 
 test('老手數據：對手聽牌、危險牌、吃碰的結論由數字撐得住', () => {
-  for (const r of [1, 2, 3]) for (const m of [1, 2, 3]) assert.ok(at(`tenpai|${m}|${r}`).value > at(`tenpai|${m - 1}|${r}`).value); assert.ok(at('tenpai|0|3').value < 0.5 && at('tenpai|3|1').value > 0.8);
+  for (const r of [1, 2, 3]) { for (const m of [1, 3]) assert.ok(above(at(`tenpai|${m}|${r}`), at(`tenpai|${m - 1}|${r}`))); assert.ok(!above(at(`tenpai|1|${r}`), at(`tenpai|2|${r}`))); } // 亮三組不比兩組低；打過 9 張以後兩者差不多。
+  for (const r of [2, 3]) assert.ok(Math.abs(at(`tenpai|2|${r}`).value - at(`tenpai|1|${r}`).value) < 0.05); assert.ok(at('tenpai|0|3').value < 0.5 && at('tenpai|3|1').value > 0.8);
   const [low, mid, high, top] = PUSH.cells[2]; // 差兩張以上：5% 以下小賺、5～10% 分不出、10% 以上虧。
   assert.ok(low.gain - low.margin > 0 && low.gain < 1.5); assert.ok(Math.abs(mid.gain) < mid.margin); for (const c of [high, top]) assert.ok(c.gain + c.margin < 0);
   const { middle, plain, suji, sameSuit, ownDiscard, fewLeft } = PUSH.danger;
