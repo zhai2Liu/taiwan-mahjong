@@ -45,7 +45,7 @@ test('舊的「自己試」紀錄照算並保留；壞檔不覆寫，重新收�
   await page.goto('/middle.html'); await page.evaluate(([k, v]) => localStorage.setItem(k, v), [MIDDLE_KEY, encodeMiddle(old)]); await page.reload();
   await expect(page.locator('#lesson h2')).toContainText('第10課'); await expect(page.locator('#learning-progress')).toContainText('已完成 1／10 課');
   await play(page); await expect.poll(async () => (await saved(page))[1].guided).toBe(true); expect((await saved(page))[0]).toEqual(old[0]);
-  const other = await context.newPage(), newer = encodeMiddle(old.map((p, i) => i === 5 ? { read: true, guided: true, independent: false } : p)); await other.goto('/'); await other.evaluate(([k, v]) => localStorage.setItem(k, v), [MIDDLE_KEY, newer]);
+  const other = await context.newPage(), newer = encodeMiddle(old.map((p, i) => i === 5 ? { read: true, guided: true, independent: false } : p)); await other.goto('/'); await other.evaluate(([k, v]) => localStorage.setItem(k, v), [MIDDLE_KEY, newer]); await page.bringToFront(); // 玩家會切回這頁才操作；留在背景分頁點擊，偶爾會卡到逾時。
   await expect(page.locator('#save-notice')).toContainText('另一個分頁'); await page.evaluate(() => { location.hash = '#11-1'; }); await play(page); expect(await raw(page)).toBe(newer);
   page.on('dialog', d => d.accept()); await page.evaluate(k => localStorage.setItem(k, '{broken'), MIDDLE_KEY); await page.reload();
   await expect(page.locator('#save-notice')).toContainText('原本的內容沒有動'); await play(page); expect(await raw(page)).toBe('{broken');
