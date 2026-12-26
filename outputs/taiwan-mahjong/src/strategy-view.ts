@@ -1,6 +1,7 @@
 import { node, tile, tileName } from './view.js';
 import { SAME_SCORE, breakEvenDealIn, type Option, type SafetyTag, type StrategyReport } from './strategy.js';
 import { kindOf } from './tiles.js';
+import { listeningDistance } from './terms.js';
 import type { Seat } from './model.js';
 
 export const stanceNames: Record<StrategyReport['stance'], string> = { attack: '進攻', balance: '攻守兼顧', defend: '防守', aligned: '攻守一致' };
@@ -96,12 +97,24 @@ function safety(o: Option, own: Seat): string {
   for (const r of o.risks) groups.set(r.tag, [...groups.get(r.tag) ?? [], seatName(r.seat, own)]);
   return `打${tileName(o.kind)}的安全性：${[...groups].map(([tag, seats]) => `對${seats.length === 3 ? '三家' : seats.join('、')}，${safetyReasons[tag]}`).join('；')}。`;
 }
-/** 純文字推理，2–4 句：和誰比、放槍率門檻、為什麼安全或危險、之後的退路。 */
+/** 進攻好壞在牌桌上數得出來的部分：離聽牌幾張、有效牌剩幾張、進了之後還剩幾張。 */
+const after = (o: Option): string | null => typeof o.next !== 'number' || !o.improving ? null : o.shanten === 1 ? `聽牌後平均約剩 ${o.next.toFixed(1)} 張能胡` : `再進一步後平均約剩 ${o.next.toFixed(0)} 張有效牌`;
+function shape(report: StrategyReport, o: Option): string | null {
+  const { balanced, options } = report, near = (x: Option) => x.id !== o.id && x.winRate > 0;
+  // 均衡建議和「數起來最好的另一張」比；其他選擇和均衡建議比。
+  const other = o.id !== balanced.id ? balanced : options.filter(near).reduce<Option | null>((a, b) => !a || b.shanten < a.shanten || b.shanten === a.shanten && b.improving > a.improving ? b : a, null);
+  if (!other || !o.winRate || !other.winRate) return null;
+  if (o.shanten !== other.shanten) return `${quoted(o)}後${listeningDistance(o.shanten)}，${quoted(other)}後${listeningDistance(other.shanten)}。`;
+  const [a, b] = [after(o), after(other)], say = (x: Option, next: string | null) => `${quoted(x)}有效牌 ${x.improving} 張${next ? `，${next}` : ''}`;
+  const more = o.improving - other.improving, deeper = a && b ? o.next! - other.next! : 0;
+  return `${say(o, a)}；${say(other, b)}。${more * deeper < 0 && Math.abs(deeper) >= 0.5 ? '進得快和聽得好，這兩張不能兼得。' : ''}`;
+}
+/** 純文字推理，2–5 句：和誰比、放槍率門檻、進攻差在哪、為什麼安全或危險、之後的退路。 */
 export function strategyReason(report: StrategyReport, option: Option, own: Seat): string[] {
   const pass = report.options.find(o => o.type === 'PASS');
   const last = option.kind && option.type !== 'DISCARD' && pass?.closed && !option.closed ? `${option.type === 'CHI' ? '吃' : '碰'}了會失去門清，預估得分已把少掉的台數算進去。`
     : option.type === 'DISCARD' ? option.safeLeft ? `打完後手上約有 ${option.safeLeft} 張相對安全的牌，之後要退守還有得打。` : '打完後手上沒有相對安全的牌，之後被逼急時較難退守。' : null;
-  return [compared(report, option), threshold(report, option), safety(option, own), last].filter(s => s !== null);
+  return [compared(report, option), threshold(report, option), shape(report, option), safety(option, own), last].filter(s => s !== null);
 }
 
 function reasonList(title: string, reasons: string[]): HTMLElement {
@@ -133,7 +146,9 @@ function compareTable(report: StrategyReport): HTMLElement {
     th.append(node('span', '', fullName(option))); return th;
   })]));
   const body = node('tbody');
-  const rows: [string, (o: Option) => string][] = [['胡牌率', o => percent(o.winRate)], ['胡了約拿', o => points(o.winPoints)],
+  const counted: [string, (o: Option) => string][] = alive ? [['離聽牌', o => o.shanten <= 0 ? '已聽牌' : `差 ${o.shanten} 張`], ['有效牌', o => `${o.improving} 張`]] : [];
+  if (alive && shown.some(({ option }) => after(option))) counted.push(['進了之後', o => !after(o) ? '—' : `約剩 ${o.next!.toFixed(o.shanten === 1 ? 1 : 0)} 張`]);
+  const rows: [string, (o: Option) => string][] = [...counted, ['胡牌率', o => percent(o.winRate)], ['胡了約拿', o => points(o.winPoints)],
     ['這張放槍率', dealInText], ['淨期望分', o => strategyScore(o.net)]];
   for (const [label, value] of rows) {
     const row = node('tr'); row.append(cell('th', label, 'row'));

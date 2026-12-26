@@ -4,7 +4,7 @@
 
 ![專案合成牌例：中央海底、手牌與吃碰選項](outputs/taiwan-mahjong-showcase/01-table.jpg)
 
-**[立即遊玩](https://zhai2liu.github.io/taiwan-mahjong/) · [新手課程](https://zhai2liu.github.io/taiwan-mahjong/learn.html) · [決策題](https://zhai2liu.github.io/taiwan-mahjong/training.html) · [每手推敲](https://zhai2liu.github.io/taiwan-mahjong/strategy.html)**
+**[立即遊玩](https://zhai2liu.github.io/taiwan-mahjong/) · [新手課程](https://zhai2liu.github.io/taiwan-mahjong/learn.html) · [中手課程](https://zhai2liu.github.io/taiwan-mahjong/middle.html) · [決策題](https://zhai2liu.github.io/taiwan-mahjong/training.html) · [每手推敲](https://zhai2liu.github.io/taiwan-mahjong/strategy.html) · [老手數據](https://zhai2liu.github.io/taiwan-mahjong/expert.html)**
 
 竹影牌室採用一致的六頁介面。對戰選「即時輔助」時，金框與箭頭標示教練建議，單點其他手牌即可比較，雙擊才打出。
 
@@ -33,6 +33,7 @@
 
 「每手推敲」先讓玩家自己判斷態勢與選擇，再揭曉最攻、均衡、最守三種打法的胡牌率、放槍率與淨期望分，並說明放槍率低於多少才值得打。對戰教練與局後檢討使用同一套量化。
 「精選實戰」從 30,000 局挑出 25 局，公開其中一家的手牌，停在關鍵抉擇解說牌效與攻守，並列出主題手每個作答選項重洗牌山 1,000 次的胡牌率、放槍率與得失。頁面開頭另有兩條用同一副牌實測出來的通則：該衝還是該退、該不該吃碰。
+「老手數據」把電腦互打的統計整理成牌桌速查與圖表，可以先猜再看答案，也列出換成會防守或只進攻的對手後結論還成不成立。
 數字由本專案的電腦互打校準，不是真人統計；另一批牌局的準度與強度對照公開在說明文件。
 [模型、準度與限制](outputs/taiwan-mahjong/STRATEGY-MODEL.md) · [量化引擎](outputs/taiwan-mahjong/src/strategy.ts) · [規則真值測試](outputs/taiwan-mahjong/test/strategy.test.mjs)
 

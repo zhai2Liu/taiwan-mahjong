@@ -185,7 +185,44 @@ export function createAnalyzer(pool: TilePool) {
       return { kind, analysis: analyze(rest, melds, withExample) };
     });
   }
-  return { analyze, discards };
+  /** 再進一步之後的好壞：摸到每張有效牌、打最好的一張後，還剩幾張有效牌（依張數加權平均）。差一張聽牌時，就是聽牌後平均剩幾張能胡。
+   * 只換兩個花色，其餘兩個花色先合併；shared 讓同一手的各候選共用「打甲再打乙＝打乙再打甲」的結果。 */
+  function outlook(concealed: TileKind[], melds: Meld[], q: Analysis, shared = new Map<string, number>()): number {
+    const { counts, capacity } = prepareHand(concealed, melds, 16)!, slot = (5 - melds.length) * 2 + 1, parts = [0, 1, 2, 3].map(suit => suitProfile(counts, capacity, suit));
+    const without = (skip: number[]) => parts.reduce((all, part, i) => skip.includes(i) ? all : merge(all, part), [0, ...Array<number>(11).fill(Infinity)]);
+    const others = [0, 1, 2, 3].map(a => [0, 1, 2, 3].map(b => a <= b ? without([a, b]) : null)), reach = (x: number[], y: number[]) => { let best = Infinity; for (let j = 0; j < 12; j++) { const m = (slot >> 1) - (j >> 1), p = 1 - (j & 1); if (m >= 0) best = Math.min(best, x[j] + y[m * 2 + p]); } return best; };
+    const suitOf = (i: number) => Math.min(3, Math.floor(i / 9)); let sum = 0, total = 0;
+    for (const e of q.effectiveTiles) if (e.count) {
+      const drawn = indices.get(e.kind)!, a = suitOf(drawn); let best = 0;
+      counts[drawn]++; remaining[drawn]--;
+      const grown = suitProfile(counts, capacity, a);
+      for (let k = 0; k < 34; k++) if (counts[k] && k !== drawn) {
+        const b = suitOf(k); counts[k]--;
+        const shrunk = suitProfile(counts, capacity, b), rest = others[Math.min(a, b)][Math.max(a, b)]!;
+        if (reach(shrunk, a === b ? rest : merge(rest, grown)) - 1 < q.shanten) {
+          const key = counts.join('') + drawn, saved = shared.get(key), n = saved ?? improvingOf(counts, capacity, slot, q.shanten - 1);
+          if (saved === undefined) shared.set(key, n);
+          if (n > best) best = n;
+        }
+        counts[k]++;
+      }
+      counts[drawn]--; remaining[drawn]++; sum += e.count * best; total += e.count;
+    }
+    return total ? sum / total : 0;
+  }
+  /** 只數有效牌剩幾張，不列出是哪些。 */
+  function improvingOf(counts: number[], capacity: number[], slot: number, shanten: number): number {
+    const parts = [0, 1, 2, 3].map(suit => suitProfile(counts, capacity, suit)); let n = 0;
+    for (let suit = 0; suit < 4; suit++) {
+      const others = parts.reduce((all, part, i) => i === suit ? all : merge(all, part), [0, ...Array<number>(11).fill(Infinity)]);
+      for (let i = suit * 9; i < (suit === 3 ? 34 : suit * 9 + 9); i++) if (counts[i] < capacity[i] && remaining[i] > 0) {
+        counts[i]++; const part = suitProfile(counts, capacity, suit); counts[i]--;
+        for (let j = 0; j < 12; j++) { const m = (slot >> 1) - (j >> 1), p = 1 - (j & 1); if (m >= 0 && part[j] + others[m * 2 + p] - 1 < shanten) { n += remaining[i]; break; } }
+      }
+    }
+    return n;
+  }
+  return { analyze, discards, outlook };
 }
 
 export const compareAnalysis = (a: Analysis, b: Analysis): number => b.shanten - a.shanten || a.improving - b.improving;

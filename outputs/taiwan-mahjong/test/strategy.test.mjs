@@ -4,7 +4,7 @@ import { applyAction, createGame, discardBan, getObservation, legalActions } fro
 import { isWinningHand, winningTiles } from '../dist/hand.js';
 import { evaluateHand, settlePayments } from '../dist/scoring.js';
 import { KINDS, isFlower, kindOf, seatWind } from '../dist/tiles.js';
-import { breakEvenDealIn, evaluateStrategy, oppTaiFeatures, payment, readTable, stateFeatures, tenpaiFeatures, waitFeatures } from '../dist/strategy.js';
+import { breakEvenDealIn, capRetreats, evaluateStrategy, oppTaiFeatures, payment, readTable, stateFeatures, tenpaiFeatures, waitFeatures } from '../dist/strategy.js';
 import { chooseBalanced } from '../dist/strategy-policy.js';
 import { WEIGHTS } from '../dist/strategy-weights.js';
 import { action, choose, discard, fixture, kinds, resolve, run, step, W02, WIN } from './fixtures.mjs';
@@ -15,9 +15,9 @@ const W = {
   waitHonor: [-2, -0.5, 0.5, -0.5, 0.5, -0.5],
   waitSuited: [-2.5, 0.5, -0.3, 0.5, 0.3, 0.4, -0.2, -0.5, -0.5, 0.1, 0.5, 0.3, -0.5],
   oppTai: [1, 0.5, 1, 1, 1, 2, 1, 1],
-  win: [0.5, -0.5, -1.5, -2.5, -3.5].map(base => [base, 0.5, 0.3, -0.4, 0.1, -0.3, 0.05, -0.1]),
-  laterDealIn: [-2, 0.3, 0.2, 0, -0.3, -0.2, 0.1, 0, 0, 0, -0.05, 0.1],
-  oppSelfDraw: [-2.2, 0.2, 0.2, 0, -0.1, 0, -0.1, 0, 0, 0, -0.05, -0.05],
+  win: [0.5, -0.5, -1.5, -2.5, -3.5].map(base => [base, 0.5, 0.3, -0.4, 0.1, -0.3, 0.05, -0.1, 0.1, 0, 0, 0, 0]),
+  laterDealIn: [-2, 0.3, 0.2, 0, -0.3, -0.2, 0.1, 0, 0, 0, -0.05, 0.1, 0, 0, 0, 0, 0, 0],
+  oppSelfDraw: [-2.2, 0.2, 0.2, 0, -0.1, 0, -0.1, 0, 0, 0, -0.05, -0.05, 0, 0, 0, 0, 0, 0],
   ownTai: [1, 1, 1, 0.5, 1, 3, 0.5, 0.1, 1, 2], selfDrawShare: [0.2, 0.4],
 };
 const patch = (key, at, delta) => ({ ...W, [key]: W[key].map((v, i) => i === at ? v + delta : v) });
@@ -303,12 +303,14 @@ test('恆等式與範圍：真實局面的每個候選都對得起來，手寫�
 
 test('機率總和超過 1 時只壓縮失分事件，不改胡牌率', () => {
   const s = fixture({ hands: { 0: [...W02, '7z'] } });
-  const heavy = { ...W, laterDealIn: [3, ...Array(11).fill(0)], oppSelfDraw: [1, ...Array(11).fill(0)] };
+  const heavy = { ...W, laterDealIn: [3, ...Array(17).fill(0)], oppSelfDraw: [1, ...Array(17).fill(0)] };
   const a = report(s), b = report(s, 0, heavy);
   assertReport(b, getObservation(s, 0));
   for (const x of b.options) {
     assert.equal(x.winRate, a.options.find(y => y.id === x.id).winRate);
-    near(x.winRate + x.laterDealIn + x.oppSelfDraw, 1);
+    // 先壓縮、後套退一步的上限；被上限修掉的胡牌率留給流局，所以只有沒被修過的總和剛好是 1。
+    const full = 1 / (1 + Math.exp(-x.state.win.reduce((n, v, i) => n + v * W.win[x.state.bucket][i], 0)));
+    if (x.winRate > full - 1e-9) near(x.winRate + x.laterDealIn + x.oppSelfDraw, 1);
     near(x.laterDealIn / x.oppSelfDraw, (1 / (1 + Math.exp(-3))) / (1 / (1 + Math.exp(-1))));
   }
 });
@@ -397,6 +399,26 @@ test('吃碰：「過」的係數只改變過，「亮出組數」的係數只�
   const s = discard(fixture({ turn: 3, hands: { 0: '22m 134m 147p 147s 12345z', 3: '2m' } }), 3, '2m'), o = getObservation(s, 0);
   const rates = (at, by) => new Map(evaluateStrategy(o, { ...W, win: W.win.map(row => row.map((x, i) => i === at ? x + by : x)) }).options.map(x => [x.type + x.id, x.winRate])), base = rates(0, 0);
   for (const [at, by, hit] of [[6, 0.5, k => k.startsWith('PASS')], [7, -0.5, k => !k.startsWith('PASS')]]) for (const [k, x] of rates(at, by)) if (base.has(k)) assert.equal(Math.sign(+(x - base.get(k)).toFixed(9)), hit(k) ? Math.sign(by) : 0, `${at} ${k}`);
+});
+
+test('退一步的上限：追上更近的打法才修到少 3 分，最多扣 0.45；差得遠、比較安全、真的好很多的都照原始勝算', () => {
+  const make = (shanten, winRate, dealIn) => { const winPoints = 80, attack = (1 - dealIn) * winRate * winPoints; return { shanten, winRate, winPoints, dealIn, attack, defense: 15, net: attack - 15 }; };
+  const logit = p => Math.log(p / (1 - p)), after = (...list) => { capRetreats(list); return list; };
+  for (const [name, far, test] of [
+    ['追上', make(2, 0.26, 0.02), x => near(x.attack, make(1, 0.25, 0.02).attack - 3)],
+    ['差得遠', make(2, 0.2, 0.02), x => assert.equal(x.winRate, 0.2)],
+    ['比較安全', make(2, 0.26, 0), x => assert.equal(x.winRate, 0.26)],
+    ['好很多', make(2, 0.6, 0.02), x => near(x.winRate, 1 / (1 + Math.exp(0.45 - logit(0.6))))],
+    ['沒勝算', make(2, 0, 0.02), x => assert.equal(x.winRate, 0)],
+  ]) { const [x, y] = after(far, make(1, 0.25, 0.02)); test(x); assert.equal(y.winRate, 0.25, name); near(x.attack, (1 - x.dealIn) * x.winRate * x.winPoints, name); near(x.net, x.attack - x.defense, name); }
+  assert.equal(after(make(1, 0.25, 0.02), make(1, 0.24, 0.02))[1].winRate, 0.24); // 一樣近的互不影響
+  let hit = 0; // 真實牌局：修過之後，沒有比較安全的退一步若還排在前面，一定已經扣滿。
+  for (const seed of [901, 902, 903]) playHand(seed, null, o => {
+    const r = evaluateStrategy(o, WEIGHTS);
+    if (r && o.phase === 'awaitDiscard') { assertReport(r, o); for (const x of r.options) { const full = 1 / (1 + Math.exp(-x.state.win.reduce((n, v, i) => n + v * WEIGHTS.win[x.state.bucket][i], 0))); if (x.winRate && x.winRate < full - 1e-9) { hit++; assert.ok(r.options.some(y => y.shanten < x.shanten && y.dealIn < x.dealIn + 0.01)); assert.ok(logit(full) - logit(x.winRate) <= 0.45 + 1e-9); } } }
+    return chooseBalanced(o, WEIGHTS, r);
+  });
+  assert.ok(hit > 0);
 });
 
 test('吃碰：叫牌當下算的數字，等於真的叫成後站在出牌點重算的最佳值；過不含立即放槍', () => {
@@ -494,7 +516,7 @@ test('chooseBalanced：四家同打法整局走完，每一步合法、輸入凍
 // ── 8. 係數形狀 ──
 test('係數檔：形狀與特徵長度一致，全是有限數；null 時沒有報告', () => {
   const s = fixture({ hands: { 0: [...W02, '7z'] }, melds: { 1: [{ tiles: '999m' }] } }), o = getObservation(s, 0), table = readTable(o), read = table.reads[0];
-  const q = { shanten: 0, improving: 8 }, f = stateFeatures(o, kinds(W02), [], q, 1, 3, 10);
+  const q = { shanten: 0, improving: 8, effectiveTiles: [{ kind: '1m', count: 4 }, { kind: '4m', count: 4 }] }, f = stateFeatures(o, kinds(W02), [], q, null, 1, 3, 10);
   assert.ok(WEIGHTS, '正式版必須帶係數');
   assert.deepEqual(Object.keys(WEIGHTS).sort(), Object.keys(W).sort());
   const lengths = { tenpai: tenpaiFeatures(read), waitHonor: waitFeatures(read, '1z', table.counts, table.live), waitSuited: waitFeatures(read, '5m', table.counts, table.live), oppTai: oppTaiFeatures(o, read, true), laterDealIn: f.risk, oppSelfDraw: f.risk, ownTai: [...f.tai, 0, 0] };

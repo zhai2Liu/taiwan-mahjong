@@ -11,7 +11,7 @@ import { createGame, legalActions, applyAction, getObservation } from '../dist/e
 import { chooseAction } from '../dist/ai.js';
 import { winningTiles } from '../dist/hand.js';
 import { kindOf, KINDS } from '../dist/tiles.js';
-import { evaluateStrategy, stateFeatures, readTable, tenpaiFeatures, waitFeatures, oppTaiFeatures, STRATEGY_VERSION } from '../dist/strategy.js';
+import { evaluateStrategy, readTable, tenpaiFeatures, waitFeatures, oppTaiFeatures, STRATEGY_VERSION } from '../dist/strategy.js';
 import { chooseBalanced } from '../dist/strategy-policy.js';
 import { WEIGHTS } from '../dist/strategy-weights.js';
 
@@ -83,8 +83,7 @@ const jobs = {
         if (!report || !['DISCARD', 'PASS'].includes(intent.type)) return intent;
         const option = report.options.find(x => x.type === intent.type && (!x.kind || x.kind === kindOf(intent.tileId)));
         if (!option) return intent;
-        const hand = o.self.concealed.filter(t => t !== intent.tileId).map(kindOf), nearer = option.kind ? 4 : (4 - o.lastDiscard.seat) % 4;
-        rows.push([intent.tileId, option, stateFeatures(o, hand, o.self.melds, option, report.opponents.reduce((n, p) => n + p.tenpai, 0), option.safeLeft, (o.available + 4 - nearer) / 4, !option.kind), o.available]);
+        rows.push([intent.tileId, option, option.state, o.available]);
         return intent;
       });
       const won = end.winner === 0, lost = end.delta[0] < 0, ron = end.source === 'ron' || end.source === 'robKong';
@@ -221,18 +220,18 @@ if (!isMainThread) {
     const widths = { tenpai: 8, waitHonor: 6, waitSuited: 13, oppTai: 8 }, W = {}, rows = {};
     for (const [k, n] of Object.entries(widths)) { const f = simple(read[k], n, k !== 'oppTai'); W[k] = f.w; rows[k] = f.rows; }
     console.log(`讀牌模型 ${ms(start)}；硬安全證明核對 ${read.counters.proofs} 次，反例 0`, rows);
-    Object.assign(W, { win: Array.from({ length: 5 }, () => Array(8).fill(0)), laterDealIn: Array(12).fill(0), oppSelfDraw: Array(12).fill(0), ownTai: Array(10).fill(0), selfDrawShare: [0.25, 0.25] });
+    Object.assign(W, { win: Array.from({ length: 5 }, () => Array(13).fill(0)), laterDealIn: Array(18).fill(0), oppSelfDraw: Array(18).fill(0), ownTai: Array(10).fill(0), selfDrawShare: [0.25, 0.25] });
     // 第 0 輪以牌效打法起步，之後用均衡打法自己的牌局重擬，讓「後續」對應實際建議的打法。
     for (let round = 0; round < 3; round++) {
       start = performance.now();
       const v = await run('value', SEEDS.fit + (round + 1) * 5_000_000, Math.max(threads, Math.round(hands * [0.5, 1, 3][round])), { weights: W, policy: round ? 'balanced' : 'legacy', explore: 0.5 });
-      // 進牌多、剩餘巡數多不應降低胡牌率；樣本若因相關性擬出負號，就拿掉該特徵重擬。
+      // 進牌多、剩餘巡數多、下一步更好都不應降低胡牌率；樣本若因相關性擬出負號，就拿掉該特徵重擬。
       W.win = Array.from({ length: 5 }, (_, b) => {
         const drop = new Set();
-        for (;;) { const { w } = fit(v.win, 10, 1, 8, 9, true, at => v.win[at] === b, drop), bad = [1, 2].find(i => w[i] < 0); if (bad === undefined) return w; drop.add(bad); }
+        for (;;) { const { w } = fit(v.win, 15, 1, 13, 14, true, at => v.win[at] === b, drop), bad = [1, 2, 8].find(i => w[i] < 0); if (bad === undefined) return w; drop.add(bad); }
       });
-      W.laterDealIn = fit(v.risk, 14, 0, 12, 12, true).w; W.oppSelfDraw = fit(v.risk, 14, 0, 12, 13, true).w;
-      const tai = simple(v.ownTai, 10, false); W.ownTai = tai.w; rows.value = v.risk.length / 14; rows.ownTai = tai.rows;
+      W.laterDealIn = fit(v.risk, 20, 0, 18, 18, true).w; W.oppSelfDraw = fit(v.risk, 20, 0, 18, 19, true).w;
+      const tai = simple(v.ownTai, 10, false); W.ownTai = tai.w; rows.value = v.risk.length / 20; rows.ownTai = tai.rows;
       W.selfDrawShare = [0, 1].map(c => { let n = 0, k = 0; for (let i = 0; i < v.selfDraw.length; i += 2) if (v.selfDraw[i] === c) { n++; k += v.selfDraw[i + 1]; } return Number((k / n).toFixed(4)); });
       console.log(`局面價值第 ${round + 1} 輪 ${ms(start)}`, { rows: rows.value, wins: rows.ownTai });
     }

@@ -25,3 +25,21 @@ test('老手數據：圖表文字在底色上都看得清楚', async ({ page }) 
   });
   expect(low).toEqual([]);
 });
+
+test('先猜再看：鍵盤也能答完一輪，每題看得到次數與誤差，不留下存檔', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 }); await page.goto('/expert.html');
+  const quiz = page.getByRole('region', { name: '先猜再看' }), before = await page.evaluate(() => JSON.stringify({ ...localStorage }));
+  for (let i = 1; i <= 10; i++) {
+    await expect(quiz.getByText(`第 ${i}／10 題`)).toBeVisible(); const picks = quiz.getByRole('group', { name: '你會怎麼打' }).getByRole('button'); await expect(picks).toHaveCount(3);
+    await picks.nth(i % 3).focus(); await page.keyboard.press('Enter');
+    await expect(quiz).toContainText(/(答對了|答案是「.+」)。/); await expect(quiz).toContainText(/電腦打了 [\d,]+ 次：.+平均[多少] [\d.]+ 分（±[\d.]+）/);
+    await quiz.getByRole('button', { name: i < 10 ? '下一題' : '看這輪結果' }).click();
+  }
+  await expect(quiz).toContainText(/10 題答對 \d+ 題。/); await quiz.getByRole('button', { name: '再來一輪' }).click(); await expect(quiz.getByText('第 1／10 題')).toBeVisible();
+  expect(await page.evaluate(() => JSON.stringify({ ...localStorage }))).toBe(before); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test('牌桌速查：每格直接寫出衝、退或分不出，不只靠顏色', async ({ page }) => {
+  await page.goto('/expert.html'); const cells = page.locator('#table .expert-grid td'); expect(await cells.count()).toBe(27);
+  for (const text of await cells.allTextContents()) expect(text).toMatch(/^((衝|退|分不出)[+−]?[\d.]+ ±[\d.]+[\d,]+ 次|—樣本太少)$/);
+});

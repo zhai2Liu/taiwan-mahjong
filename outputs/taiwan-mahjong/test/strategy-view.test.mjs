@@ -75,6 +75,18 @@ test('推理用門檻說明取捨；結論方向和引擎的門檻一致', () =>
   assert.match(strategyReason(hopeless, hopeless.options[1], 0)[1], /^就算這張完全不放槍/);
 });
 
+test('進攻差在哪：同樣遠比有效牌與進了之後，遠近不同就說距離；沒有胡牌機會時不比', () => {
+  const say = (a, b) => { const r = reportOf([option('5m', { winRate: 0.3, dealIn: 0, ...a }), option('9p', { winRate: 0.2, dealIn: 0, ...b })], '5m', '5m'); return [r.options[0], r.options[1]].map(o => strategyReason(r, o, 0).find(s => /有效牌|有效進牌/.test(s)) ?? null); };
+  const [best, other] = say({ improving: 8, next: 5.2 }, { improving: 12, next: 2.6 });
+  assert.equal(best, '「打五萬」有效牌 8 張，聽牌後平均約剩 5.2 張能胡；「打九筒」有效牌 12 張，聽牌後平均約剩 2.6 張能胡。進得快和聽得好，這兩張不能兼得。');
+  assert.match(other, /^「打九筒」有效牌 12 張.*；「打五萬」有效牌 8 張/);
+  assert.doesNotMatch(say({ improving: 12, next: 5.2 }, { improving: 8, next: 2.6 })[0], /不能兼得/);
+  assert.match(say({ shanten: 2, improving: 20, next: 9.4 }, { shanten: 2, improving: 18, next: 9 })[0], /再進一步後平均約剩 9 張有效牌/);
+  assert.match(say({ shanten: 1 }, { shanten: 2 })[0], /^「打五萬」後.*，「打九筒」後.*。$/);
+  assert.deepEqual(say({}, { winRate: 0 }), [null, null]); // 錄好的牌譜沒有 next 時只比有效牌，不會寫出 undefined。
+  assert.doesNotMatch(say({}, {})[0], /undefined|NaN|進了之後|聽牌後/);
+});
+
 test('只有已證明的牌能說保證，其餘用機率語氣，並照相對座位稱呼', () => {
   const text = (tags, own = 0) => { const o = option('5m', { risks: tags.map((tag, i) => risk((own + i + 1) % 4, tag)) }); return strategyReason(reportOf([o], '5m', '5m'), o, own).find(s => s.includes('安全性')); };
   for (const tag of ['passed', 'exhausted']) assert.match(text([tag, tag, tag]), /保證胡不了/);
@@ -83,12 +95,12 @@ test('只有已證明的牌能說保證，其餘用機率語氣，並照相對�
   assert.match(text(['passed', 'plain', 'edge'], 3), /^打五萬的安全性：對下家，他上次打牌後.*；對對家，沒有特別.*；對上家，靠邊/);
 });
 
-test('真實局面的每個候選都有 2–4 句完整推理，且不洩漏非數值', () => {
+test('真實局面的每個候選都有 2–5 句完整推理，且不洩漏非數值', () => {
   for (const o of observations()) {
     const r = evaluateStrategy(o); assert.ok(r);
     for (const choice of r.options) {
       const reasons = strategyReason(r, choice, o.seat);
-      assert.ok(reasons.length >= 2 && reasons.length <= 4, `${choice.id} ${reasons.length}`);
+      assert.ok(reasons.length >= 2 && reasons.length <= 5, `${choice.id} ${reasons.length}`);
       for (const s of reasons) { assert.match(s, /。$/); assert.doesNotMatch(s, /undefined|null|NaN|Infinity|-0\.0/); }
       if (!choice.risks.some(x => x.proven)) assert.doesNotMatch(reasons.join('').replaceAll('不是保證', ''), /保證/);
     }
@@ -101,7 +113,7 @@ test('攻守區塊：結論、三欄對照、三家威脅、可聚焦的完整�
   assert.match(section.querySelector('.strategy-gap').textContent, new RegExp(`少 ${choiceLoss(r, '5m').toFixed(1)} 分`));
   const compare = section.querySelector('.strategy-compare');
   assert.deepEqual(compare.querySelector('thead').querySelectorAll('.strategy-role').map(e => e.textContent), ['最攻', '均衡', '最守']);
-  assert.deepEqual(compare.querySelector('tbody').querySelectorAll('th').map(e => e.textContent), ['胡牌率', '胡了約拿', '這張放槍率', '淨期望分']);
+  assert.deepEqual(compare.querySelector('tbody').querySelectorAll('th').map(e => e.textContent), ['離聽牌', '有效牌', ...(r.options.some(o => typeof o.next === 'number') && [r.attacker, r.balanced, r.defender].some(o => typeof o.next === 'number' && o.improving) ? ['進了之後'] : []), '胡牌率', '胡了約拿', '這張放槍率', '淨期望分']);
   assert.equal(section.querySelector('.strategy-threats').querySelectorAll('li').length, 3); assert.match(text, /對家（莊家）/);
   const detail = section.querySelector('.strategy-all'), scroll = detail.querySelector('.strategy-scroll'), table = scroll.querySelector('table');
   assert.equal(detail.open, false); assert.equal(scroll.tabIndex, 0); assert.ok(scroll.attributes['aria-label']); assert.ok(table.querySelector('caption').textContent);
