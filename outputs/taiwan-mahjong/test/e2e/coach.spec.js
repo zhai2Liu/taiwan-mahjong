@@ -4,7 +4,7 @@ import { fixture, discard } from '../fixtures.mjs';
 import { encodeSession } from '../../dist/session.js';
 import { getObservation } from '../../dist/engine.js';
 import { evaluateStrategy } from '../../dist/strategy.js';
-import { strategyActionName, strategyGapShort } from '../../dist/strategy-view.js';
+import { percent, strategyActionName, strategyGapShort, strategyScore } from '../../dist/strategy-view.js';
 
 const saveKey = 'tw16:TW16-CLASSIC-v1:save';
 const scenarios = createBrowserFixtures();
@@ -42,9 +42,28 @@ test('即時輔助：不展開就看到建議打哪張，建議牌與選中牌�
   const box = hint(page);
   await expect(box).toBeVisible();
   await expect(box.locator('.coach-hint-title')).toContainText(`建議${strategyActionName(best)}`);
-  await expect(box.locator('.coach-hint-reason')).toContainText('有效進牌');
+  // 建議下方直接看得到：白話立場、一句理由、建議的六項數據；不必展開明細。
   await expect(page.locator('details.coach-panel')).not.toHaveAttribute('open', '');
-  await expect(page.locator('details.coach-panel > summary')).not.toContainText('先自己想');
+  await expect(box.locator('.coach-hint-stance')).toBeVisible();
+  await expect(box.locator('.coach-hint-reason')).toBeVisible();
+  await expect(box.locator('.coach-hint-reason')).not.toContainText(/進攻期望|防守代價/);
+  const metric = label => box.locator('.coach-metric', { has: page.locator('dt', { hasText: label }) }).locator('dd');
+  await expect(metric('離聽牌')).toHaveText(best.shanten === 0 ? '已聽牌' : `至少 ${best.shanten} 張`);
+  await expect(metric('有效進牌')).toHaveText(`${best.improving} 張`);
+  await expect(metric('估放槍率')).toHaveText(percent(best.dealIn));
+  await expect(metric('估胡牌率')).toHaveText(percent(best.winRate));
+  await expect(metric('淨期望分')).toHaveText(strategyScore(best.net));
+  for (const cell of await box.locator('.coach-metric').all()) expect(await onScreen(cell)).toBe(true);
+  // 數據在標題理由正下方；數字單行、不溢出格子。
+  const [textBottom, metricsTop] = await Promise.all([box.locator('.coach-hint-text').evaluate(e => e.getBoundingClientRect().bottom), box.locator('.coach-metrics').evaluate(e => e.getBoundingClientRect().top)]);
+  expect(metricsTop).toBeGreaterThanOrEqual(textBottom - 1);
+  for (const dd of await box.locator('.coach-metric dd').all()) expect(await dd.evaluate(e => e.getClientRects().length === 1 && e.getBoundingClientRect().height < parseFloat(getComputedStyle(e).fontSize) * 2 && e.parentElement.scrollWidth <= e.parentElement.clientWidth + 1)).toBe(true);
+  await expect(box.locator('.coach-hint-compare')).toHaveText('點選其他牌可比較');
+  await expect(box.locator('.coach-hint-compare')).not.toHaveClass(/is-choice/);
+  const compareHeight = () => box.locator('.coach-hint-compare').evaluate(e => Math.round(e.getBoundingClientRect().height));
+  const [boxHeight, emptyCompare] = [await box.evaluate(e => Math.round(e.getBoundingClientRect().height)), await compareHeight()];
+  await expect(page.locator('details.coach-panel > summary')).toHaveText('進階明細：完整候選表與推算');
+  const metricsBefore = await box.locator('.coach-metrics').textContent();
   // 建議牌：只有一張、是合法牌、帶箭頭與描述，且不被遮住。
   const picked = page.locator('.hand .coach-pick');
   await expect(picked).toHaveCount(1);
@@ -60,7 +79,15 @@ test('即時輔助：不展開就看到建議打哪張，建議牌與選中牌�
   await choice.click();
   await expect(choice).toHaveAttribute('aria-pressed', 'true');
   const short = strategyGapShort(report, other.id);
-  await expect(box.locator('.coach-hint-compare')).toHaveText(`你選${strategyActionName(other)}：${short === '同樣好' ? '和建議同樣好（模型誤差內）' : `比建議${short}`}。`);
+  await expect(box.locator('.coach-hint-compare')).toContainText(`你選${strategyActionName(other)}：${short === '同樣好' ? '和建議差不多（誤差內）' : `比建議${short}`}`);
+  await expect(box.locator('.coach-hint-compare')).toContainText(`胡牌率 ${percent(other.winRate)}`);
+  await expect(box.locator('.coach-hint-compare')).toHaveClass(/is-choice/);
+  // 比較列固定高度：換字後比較列與整張卡都不變高，文字也不溢出比較列。
+  expect(await compareHeight()).toBe(emptyCompare);
+  expect(await box.evaluate(e => Math.round(e.getBoundingClientRect().height))).toBe(boxHeight);
+  expect(await box.locator('.coach-hint-compare').evaluate(e => e.scrollHeight <= e.clientHeight + 1)).toBe(true);
+  expect(await box.locator('.coach-metrics').textContent()).toBe(metricsBefore); // 建議的數字不被你選的牌取代。
+  await expect(page.locator('details.coach-panel > summary')).toHaveText('進階明細：完整候選表與推算'); // 選牌不改摘要。
   await expect(page.locator('.hand .coach-pick')).toHaveAttribute('data-focus', `tile-${best.intent.tileId}`);
   expect(await handRects(page)).toEqual(before);
   await picked.focus();
@@ -92,7 +119,9 @@ test('即時輔助：多種吃法時只精確標記建議的那個按鈕', async
   await expect(marked.locator('.coach-pick-tag')).toBeVisible();
   await expect(page.locator('.hand .coach-pick')).toHaveCount(0);
   await expect(hint(page).locator('.coach-hint-title')).toContainText(report.balanced.type === 'PASS' ? '建議過' : '建議');
-  if (report.balanced.type !== 'PASS') await expect(hint(page).locator('.coach-hint-reason')).toContainText(strategyActionName(report.balanced));
+  if (report.balanced.type !== 'PASS') await expect(hint(page).locator('.coach-hint-reason')).toContainText(`${strategyActionName(report.balanced)}：`);
+  await expect(hint(page).locator('.coach-metric', { has: page.locator('dt', { hasText: '有效進牌' }) }).locator('dd')).toHaveText(`${report.balanced.improving} 張`);
+  await expect(hint(page).locator('.coach-hint-compare')).toHaveCount(0); // 吃碰回應時不能打牌，沒有選牌比較列。
   expect(await onScreen(marked)).toBe(true);
 });
 
@@ -116,7 +145,8 @@ test('即時輔助：可暗槓時建議只比較打牌，並明說槓沒有模�
   const game = fixture({ hands: { 0: '1111m 456p 789p 234s 567s 1z' } });
   expect(getObservation(game, 0).legalActions.some(a => a.type === 'KAN_CLOSED')).toBe(true);
   await loadGame(page, sessionOf(game));
-  await expect(hint(page).locator('.coach-hint-note')).toContainText('槓還沒有攻守模型');
+  await expect(hint(page).locator('.coach-hint-note')).toContainText('槓未納入比較');
+  await expect(page.locator('details.coach-panel')).toContainText('槓還沒有攻守模型');
   await expect(page.locator('.action-buttons [data-focus^="action-KAN"].coach-pick')).toHaveCount(0);
   await expect(page.locator('.hand .coach-pick')).toHaveCount(1);
 });

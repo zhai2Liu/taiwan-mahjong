@@ -124,8 +124,9 @@ function paint(): void {
   const game = session ? getObservation(session.game, 0) : null;
   if (selectedTile && !game?.self.concealed.includes(selectedTile)) selectedTile = null;
   let message = status;
+  // 操作方式統一寫在手牌標題旁（並以 aria-describedby 連到手牌標題），狀態列只講現在輪到誰、要做什麼。
   if (paused) message = '牌局已暫停，按繼續即可恢復。';
-  else if (game?.legalActions.length) message = game.phase === 'awaitDiscard' ? '輪到你：Tab 選牌，雙擊打出；Enter 或空白鍵也可出牌。' : '有可回應的牌，請選擇操作或按「過」。';
+  else if (game?.legalActions.length) message = game.phase === 'awaitDiscard' ? '輪到你出牌' : '輪到你回應：選擇操作或按「過」';
   const current = session?.game;
   render(root, {
     game, selectedTile, drawnTile: current?.turn === 0 && current.phase === 'awaitDiscard' ? current.drawContext.lastTile : null,

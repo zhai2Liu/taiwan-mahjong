@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { evaluateStrategy, breakEvenDealIn } from '../dist/strategy.js';
-import { strategySection, strategyReason, strategyActionName, strategyScore, strategyGapShort, choiceLoss } from '../dist/strategy-view.js';
+import { strategySection, strategyReason, strategyActionName, strategyScore, strategyGapShort, choiceLoss, percent } from '../dist/strategy-view.js';
 import { reviewStrategy, showHandReview } from '../dist/hand-review-view.js';
 import { buildHandReview } from '../dist/hand-review.js';
 import { captureDecision } from '../dist/decision-snapshot.js';
@@ -128,14 +128,47 @@ test('尾盤已無胡牌機會：不列最攻，改說只比誰賠得少', () =>
 });
 
 const model = (game, selectedTile = null) => ({ game, selectedTile, drawnTile: null, busy: false, paused: false, coachEnabled: true, speed: 'normal', status: '', notice: '', hasSave: true });
-function coach(game, selectedTile) { const root = new Element('div'); render(root, model(game, selectedTile), () => {}); return root.querySelector('.coach-panel'); }
+function rendered(game, selectedTile) { const root = new Element('div'); render(root, model(game, selectedTile), () => {}); return root; }
+function coach(game, selectedTile) { return rendered(game, selectedTile).querySelector('.coach-panel'); }
+const ADVANCED = '進階明細：完整候選表與推算';
+
+test('建議卡直接列出均衡建議的數據與白話理由，不必展開', () => {
+  const o = getObservation(fixture(), 0), r = evaluateStrategy(o), b = r.balanced;
+  const card = rendered(o).querySelector('.coach-hint');
+  assert.ok(card.querySelector('.coach-hint-title').textContent.startsWith(`建議${strategyActionName(b)}`));
+  assert.ok(card.querySelector('.coach-hint-stance').textContent);
+  const reason = card.querySelector('.coach-hint-reason').textContent;
+  assert.match(reason, /。$/); assert.doesNotMatch(reason, /undefined|NaN|進攻期望|防守代價|保證/);
+  const metrics = Object.fromEntries(card.querySelector('.coach-metrics').querySelectorAll('div').map(m => [m.children[0].textContent, m.children[1].textContent]));
+  assert.deepEqual(Object.keys(metrics), ['離聽牌', '有效進牌', '估放槍率', '估胡牌率', '胡了約拿', '淨期望分']);
+  assert.equal(metrics['離聽牌'], b.shanten === 0 ? '已聽牌' : `至少 ${b.shanten} 張`);
+  assert.equal(metrics['有效進牌'], `${b.improving} 張`); assert.equal(metrics['估放槍率'], percent(b.dealIn));
+  assert.equal(metrics['估胡牌率'], percent(b.winRate)); assert.equal(metrics['胡了約拿'], `${Math.round(b.winPoints)} 分`); assert.equal(metrics['淨期望分'], strategyScore(b.net));
+  // 選別張：建議的數字不變，你選的數字只出現在以「你選」開頭的比較句。
+  const other = r.options.find(x => x.id !== b.id && x.type === 'DISCARD'), picked = rendered(o, other.intent.tileId).querySelector('.coach-hint');
+  assert.equal(picked.querySelector('.coach-metrics').textContent, card.querySelector('.coach-metrics').textContent);
+  const compare = picked.querySelector('.coach-hint-compare').textContent;
+  assert.ok(compare.startsWith(`你選${strategyActionName(other)}：`)); assert.ok(compare.includes(`胡牌率 ${percent(other.winRate)}`)); assert.ok(compare.includes(`進牌 ${other.improving} 張`));
+  assert.ok(rendered(o, b.intent.tileId).querySelector('.coach-hint-compare').textContent.endsWith('就是建議。'));
+  assert.equal(card.querySelector('.coach-hint-compare').textContent, '點選其他牌可比較');
+});
+
+test('多種吃法：理由不會出現「吃後打X比吃後打X多幾分」這種分不出的比較', () => {
+  const o = getObservation(discard(fixture({ turn: 3, hands: { 3: '3m', 0: '1245m 789p 456s 99s 123z' } }), 3, '3m'), 0), r = evaluateStrategy(o);
+  assert.ok(o.legalActions.filter(a => a.type === 'CHI').length > 1);
+  const reason = rendered(o).querySelector('.coach-hint-reason').textContent, name = strategyActionName(r.balanced);
+  assert.ok(reason.split(name).length - 1 <= 1, reason);
+  assert.ok(reason.split('。').filter(Boolean).length <= 3, reason); // 前綴＋至多兩句。
+  assert.doesNotMatch(reason, /undefined|NaN/);
+});
 
 test('教練面板帶出均衡建議與所選牌的差距；牌效收進細節', () => {
   const o = getObservation(fixture(), 0), r = evaluateStrategy(o), last = r.options.at(-1);
   const panel = coach(o, last.intent.tileId), summary = panel.children[0].textContent;
   // 收合時不給答案：逐張點選都不能從摘要看出差幾分或哪張是建議。
-  for (const x of r.options) assert.doesNotMatch(coach(o, x.intent.tileId).children[0].textContent.replace('（先自己想，展開看均衡建議）', '').replace('展開看差幾分', ''), /均衡|同樣好|分/);
-  assert.ok(panel.textContent.includes(`建議：${strategyActionName(r.balanced)}`)); assert.ok(summary.includes(`${strategyActionName(last)}：展開看差幾分`));
+  for (const x of r.options) assert.equal(coach(o, x.intent.tileId).children[0].textContent, ADVANCED);
+  assert.equal(summary, ADVANCED); assert.doesNotMatch(summary, /教練分析/); assert.ok(panel.textContent.includes(`建議：${strategyActionName(r.balanced)}`));
+  assert.equal(panel.querySelector('.coach-key'), null); // 重點數據已移到建議卡，明細不重複。
   assert.ok(panel.querySelector('.strategy-section')); assert.equal(panel.querySelector('.strategy-gap'), null);
   for (const reason of strategyReason(r, last, 0)) assert.ok(panel.querySelector('.strategy-choice').textContent.includes(reason));
   assert.match(panel.querySelector('.strategy-efficiency').textContent, /牌效較佳候選.*攻守比較/);
@@ -150,7 +183,12 @@ test('攻守計算丟錯、沒有報告或此刻能胡時，教練照舊顯示�
     assert.equal(panel.querySelector('.strategy-section'), null); assert.equal(panel.querySelector('.strategy-efficiency'), null);
     assert.match(panel.textContent, /牌效較佳候選/); assert.match(panel.textContent, /這裡只看牌效/);
   }
-  assert.match(coach(win).children[0].textContent, /此刻可以胡牌/);
+  assert.equal(coach(win).children[0].textContent, ADVANCED); assert.match(coach(win).textContent, /此刻有合法胡牌/);
+  // 攻守算不出來時，建議卡仍直接列出牌效數字，並標明放槍、胡牌率算不出。
+  const fallback = rendered(broken).querySelector('.coach-hint');
+  assert.match(fallback.querySelector('.coach-hint-title').textContent, /^牌效建議打/);
+  assert.match(fallback.querySelector('.coach-metrics').textContent, /有效進牌.*張.*估放槍率算不出/);
+  assert.match(rendered(win).querySelector('.coach-hint-reason').textContent, /過水/); assert.equal(rendered(win).querySelector('.coach-metrics'), null);
 });
 
 const cardOf = (o, chosen) => buildHandReview([captureDecision(o, chosen, 'TW16-CLASSIC-v1')], o.matchId, o.handId, o.seat).cards[0];
