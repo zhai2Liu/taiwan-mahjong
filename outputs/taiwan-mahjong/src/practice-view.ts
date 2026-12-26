@@ -6,6 +6,7 @@ import { compareAnalysis } from './analysis.js';
 import { kindOf } from './tiles.js';
 import { node, button, tile, tileName, preserveDetails, clearFeedback } from './view.js';
 import type { UICommand } from './view.js';
+import { themeControl } from './theme.js';
 
 const distance = (a: Analysis) => a.shanten < 0 ? '牌型已完成' : a.shanten === 0 ? '已聽牌，等候1張合適牌成胡牌形' : `至少再 ${a.shanten} 次有效改善可聽牌`;
 function stats(a: Analysis): HTMLElement {
@@ -49,6 +50,7 @@ export function renderPractice(root: HTMLElement, p: Practice | null, notice: st
   const shell = node('div', 'app-shell practice-shell');
   const head = node('header', 'site-header'); head.append(node('h1', '', '純練習模式'), button('操作說明', 'tutorial', () => send({ type: 'tutorial' }), 'button button-quiet'), button(hasGame ? '返回對戰' : '返回首頁', 'game', () => send({ type: 'game' }), 'button button-quiet'));
   if (hasGame) { const routes = node('a', 'button button-quiet', '選擇玩法'); routes.href = './'; routes.dataset.focus = 'choose-route'; head.append(routes); }
+  head.append(themeControl());
   shell.append(head);
   if (notice) {
     const alert = node('p', 'notice', notice); alert.setAttribute('role', 'alert');

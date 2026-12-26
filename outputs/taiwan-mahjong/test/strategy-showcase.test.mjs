@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { getObservation } from '../dist/engine.js';
 import { advance } from '../dist/session.js';
-import { startHand } from '../dist/strategy-drill.js';
+import { finishHand, rehearse, startHand } from '../dist/strategy-drill.js';
 import { percent } from '../dist/strategy-view.js';
 import { explain, playRecord } from '../dist/strategy-watch.js';
 import { SHOWCASE } from '../dist/strategy-showcase.js';
@@ -54,6 +54,26 @@ test('主題那一手：對照的選擇有列在解說裡，手牌與結局相�
     // 防守類看危險牌當場放槍；進攻類要靠胡牌率拉開，不能是另一張剛好必放槍。
     if (struck) { assert.ok(got >= 0 && other < 0); assert.ok(struck[1] >= 0.1 && struck[0] <= 0.01); }
     else { assert.ok(got > 0 && other <= 0); assert.ok(own.win - alt.win >= 0.1 && alt.dealIn < 0.5); }
+  }
+});
+
+test('主題手的額外選項從原牌譜接著打，重洗與示範家使用相同的牌山', () => {
+  for (const { exhibit, main } of records) {
+    const { options, balanced } = main.decision.report;
+    const ids = [balanced.id, exhibit.other.id, ...(exhibit.extra ?? []).map(x => x.id)];
+    assert.deepEqual(ids.sort(), explain(main).candidates.map(c => c.option.id).sort(), `種子 ${exhibit.seed}`);
+    if (!exhibit.extra) continue;
+    let session = startHand(exhibit.seed);
+    for (const { actor, intent } of exhibit.steps.slice(0, main.observation.version)) session = advance(session, actor, intent, session.game.version);
+    assert.deepEqual(getObservation(session.game, 0), main.observation);
+    const random = Math.imul(exhibit.seed * 64 + exhibit.main, 2654435761) ^ Math.imul(3, 0x9e3779b1);
+    for (const { id, side, result } of exhibit.extra) {
+      const { intent } = options.find(o => o.id === id);
+      const sample = run(rehearse(session, balanced.intent, intent, exhibit.trial.rounds, random));
+      assert.deepEqual(sample.own, exhibit.trial.own);
+      assert.deepEqual(sample.other, side);
+      assert.deepEqual(run(finishHand(session, intent)), result);
+    }
   }
 });
 

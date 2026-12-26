@@ -68,8 +68,21 @@ try {
   }
 } catch { unreadableSave = true; notice = '目前無法讀取本機存檔；仍可開局，但關閉頁面可能無法續局。'; }
 
+/** 儲存前先核對原文：有些瀏覽器從返回快取回來時收不到 storage 事件，直接寫會蓋掉較新的進度。讀不到時照舊嘗試寫入。
+ * ponytail: check-then-write without a lock; move to the review recorder's Web Lock if two tabs ever write at the same instant. */
+function stored(key: string, known: string | null): string | null { try { return localStorage.getItem(key); } catch { return known; } }
+function gameChanged(raw: string | null): void {
+  stopTimer(); failed = true; pendingClaimReview = null; saved = null; rawSave = raw;
+  notice = '另一個分頁已變更存檔。此頁已停止操作，請重新整理以使用最新進度。';
+}
+function practiceChanged(raw: string | null): void {
+  practiceBlocked = true; practiceSaved = null; practiceRaw = raw;
+  practiceNotice = '另一個分頁已變更練習存檔，此頁已停止練習。請重新整理以使用最新進度。';
+}
 function persist(): boolean {
   if (!session) return true;
+  const current = stored(SAVE_KEY, rawSave);
+  if (current !== rawSave) { gameChanged(current); return false; }
   try {
     const text = encodeSession(session);
     localStorage.setItem(SAVE_KEY, text);
@@ -82,6 +95,8 @@ function persist(): boolean {
 }
 function persistPractice(): boolean {
   if (!practice) return true;
+  const current = stored(PRACTICE_KEY, practiceRaw);
+  if (current !== practiceRaw) { practiceChanged(current); return false; }
   try {
     const text = encodePractice(practice);
     localStorage.setItem(PRACTICE_KEY, text); practiceRaw = text; practiceSaved = practice; practiceNotice = ''; practiceSaveFailed = false; return true;
@@ -109,8 +124,9 @@ function paint(): void {
   const game = session ? getObservation(session.game, 0) : null;
   if (selectedTile && !game?.self.concealed.includes(selectedTile)) selectedTile = null;
   let message = status;
+  // 操作方式統一寫在手牌標題旁（並以 aria-describedby 連到手牌標題），狀態列只講現在輪到誰、要做什麼。
   if (paused) message = '牌局已暫停，按繼續即可恢復。';
-  else if (game?.legalActions.length) message = game.phase === 'awaitDiscard' ? '輪到你：Tab 選牌，雙擊打出；Enter 或空白鍵也可出牌。' : '有可回應的牌，請選擇操作或按「過」。';
+  else if (game?.legalActions.length) message = game.phase === 'awaitDiscard' ? '輪到你出牌' : '輪到你回應：選擇操作或按「過」';
   const current = session?.game;
   render(root, {
     game, selectedTile, drawnTile: current?.turn === 0 && current.phase === 'awaitDiscard' ? current.drawContext.lastTile : null,
@@ -161,7 +177,9 @@ function refresh(): void {
   }, speed === 'fast' ? 80 : 420);
 }
 function start(): void {
-  if ((session || rawSave !== null || unreadableSave) && !window.confirm('開始新一將會取代目前的本機存檔。確定重新開始？')) return;
+  const current = stored(SAVE_KEY, rawSave);
+  if ((session || current !== null || unreadableSave) && !window.confirm('開始新一將會取代目前的本機存檔。確定重新開始？')) return;
+  rawSave = current; // 確認取代後才換核對基準；取消時舊牌局仍不能蓋掉較新的存檔。
   unreadableSave = false;
   pendingClaimReview = null;
   session = createSession(); feedback = null; progress = null; selectedTile = null; paused = false; failed = false; status = '準備開局';
@@ -209,7 +227,9 @@ function send(command: UICommand): void {
   if (mode === 'practice') {
     if (command.type === 'practice-start' || command.type === 'practice-replay') {
       if (command.type === 'practice-replay' && (!practice || practiceBlocked)) return;
-      if ((practice || practiceRaw !== null || practiceUnreadable) && !window.confirm(command.type === 'practice-replay' ? '同題重練會回到原始手牌和牌序，取代本題進度。確定？' : '新隨機題會取代練習存檔，對戰存檔不受影響。確定？')) return;
+      const current = stored(PRACTICE_KEY, practiceRaw);
+      if ((practice || current !== null || practiceUnreadable) && !window.confirm(command.type === 'practice-replay' ? '同題重練會回到原始手牌和牌序，取代本題進度。確定？' : '新隨機題會取代練習存檔，對戰存檔不受影響。確定？')) return;
+      practiceRaw = current;
       practice = command.type === 'practice-replay' ? createPractice(practice!.seed) : createPractice();
       practiceBlocked = false; practiceUnreadable = false; persistPractice(); paint(); return;
     }
@@ -267,7 +287,7 @@ function send(command: UICommand): void {
     if (reviewInput) {
       if (gameSaved) reviews.record(...reviewInput);
       else reviews.skipUnsavedGame();
-      if (explain) {
+      if (explain && !failed) {
         try { showHandReview(root, buildDecisionReview(captureDecision(...reviewInput)), 0, '', 'decision', gameSaved ? '' : '本次出牌尚未儲存。請保持頁面開啟，關閉解釋後按「重試儲存」。'); }
         catch { coachNotice = '出牌已生效，但本次解釋無法產生。牌局保持暫停，可按繼續牌局。'; paint(); }
       }
@@ -280,13 +300,11 @@ function send(command: UICommand): void {
 window.addEventListener('storage', event => {
   if (event.key === null || event.key === REVIEW_KEY) reviews.externalChange();
   if (event.key === null || event.key === PRACTICE_KEY && event.newValue !== practiceRaw) {
-    practiceBlocked = true; practiceSaved = null; practiceRaw = event.key === null ? null : event.newValue;
-    practiceNotice = '另一個分頁已變更練習存檔，此頁已停止練習。請重新整理以使用最新進度。';
+    practiceChanged(event.key === null ? null : event.newValue);
     if (mode === 'practice') paint();
   }
   if (event.key === null || event.key === SAVE_KEY && event.newValue !== rawSave) {
-    stopTimer(); failed = true; pendingClaimReview = null; saved = null; rawSave = event.key === null ? null : event.newValue;
-    notice = '另一個分頁已變更存檔。此頁已停止操作，請重新整理以使用最新進度。';
+    gameChanged(event.key === null ? null : event.newValue);
     paint();
   }
 });

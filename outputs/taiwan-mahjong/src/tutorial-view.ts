@@ -1,4 +1,5 @@
 import { button, node, tile, tileName } from './view.js';
+import { themeControl } from './theme.js';
 
 const titles = ['認識台灣十六張', '練一次選牌與出牌', '134 遇到 2，怎麼吃？', '碰、槓與按過', '五組牌加一對眼睛才是胡牌形', '看懂提示，再回牌桌'];
 
@@ -10,7 +11,8 @@ export function showTutorial(root: HTMLElement): void {
   dialog.addEventListener('close', () => { dialog.remove(); root.querySelector<HTMLElement>('[data-focus="tutorial"]')?.focus({ preventScroll: true }); }, { once: true });
   function render(): void {
     const heading = node('h2', '', titles[step]); heading.id = 'tutorial-title'; heading.tabIndex = -1;
-    const top = node('div', 'tutorial-top'); top.append(node('p', 'eyebrow', `操作說明 · ${step + 1}／${titles.length}`), button('關閉操作說明', 'tutorial-close', close, 'button button-quiet'));
+    // 牌桌頁頭窄於 1200px 時放不下外觀選單，改在這裡切換；其他畫面也一併提供，行為相同。
+    const top = node('div', 'tutorial-top'); top.append(node('p', 'eyebrow', `操作說明 · ${step + 1}／${titles.length}`), themeControl(), button('關閉操作說明', 'tutorial-close', close, 'button button-quiet'));
     const body = node('div', 'tutorial-body');
     const text = (content: string) => body.append(node('p', '', content));
     const cards = (kinds: string[]) => { const row = node('div', 'tutorial-tiles'); kinds.forEach(k => row.append(tile(k, 'tile-small'))); body.append(row); };
