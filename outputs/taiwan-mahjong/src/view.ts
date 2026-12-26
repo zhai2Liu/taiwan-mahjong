@@ -9,6 +9,7 @@ import { evaluateStrategy, type StrategyReport } from './strategy.js';
 import { percent, stanceNames, strategyActionName, strategyGap, strategyGapShort, strategyReason, strategySection } from './strategy-view.js';
 import type { PlayFeedback } from './feedback.js';
 import type { ReviewStatus } from './review-recorder.js';
+import { themeControl } from './theme.js';
 
 export type CoachMode = 'on' | 'off' | 'after';
 export type UICommand =
@@ -109,7 +110,10 @@ function header(model: ViewModel, send: Send): HTMLElement {
     tools.setAttribute('aria-label', '牌室導覽');
     const routes = node('a', 'home-nav-link', '選擇玩法'); routes.href = '#home-routes'; routes.dataset.focus = 'home-routes'; tools.append(routes);
   }
-  tools.append(button('操作說明', 'tutorial', () => send({ type: 'tutorial' }), 'button button-quiet'));
+  const help = button('操作說明', 'tutorial', () => send({ type: 'tutorial' }), 'button button-quiet');
+  // 牌桌頁頭窄時外觀選單收進操作說明；角標只是視覺提示，說明文字給螢幕閱讀器。
+  if (model.game) help.setAttribute('aria-description', '內含外觀（淺色／深色）切換');
+  tools.append(themeControl(), help);
   if (model.game) {
     const coachLabel = node('label', 'speed-label', '提示');
     const coachSelect = node('select'); coachSelect.dataset.focus = 'coach-mode'; coachSelect.setAttribute('aria-label', '對戰提示模式');

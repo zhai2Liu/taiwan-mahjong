@@ -34,4 +34,19 @@ nav{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}.trial-question>nav{jus
 .leave-dialog::backdrop{background:#102f2ac0}.leave-dialog h2{margin-top:0;font-size:22px}.leave-actions{display:flex;flex-wrap:wrap;gap:12px}
 @media(max-width:900px){main{padding-inline:24px}.trial-workspace{grid-template-columns:1fr}.trial-question{padding:24px}.trial-goals{grid-template-columns:1fr;gap:4px}}
 @media(max-width:540px){main{padding-inline:16px}.trial-controls{grid-template-columns:1fr;gap:12px}.trial-question{padding:18px}.trial-question h2{font-size:21px}.trial-workspace{padding-top:18px;gap:20px}.trial-storage{padding:18px}.trial-storage>div>button{width:100%}.leave-dialog{padding:20px}}
+/* 夜竹：主要按鈕改金底深字，表單與說明框改深松綠；題目牌面維持淺色。 */
+[data-theme=dark] button{background:#e0bf74;color:#13261f;border-color:#e0bf74;box-shadow:0 2px 0 #9c7a33}
+[data-theme=dark] button:hover:not(:disabled){background:#ecd08f}
+[data-theme=dark] button:disabled{background:#26392f;border-color:#3b5247;color:#a9b8aa;box-shadow:none}
+[data-theme=dark] :is(select,textarea){background:#10261f;color:#efe8d4;border-color:#86a391}
+[data-theme=dark] textarea:read-only{background:#1a2f28}
+[data-theme=dark] #storage-status{background:#2b3424;border-color:#6f5f35;border-left-color:var(--room-gold)}
+[data-theme=dark] :is(.trial-goals,.trial-question .trial-question-id,.trial-form>p:first-child,.trial-question>nav+p,.trial-question>nav+p+p){color:#b3c1b2}
+[data-theme=dark] .trial-question .trial-scope{background:#1c3a30;border-left-color:#6f8f75;color:#c3d0c1}
+[data-theme=dark] .trial-workspace{border-top-color:#33524a}
+[data-theme=dark] fieldset{border-color:#4f6d5e}
+[data-theme=dark] input{accent-color:#e0bf74}
+[data-theme=dark] .answer{background:#1c3d32;border-left-color:#e0bf74}
+[data-theme=dark] .leave-dialog{background:#15302a;color:#efe8d4;border-color:#6f8f7c}
+[data-theme=dark] .leave-dialog::backdrop{background:#030c0acc}
 @media(forced-colors:active){button{border:1px solid ButtonText}.trial-question,.trial-storage,#storage-status{border-color:CanvasText}}

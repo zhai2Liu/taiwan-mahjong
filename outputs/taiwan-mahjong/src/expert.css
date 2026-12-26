@@ -21,4 +21,12 @@ html{scroll-padding:12px 0 24px}
 .expert-notes{margin:12px 0 0;padding-left:1.3em;font-size:14px;color:#40584b}
 .expert-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(max-width:640px){main{padding-inline:16px}.trial-question{padding:20px 14px}.expert-list li{grid-template-columns:1.6em minmax(0,1fr)}.expert-list span{grid-column:2}.expert-bars tbody th{width:7em;padding-right:8px}.expert-bars td:nth-child(3) small{display:block;margin:0}.expert-bars :is(td,th):nth-child(n+3){padding-left:8px}.expert-heat :is(th,strong){font-size:13px}}
+/* 夜竹：長條提亮到深底上仍可分辨；熱度格維持淺底深字，讀數不受深色影響。 */
+[data-theme=dark] :is(.expert-list li,.expert-bars td,.expert-bars tbody th){border-top-color:#33524a}
+[data-theme=dark] .expert-list li::before,[data-theme=dark] :is(.expert-chart thead th,.expert-bars td:last-child,.expert-bars small){color:#b3c1b2}
+[data-theme=dark] :is(.expert-chart caption,.expert-notes){color:#c9d4c6}
+[data-theme=dark] :is(.expert-bar,.expert-key i){background:#5aa7ec}
+[data-theme=dark] :is(.expert-bar.is-worse,.expert-key .is-worse){background:#ee8a4f}
+[data-theme=dark] :is(.expert-bar.is-even,.expert-key .is-even){background:#8f998d}
+[data-theme=dark] .expert-range{background:#efe8d4;box-shadow:0 0 0 1px #10261f}
 @media(forced-colors:active){.expert-bar,.expert-key i{forced-color-adjust:none}.expert-range,.expert-zero{background:CanvasText;forced-color-adjust:none}}
