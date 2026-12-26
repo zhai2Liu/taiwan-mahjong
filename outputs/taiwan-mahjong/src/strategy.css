@@ -37,6 +37,10 @@
 .strategy-scroll caption { padding-inline: 8px; }
 .strategy-scroll tbody .strategy-balanced { background: var(--strategy-soft); font-weight: 700; }
 .review-panel .strategy-section summary:focus-visible { outline-color: #32755a; }
+/* 夜竹：檢討對話框與每手推敲改深底，固定欄底色跟著換成不透明深綠。 */
+[data-theme=dark] :is(.review-panel, .drill-reveal, .drill-replay, .drill-ending) .strategy-scroll tbody th { background: #18352d; }
+[data-theme=dark] :is(.review-panel, .drill-reveal, .drill-replay, .drill-ending) .strategy-scroll tbody .strategy-balanced th { background: #22443a; }
+[data-theme=dark] .review-panel .strategy-section summary:focus-visible { outline-color: #f2d38a; }
 .strategy-host { max-height: min(60dvh, 560px); }
 .strategy-host .strategy-section { padding: 10px 12px; }
 .strategy-choice { padding: 6px 12px; border-left: 3px solid #c6a95e; }

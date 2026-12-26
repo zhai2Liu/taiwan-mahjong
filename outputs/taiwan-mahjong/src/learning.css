@@ -54,4 +54,27 @@ button.glow{border:2px solid #c0761f;box-shadow:0 0 0 4px #f3c77a;font-weight:70
 @media(prefers-reduced-motion:reduce){.rain{display:none}#lesson *{animation:none!important}}
 @media(forced-colors:active){button.glow{border:4px double Highlight}.back{background:none;border-style:dashed}}
 @media(max-width:1000px){.lesson-path{grid-template-columns:repeat(4,1fr)}}
+/* 夜竹：按鈕與提示框改深松綠，主要動作與目前所在用金色；牌、牌背與頭像維持原色。 */
+[data-theme=dark] button:not(.learn-tile){background:#1a372f;color:#efe8d4;border-color:#6f8f7c}
+[data-theme=dark] button:not(.learn-tile):hover:not(:disabled){background:#24463b}
+[data-theme=dark] :is(button[aria-pressed=true],button[aria-current=step]):not(.learn-tile){background:#e0bf74;color:#13261f;border-color:#e0bf74}
+[data-theme=dark] .learn-tiles button[aria-pressed=true]{box-shadow:0 0 0 2px #e0bf74}
+[data-theme=dark] :is(button.primary,a.primary){background:#e0bf74;color:#13261f;border-color:#e0bf74}
+[data-theme=dark] :is(button.primary:hover:not(:disabled),a.primary:hover){background:#ecd08f}
+[data-theme=dark] button.quiet{background:none;border-color:transparent;color:#b3c1b2}
+[data-theme=dark] .learning-sidebar .lesson-actions button{background:#1a372f}
+[data-theme=dark] .learn-table{background:#174535;box-shadow:inset 0 0 0 1px #e0bf7440}
+[data-theme=dark] :is(.learn-note,#lesson-feedback){background:#2b3424;border-left-color:#d9a443}
+[data-theme=dark] #lesson-feedback:empty{background:none}
+[data-theme=dark] .muted{color:#b3c1b2}
+[data-theme=dark] :is(.grouped-tiles>div,.section-tiles>div,.peek,.round-appendix th,.round-appendix td){border-color:#4b6a5c}
+[data-theme=dark] .round-appendix thead th{background:#1f3e34}
+[data-theme=dark] :is(.lesson-section,.notes){border-top-color:#33524a}
+[data-theme=dark] .lesson-section .lesson-tip{background:#1d3d32;border-left-color:#7fbf98}
+[data-theme=dark] .lesson-section .lesson-miss{background:#2b3424;border-left-color:#d9a443}
+[data-theme=dark] .bubble{background:#1f4034}
+[data-theme=dark] :is(.nudge,.teaser){color:#f0c27a}
+[data-theme=dark] .score{color:#f2cd7f}
+[data-theme=dark] .cheer{background:#3a3220;color:#f6d690}
+[data-theme=dark] button.glow{border-color:#f0a94a;box-shadow:0 0 0 4px #f3c77a99}
 @media(max-width:540px){.lesson-path.ten{grid-template-columns:repeat(3,1fr)}.bubble p{font-size:16px}.talk{gap:8px}.avatar{width:34px;height:48px}.board .learn-tile{width:36px;height:51px}#lesson-nav.lesson-path button{text-align:center}.score{font-size:34px}}

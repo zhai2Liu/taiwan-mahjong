@@ -71,5 +71,28 @@ html{scroll-padding:12px 0 88px}
   .tile-hand{--tile-width:34px;--tile-height:48px}.drill-confirm{width:100%}
   .drill-actions button{flex:1 1 0;padding-inline:4px;font-size:13px}
 }
+/* 夜竹：卡片、選項與固定底列改深松綠，選中與標示改金色；牌面與牌背維持原樣。 */
+[data-theme=dark] #drill-status:not(:empty),[data-theme=dark] .drill-facts li{background:#1c3d32;border-color:#4b6a5c}
+[data-theme=dark] .drill-quiet{background:#1a372f;color:#efe8d4;border-color:#6f8f7c;box-shadow:none}
+[data-theme=dark] .drill-quiet:hover:not(:disabled){background:#24463b}
+[data-theme=dark] .drill-link,[data-theme=dark] .drill-link:hover:not(:disabled){background:none;border-color:transparent;box-shadow:none;color:#e6c77f}
+[data-theme=dark] :is(.trial-question .drill-note,.drill-label,.drill-stances .drill-option span>span,.is-banned .drill-mark){color:#b3c1b2}
+[data-theme=dark] :is(.drill-watch-bar,.drill-actions){background:#132d26;border-top-color:#33524a}
+[data-theme=dark] :is(.drill-candidate,.drill-gallery li,.drill-player){background:#1a372f;border-color:#3f5f52}
+[data-theme=dark] :is(.drill-replay,.drill-reveal){border-color:#33524a}
+[data-theme=dark] .drill-ledger :is(th,td){border-top-color:#33524a}
+[data-theme=dark] .drill-proof{background:#1d3326;border-color:#c6a95e}
+[data-theme=dark] .drill-proof :is(th,td){border-bottom-color:#33524a}
+[data-theme=dark] .drill-proof:not(.drill-accuracy) tbody tr:first-child>*{color:#f2d38a}
+[data-theme=dark] :is(.trial-question .drill-gallery .drill-tag,.drill-dealer){border-color:#e0bf74;color:#e6c77f}
+[data-theme=dark] :is(.drill-effect strong,.drill-mark){color:#f2d38a}
+[data-theme=dark] .drill-form fieldset{background:#15302a}
+[data-theme=dark] .drill-form fieldset:disabled{background:#13281f}
+[data-theme=dark] .drill-form .drill-option{border-color:#4f6d5e}
+[data-theme=dark] .drill-option:has(input:checked){background:#2a3d2b;border-color:#e0bf74;box-shadow:inset 0 0 0 1px #e0bf74}
+[data-theme=dark] .drill-tile input:checked~.tile{border-color:#e0bf74}
+[data-theme=dark] .drill-tile input:focus-visible~.tile,[data-theme=dark] #drill :is(h2,h3):focus-visible,[data-theme=dark] .drill-fold summary:focus-visible{outline-color:#f2d38a}
+[data-theme=dark] .drill-form .drill-missing{color:#ffa08a}
+[data-theme=dark] .trial-question .drill-verdict{background:#1c3d32;border-left-color:#e0bf74}
 @media(forced-colors:active){.drill-option:has(input:checked){outline:3px solid Highlight}.drill-tile input:checked~.tile{outline:3px solid Highlight}.drill-player,.drill-option{border-color:CanvasText}}
 .drill-fold{padding-block:0;margin-top:10px}.drill-fold[open]{padding-bottom:12px}.drill-fold summary{padding:12px 0;cursor:pointer}.drill-fold summary h3{display:inline;margin:0 0 0 4px;font-size:16px}.drill-fold summary p{margin:4px 0 0}.drill-fold summary:focus-visible{outline:3px solid #285c43;outline-offset:2px}

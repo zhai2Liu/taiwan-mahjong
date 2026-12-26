@@ -16,12 +16,12 @@ h1,h2{font-family:var(--room-serif);letter-spacing:1px}
 /* 頁頭：朱紅「雀」牌＋返回牌室，與首頁品牌一致；裝飾字不進入連結名稱。 */
 .learn-page-header,.trial-page-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;min-height:64px;padding:8px 0;border-bottom:1px solid var(--room-line)}
 .learn-page-header a,.trial-page-header a{display:inline-flex;align-items:center;min-height:44px;font-size:13px;font-weight:600;color:var(--room-green)}
-.learn-page-header>a:first-child,.trial-page-header>a:first-child,.trial-page-header nav>a:first-child{gap:10px;color:var(--room-ink);font-family:var(--room-serif);font-size:15px;font-weight:700;letter-spacing:1px;text-decoration:none}
-.learn-page-header>a:first-child::before,.trial-page-header>a:first-child::before,.trial-page-header nav>a:first-child::before{
+.learn-page-header>a:first-of-type,.trial-page-header>a:first-of-type,.trial-page-header nav>a:first-child{gap:10px;color:var(--room-ink);font-family:var(--room-serif);font-size:15px;font-weight:700;letter-spacing:1px;text-decoration:none}
+.learn-page-header>a:first-of-type::before,.trial-page-header>a:first-of-type::before,.trial-page-header nav>a:first-child::before{
   content:"雀" / "";display:inline-grid;place-items:center;width:28px;height:36px;border:1px solid #c9b88a;border-radius:5px;rotate:-4deg;
   background:linear-gradient(160deg,#fffaf0,#efe6cf);box-shadow:0 2px 0 #c9b88a,0 4px 0 var(--room-green);color:var(--room-seal);font:700 19px/1 var(--room-serif)
 }
-.learn-page-header>a:first-child:hover,.trial-page-header>a:first-child:hover,.trial-page-header nav>a:first-child:hover{text-decoration:underline}
+.learn-page-header>a:first-of-type:hover,.trial-page-header>a:first-of-type:hover,.trial-page-header nav>a:first-child:hover{text-decoration:underline}
 .learn-page-header>span,.trial-page-header>span{font-size:12px;color:var(--room-muted);letter-spacing:.5px}
 
 /* 標題橫幅：首頁同一套墨綠桌絨、金月、遠山與竹影，壓縮成一條，不搶操作區。 */
@@ -56,9 +56,25 @@ progress{accent-color:var(--room-gold-ink)}
   .learn-intro h1,.trial-intro h1{font-size:24px;letter-spacing:1px}
   .learn-intro p,.trial-intro>p{font-size:13px}
 }
+/* 外觀切換：原生下拉放在頁頭最右，窄螢幕隨頁頭換行。 */
+.theme-switch{order:1;display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-size:12px;color:var(--room-muted)}
+.learn-page-header .theme-switch>span,.trial-page-header .theme-switch>span{display:inline}
+.theme-switch select{display:inline-block;width:auto;min-height:44px;margin:0;padding:6px 8px;font:inherit;font-size:13px;color:var(--room-ink);background:var(--room-card);border:1px solid #92a78e;border-radius:7px;cursor:pointer}
+
+/* 夜竹：墨綠底、深松綠卡、象牙字、金色重點；牌面仍是淺色，標題橫幅本來就是深色桌絨。 */
+:root[data-theme=dark]{
+  --room-ink:#efe8d4;--room-muted:#b3c1b2;--room-paper:#0c1f1a;--room-card:#15302a;--room-line:#33524a;
+  --room-green:#e6c77f;--room-gold:#d9b866;--room-gold-ink:#e6c77f;--room-focus:#f2d38a;color-scheme:dark;
+  background:radial-gradient(ellipse 80% 40% at 90% 0,#1b3b30 0,#0c1f1a 60%) no-repeat,var(--room-paper)
+}
+[data-theme=dark] :is(.learn-page-header,.trial-page-header)>a:first-of-type::before,[data-theme=dark] .trial-page-header nav>a:first-child::before{box-shadow:0 2px 0 #c9b88a,0 4px 0 #2c6b51}
+[data-theme=dark] :is(#lesson,.trial-question,#learning-progress,.trial-storage){border-color:var(--room-line);background:linear-gradient(180deg,#17352d,#132d26);box-shadow:inset 0 1px 0 #ffffff0d,0 12px 26px -20px #000c}
+[data-theme=dark] #learning-progress{background:linear-gradient(180deg,#1a3a31,#15322a)}
+[data-theme=dark] .theme-switch select{border-color:#86a391}
+
 @media(forced-colors:active){
   :focus-visible{outline-color:Highlight}
   .learn-intro,.trial-intro{border:1px solid CanvasText}
-  .learn-page-header>a:first-child::before,.trial-page-header>a:first-child::before,.trial-page-header nav>a:first-child::before{border-color:CanvasText}
+  .learn-page-header>a:first-of-type::before,.trial-page-header>a:first-of-type::before,.trial-page-header nav>a:first-child::before{border-color:CanvasText}
   #lesson,.trial-question,#learning-progress,.trial-storage{border-color:CanvasText}
 }
