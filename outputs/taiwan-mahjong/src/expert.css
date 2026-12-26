@@ -18,6 +18,9 @@ html{scroll-padding:12px 0 24px}
 .expert-heat{table-layout:fixed;border-spacing:2px;border-collapse:separate!important}.expert-heat :is(td,thead th:not(:first-child)){text-align:center}
 .expert-heat td{padding:8px 2px;border-radius:4px;background:color-mix(in oklab,#e2915f var(--depth,0%),#fbf4ea);color:#17291f}.expert-heat :is(strong,small){display:block}.expert-heat small{font-size:12px}
 .expert-key{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:13px}.expert-key i{display:inline-block;width:14px;height:12px;margin-right:6px;border-radius:0 4px 4px 0;vertical-align:-1px;background:#1f6fb5}.expert-key .is-worse{background:#c05a1e}.expert-key .is-even{background:#a9b0a6}
+.expert-grid td{background:#f1f1ea}.expert-grid td.is-better{background:#d3e4f3}.expert-grid td.is-worse{background:#f6dcc8}.expert-grid strong{font-size:14px}
+.expert-across{margin-top:28px;padding-top:16px;border-top:1px solid #e3e0cf}.expert-across h3{margin:0 0 4px;font-size:16px}.expert-across .expert-chart{max-width:720px;margin-top:12px}
+.expert-step{font-size:13px;color:#58695f;margin:12px 0 0}.expert-choices{display:flex;flex-wrap:wrap;gap:12px}.expert-choices button{min-width:104px}
 .expert-notes{margin:12px 0 0;padding-left:1.3em;font-size:14px;color:#40584b}
 .expert-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(max-width:640px){main{padding-inline:16px}.trial-question{padding:20px 14px}.expert-list li{grid-template-columns:1.6em minmax(0,1fr)}.expert-list span{grid-column:2}.expert-bars tbody th{width:7em;padding-right:8px}.expert-bars td:nth-child(3) small{display:block;margin:0}.expert-bars :is(td,th):nth-child(n+3){padding-left:8px}.expert-heat :is(th,strong){font-size:13px}}
