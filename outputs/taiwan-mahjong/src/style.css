@@ -163,7 +163,7 @@ body:has(.home-shell){background:radial-gradient(ellipse 80% 50% at 85% 0,#efe3c
 .hand-panel{flex-shrink:0;padding:10px 0 0;background:#0b3029}.hand-heading{display:flex;align-items:center;gap:12px;margin-bottom:7px}.hand-heading h2{font-size:12px;font-weight:500}.hand-tip{font-size:11px;color:#b4cbb8}.restriction-pill{font-size:10px;color:#ffd497}.hand{display:flex;justify-content:center;align-items:flex-end;flex-wrap:wrap;gap:4px;padding:6px 2px}.hand-tile{position:relative;border:0;padding:0 0 4px;background:none;border-radius:4px;touch-action:manipulation}.hand-tile:disabled{opacity:1}.hand-tile.selected .tile{outline:3px solid #ffe19a;outline-offset:1px}.hand-tile:hover:not(:disabled) .tile{box-shadow:0 3px 0 #bab797,0 0 12px #f6da8b70}.hand-tile.drawn{margin-left:10px}.hand-tile.unavailable .tile{filter:brightness(.6)}.hand .tile{--tile-width:44px;--tile-height:62px}
 .operation{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 0;border-top:1px solid #d6ddbc25;min-height:35px}.operation-hint{display:flex;gap:7px;align-items:center;min-width:0}.operation-hint p{font-size:11px;line-height:1.5;color:#d3dfc7}.turn-indicator{width:6px;height:6px;flex-shrink:0;border-radius:50%;background:#f1d38a}.action-buttons{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:7px;flex-shrink:0;max-width:75%}.action-buttons:empty{display:none}.action-buttons .button{min-height:44px}.chi-choice{display:flex;align-items:center;gap:7px}.chi-tiles{display:flex;gap:3px}.claimed-tile{outline:2px solid #e6bc57;outline-offset:1px}.action-note{font-size:10px;line-height:1.4;color:#f0cb8b;padding-bottom:4px}.result-reopen{align-self:center;flex-shrink:0;margin:4px}
 .result-panel{position:fixed;inset:0;width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 24px);margin:auto;padding:22px;border:1px solid #d9be79;border-radius:14px;background:#143d31;color:#f1eddf;overflow:auto;box-shadow:0 15px 80px #0008}.result-panel::backdrop{background:#001b18ad;backdrop-filter:blur(3px)}.result-title{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.result-title .eyebrow{width:100%}.result-title h2{font-family:serif;font-size:25px;margin:0;outline:none}.result-title .button{margin-left:auto}.result-tai{font-size:22px;color:#f6d486}.result-scores{width:100%;border-collapse:collapse;text-align:right;margin:15px 0;font-size:14px}.result-scores th,.result-scores td{padding:10px 8px;border-bottom:1px solid #fff2;font-weight:400}.result-scores th:first-child{text-align:left}.result-scores thead{color:#b8cdb9;font-size:11px}.winner-row{background:#efd27b14}.result-breakdown{border-top:1px solid #fff2;padding-top:12px}.result-breakdown summary{cursor:pointer;color:#e4d19b;font-size:13px;min-height:30px}.result-body{margin-top:12px}.score-item{display:flex;justify-content:space-between;border-bottom:1px solid #fff1;padding:7px 0;font-size:13px}.score-item strong{color:#ecd08e}.winning-tile{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px}.winning-shape{padding:12px 0}.winning-shape h3{font-size:12px;font-weight:400;margin-bottom:12px}.winning-groups{display:flex;flex-wrap:wrap;gap:12px}.winning-group{display:flex;flex-direction:column;align-items:center;gap:6px}.winning-group>span{font-size:10px;color:#bbd0b9}.result-footer{position:sticky;bottom:-22px;background:#143d31;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 0 8px;margin-top:12px;border-top:1px solid #fff2}.result-footer .button{flex-shrink:0;min-width:110px}.result-footer .muted{font-size:11px}
-.in-game>.rules{flex-shrink:0;margin-top:0;border-bottom:0}.in-game>.rules>summary{padding:7px 0;font-size:10px}.in-game .rules-body{max-height:40dvh;overflow:auto}
+.in-game>.rules{flex-shrink:0;margin-top:0;border-bottom:0}.in-game>.rules>summary{padding:10px 0;font-size:13px}.in-game .rules-body{max-height:40dvh;overflow:auto}
 @media(max-width:1000px){.in-game{padding:0 12px}.in-game .fair-pill{display:none}.table-grid{grid-template-columns:110px minmax(0,1fr) 110px;padding:7px}.discard-table{--river-tile:clamp(15px,1.7vw,24px);gap:6px 10px}.hand .tile{--tile-width:37px;--tile-height:53px}.player-title p{display:none}.river{gap:2px}}
 @media(max-width:760px){.app-shell{padding:0 14px}.site-header{min-height:80px;gap:12px;flex-wrap:wrap}.header-tools{margin-left:auto}.in-game{padding:0 8px}.in-game .site-header{min-height:52px;gap:8px}.in-game .brand-mark,.in-game .brand p{display:none}.in-game .brand h1{font-size:16px;letter-spacing:1px}.in-game .header-tools{gap:0}.in-game .header-tools .button{padding:7px;font-size:11px;min-height:38px}.speed-label{font-size:10px;gap:3px}.speed-label select{padding:6px 2px;min-height:36px}.game-main{padding-top:5px}.table-heading{margin-bottom:4px}.table-heading .eyebrow{display:none}.table-subtitle{font-size:10px}.table-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto 1fr auto;gap:4px;padding:5px;align-content:start}.player{padding:4px 6px}.player-north{grid-column:1/3;grid-row:1;width:100%}.player-west{grid-column:1;grid-row:2}.player-east{grid-column:2;grid-row:2}.player-south{grid-column:1/3;grid-row:4;width:100%}.player-header{gap:5px;flex-wrap:nowrap}.player-title h3{font-size:10px}.player-score{font-size:15px}.wind-mark{font-size:16px;width:22px;height:22px}.opponent-hand{display:none}.exposed{margin-top:3px;gap:3px}.flowers:has(.area-label:only-child){display:none}.exposed:has(.flowers:only-child):not(:has(.tile)){display:none}.tile-small,.tile-flower{--tile-width:20px;--tile-height:28px}.discard-table{--river-tile:20px;grid-column:1/3;grid-row:3;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:'north east' 'center center' 'west south';gap:6px;padding:4px 0}.table-center{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:7px;padding:5px}.center-rule{display:none}.remaining{margin:0}.remaining strong{font-size:23px}.latest-offer,.center-turn{margin:0}.tile-offer{--tile-width:20px;--tile-height:28px}.river-label{font-size:9px;margin-bottom:3px}.river{gap:3px}.hand-panel{padding-top:7px}.hand-heading{margin-bottom:3px;gap:8px}.hand-tip{font-size:10px}.hand{gap:4px;row-gap:5px;justify-content:center;padding:3px 0}.hand .tile{--tile-width:32px;--tile-height:45px}.hand-tile.drawn{margin-left:5px}.hand-tile{padding-bottom:3px}.operation{align-items:flex-start;flex-direction:column;gap:5px;padding:5px 0}.operation-hint p{font-size:10px}.action-buttons{max-width:100%;width:100%;gap:5px;justify-content:flex-start}.action-buttons .button{padding:6px 9px;font-size:12px}.chi-choice{gap:4px}.action-note{font-size:9px}.rules-body dl{grid-template-columns:1fr;gap:4px}.result-panel{padding:15px}.result-title{gap:8px}.result-title h2{font-size:21px}.result-title .button{font-size:11px;padding:6px 8px}.result-scores{font-size:13px}.result-scores th,.result-scores td{padding:8px 5px}.result-footer{bottom:-15px;gap:8px}.result-footer .button{min-width:95px}.result-footer .muted{font-size:10px}}
 /* 桌面牌桌依內容自適應：海底攤平成牌桌網格，對家與自家放在各自牌河旁，省下兩列高度。
@@ -222,41 +222,113 @@ body:has(.home-shell){background:radial-gradient(ellipse 80% 50% at 85% 0,#efe3c
 .exhausted { opacity: .55; }
 [data-focus="coach-toggle" ][aria-pressed="true"] { border-color: #c6a95e; }
 /* 即時輔助：深翠底、金框的短提示緊貼手牌；建議牌用金環＋箭頭，選中的牌用象牙實線，兩者可同時辨認。 */
-.coach-hint{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4px 14px;margin:2px 0 6px;padding:9px 14px;border:1px solid #e3c06c;border-radius:12px;background:linear-gradient(100deg,#0e4d3b 0%,#103f33 58%,#2f4326 100%);box-shadow:inset 0 0 0 1px #fff3cf14,inset 4px 0 0 #e3c06c,0 6px 16px #00140f70;color:#fff6dc}
+.coach-hint{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:'visual text' 'data data';align-items:center;box-sizing:border-box;gap:6px 16px;margin:2px 0 6px;padding:12px 16px;border:1px solid #e3c06c;border-radius:12px;background:linear-gradient(100deg,#0e4d3b 0%,#103f33 58%,#2f4326 100%);box-shadow:inset 0 0 0 1px #fff3cf14,inset 4px 0 0 #e3c06c,0 6px 16px #00140f70;color:#fff6dc}
 .coach-hint-visual{display:flex;align-items:center;gap:3px;padding-left:4px}
-.tile-hint{--tile-width:32px;--tile-height:45px;border-radius:4px;box-shadow:0 3px 0 #b39a58,0 0 0 2px #e3c06c}.tile-hint .tile-rank{font-size:18px}.tile-hint .tile-suit{font-size:14px}.tile-hint .tile-honor{font-size:24px}.tile-hint.white-dragon .tile-honor{font-size:15px;padding:1px;border-width:1px}
-.coach-hint-mark{display:grid;place-items:center;width:42px;height:42px;border:2px solid #e3c06c;border-radius:50%;background:#e3c06c1f;color:#ffe3a0;font:700 22px "Noto Serif TC","PMingLiU",serif}
-.coach-hint-text{min-width:0}
-.coach-hint-title{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;margin:0;line-height:1.35}
-.coach-hint-kicker{font-size:10px;font-weight:700;letter-spacing:1.5px;color:#0e3a2f;background:#e3c06c;border-radius:3px;padding:1px 6px}
-.coach-hint-title strong{font:700 19px "Noto Serif TC","PMingLiU",serif;color:#ffe6a3;letter-spacing:.5px}
-.coach-hint-reason,.coach-hint-note{margin:3px 0 0;font-size:12px;line-height:1.5;color:#e6ecdb}
-.coach-hint-note{color:#f3d08e}
-.coach-hint-compare{grid-column:1/-1;margin:2px 0 0;padding-top:5px;border-top:1px dashed #e3c06c55;font-size:12px;line-height:1.5;min-height:1.5em;color:#f8e8bd;overflow-wrap:anywhere}
+.tile-hint{--tile-width:40px;--tile-height:56px;border-radius:5px;box-shadow:0 3px 0 #b39a58,0 0 0 2px #e3c06c}.tile-hint .tile-rank{font-size:22px}.tile-hint .tile-suit{font-size:17px}.tile-hint .tile-honor{font-size:30px}.tile-hint.white-dragon .tile-honor{font-size:18px;padding:1px;border-width:1px}
+.coach-hint-mark{display:grid;place-items:center;width:52px;height:52px;border:2px solid #e3c06c;border-radius:50%;background:#e3c06c1f;color:#ffe3a0;font:700 26px "Noto Serif TC","PMingLiU",serif}
+.coach-hint-text{grid-area:text;min-width:0}
+.coach-hint-visual{grid-area:visual}
+/* 層次：建議（最大）＋白話立場、一句理由 → 正下方橫跨整卡的六格數據 → 你選的比較；完整候選表在「進階明細」。 */
+.coach-hint-title{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;margin:0;line-height:1.3}
+.coach-hint-title strong{font:700 26px "Noto Serif TC","PMingLiU",serif;color:#ffe6a3;letter-spacing:.5px}
+.coach-hint-stance{font-size:12px;font-weight:700;color:#0e3a2f;background:#e3c06c;border-radius:4px;padding:1px 7px;white-space:nowrap}
+.coach-hint-reason,.coach-hint-note{margin:4px 0 0;font-size:15px;line-height:1.45;color:#e6ecdb}
+.coach-hint-note{font-size:14px;color:#f3d08e}
+.coach-hint-data{grid-area:data;min-width:0}
+.coach-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0}
+.coach-metric{min-width:0;padding:4px 8px;border-radius:6px;background:#00140f4d;box-shadow:inset 0 0 0 1px #e3c06c33}
+.coach-metric dt{font-size:12px;line-height:1.3;color:#c9d8c4;white-space:nowrap}
+/* 數字不換行：「至少 3 張」「不到 0.1%」都是一個單位。 */
+.coach-metric dd{margin:0;font:700 17px/1.25 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#fff1c8;white-space:nowrap}
+.coach-metric dd small{font-size:12px;font-weight:600;color:#d9e3d2}
+/* 比較列用固定高度（含上框線與內距），選牌換字時卡片與手牌都不動；文字已濃縮到預留行數內。 */
+.coach-hint-compare{--compare-lines:1;box-sizing:border-box;height:calc(var(--compare-lines) * 1.4em + 5px);margin:5px 0 0;padding-top:4px;border-top:1px dashed #e3c06c55;font-size:14px;line-height:1.4;color:#d7e2d0;overflow-wrap:anywhere}
+.coach-hint-compare.is-choice{color:#f8e8bd}
+.hand-heading h2{font-size:14px;font-weight:700}.hand-tip{font-size:13px}.restriction-pill{font-size:13px}
+.operation-hint p{font-size:14px}.action-note{font-size:13px;line-height:1.5}
+.operation.is-your-turn .operation-hint p{font-size:16px;font-weight:700;color:#ffe6a3}
+.operation.is-your-turn .turn-indicator{width:10px;height:10px;box-shadow:0 0 0 3px #f1d38a40}
+.coach-panel summary{min-height:44px;font-size:14px;color:#ebd6a4}
 .hand-tile.coach-pick .tile,.hand-tile.coach-pick:hover:not(:disabled) .tile{box-shadow:0 3px 0 #b39a58,0 0 0 2px #0b3029,0 0 0 5px #e9bf55,0 0 16px #e9bf5590}
 .hand-panel:has(>.coach-hint) .hand-tile.coach-pick.selected .tile{outline-offset:6px}
 .hand-panel:has(>.coach-hint) .hand-tile.selected .tile{outline:3px solid #fffbee;outline-offset:2px}
 .hand-panel:has(>.coach-hint) .hand-tile.selected::after{content:"";position:absolute;left:20%;right:20%;bottom:0;height:3px;border-radius:2px;background:#fffbee;pointer-events:none}
 .coach-pick-arrow{position:absolute;z-index:1;top:-13px;left:50%;transform:translateX(-50%);font-size:11px;line-height:1;color:#ffd970;text-shadow:0 1px 0 #0b3029,0 0 4px #0b3029;pointer-events:none}
 .hand-panel:has(>.coach-hint) .hand{padding-top:12px}
-.coach-hint{min-height:66px}
+/* 等待中的佔位框與正式建議卡同高，輪到你時按鈕不跳。 */
+.coach-hint{min-height:96px}
+/* 桌面：牌圖跨兩列；右上是標題與短理由並排，正下方六格數據橫跨整卡。卡片右側並排「輪到你」狀態與操作，
+   沒有按鈕時只佔狀態文字所需寬度（fit-content），有按鈕時最多 34%。DOM 順序不變（手牌→建議→操作），鍵盤與朗讀順序照舊。 */
+@media(min-width:761px){
+  .hand-panel:has(>.coach-hint){display:grid;grid-template-columns:minmax(0,1fr) fit-content(34%);column-gap:12px;align-items:stretch}
+  .hand-panel:has(>.coach-hint)>*{grid-column:1/-1}
+  .hand-panel:has(>.coach-hint)>.coach-hint{grid-column:1;margin-bottom:6px}
+  .hand-panel:has(>.coach-hint)>.operation{grid-column:2;flex-direction:column;align-items:stretch;justify-content:center;gap:7px;margin-bottom:6px;padding:6px 0 6px 12px;border-top:0;border-left:1px dashed #d6ddbc40}
+  .hand-panel:has(>.coach-hint)>.operation .action-buttons{max-width:100%;justify-content:flex-start}
+  .coach-hint{grid-template-areas:'visual text' 'visual data';gap:6px 14px;min-height:112px}
+  .coach-hint-text{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px}
+  .coach-hint-title{flex:0 0 auto}
+  .coach-hint-reason{flex:1 1 240px;margin:0;font-size:14px}
+  .coach-hint-note{flex-basis:100%;margin-top:0}
+  /* 寬度夠時六格一排；欄寬下限保證最長的數字（不到 0.1%）放得下，不夠時改多排而不溢出。 */
+  .coach-metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,88px),1fr))}
+  .coach-metric{padding:3px 8px}
+  /* 右側有操作按鈕時數據欄較窄，比較句預留兩行。 */
+  .hand-panel:has(.action-buttons:not(:empty)) .coach-hint-compare{--compare-lines:2}
+}
+/* 761–960：六格放不下一排時改三欄兩排，數字不擠；比較句預留兩行。 */
+@media(min-width:761px) and (max-width:960px){.coach-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.coach-hint-compare{--compare-lines:2}}
 .coach-hint.is-idle{border-style:dashed;border-color:#e3c06c66;background:#0d3a2f;box-shadow:none;color:#cfdccb}
 .coach-hint.is-idle .coach-hint-mark{border-color:#e3c06c66;color:#e3c06c;background:none}
-.coach-hint.is-idle .coach-hint-title strong{font-size:14px;color:#e8dcb5}
+.coach-hint.is-idle .coach-hint-title strong{font-size:16px;color:#e8dcb5}
 .action-buttons .coach-pick{position:relative;border:2px solid #e9bf55;box-shadow:0 0 0 2px #0b3029,0 0 0 4px #e9bf5580,0 0 14px #e9bf5566}
 .coach-pick-tag{margin-left:6px;padding:1px 5px;border-radius:3px;background:#e9bf55;color:#0e3a2f;font-size:10px;font-weight:700;line-height:1.4;white-space:nowrap}
 @media(max-width:760px){
-  .coach-hint{gap:3px 10px;padding:7px 10px;margin:1px 0 4px;border-radius:10px}
-  .tile-hint{--tile-width:26px;--tile-height:37px}.tile-hint .tile-rank{font-size:15px}.tile-hint .tile-suit{font-size:11px}.tile-hint .tile-honor{font-size:20px}
-  .coach-hint-mark{width:34px;height:34px;font-size:18px}
-  .coach-hint-title strong{font-size:16px}
-  .coach-hint-reason,.coach-hint-note,.coach-hint-compare{font-size:11px}
+  .coach-hint{gap:4px 10px;padding:8px 10px;margin:1px 0 4px;border-radius:10px}
+  .tile-hint{--tile-width:30px;--tile-height:42px}.tile-hint .tile-rank{font-size:17px}.tile-hint .tile-suit{font-size:13px}.tile-hint .tile-honor{font-size:23px}
+  .coach-hint-mark{width:40px;height:40px;font-size:20px}
+  .coach-hint-title strong{font-size:21px}
+  .coach-hint-stance{font-size:11px}
+  .coach-hint-reason,.coach-hint-note{font-size:13px}
+  /* 窄版：數據在標題理由正下方橫跨整卡，三欄兩排、標籤在上數字在下；比較句固定預留三行（320 寬也放得下），選牌時不跳動。 */
+  .coach-metrics{gap:3px}
+  .coach-metric{padding:3px 6px}.coach-metric dt{font-size:12px}.coach-metric dd{font-size:15px}
+  .coach-hint-compare{--compare-lines:3;font-size:13px;margin-top:4px}
   .coach-pick-arrow{top:-11px;font-size:10px}
   .hand-panel:has(>.coach-hint) .hand{padding-top:10px;row-gap:12px}
-  .coach-hint{min-height:56px}
+  .coach-hint{min-height:96px}
+  .hand-heading h2{font-size:13px}.hand-tip,.restriction-pill{font-size:12px}
+  .operation-hint p{font-size:13px}.operation.is-your-turn .operation-hint p{font-size:15px}.action-note{font-size:12px}
+  .coach-panel summary{font-size:13px}
 }
+/* 短桌面（如 1280×720、1366×768）：保留大字與手牌尺寸，只收建議卡與收合列的上下留白；
+   建議卡與操作已並排，合計高度不超過舊版「提示框＋操作列」，牌桌不必捲動。 */
+@media(min-width:761px) and (max-height:820px){
+  /* 卡總高約 100–110px：內距 12＋標題列 31＋數據列 24＋比較列 23＋間距。 */
+  .coach-hint{min-height:100px;padding:6px 14px;gap:4px 14px}
+  .hand-panel:has(>.coach-hint)>.coach-hint,.hand-panel:has(>.coach-hint)>.operation{margin-bottom:3px}
+  .hand-panel:has(>.coach-hint)>.operation{padding-block:2px}
+  .coach-hint-title strong{font-size:24px}
+  .coach-hint-reason,.coach-hint-note{font-size:14px;line-height:1.4}
+  /* 短桌面：標籤與數字同一行；1024 起六格一排（每格下限 120px 放得下「估放槍率 不到 0.1%」）。 */
+  .coach-metric{display:flex;align-items:baseline;justify-content:space-between;gap:4px;padding:2px 6px}
+  .coach-metric dd{font-size:14px}
+  .coach-hint-compare{margin-top:4px;padding-top:3px;font-size:13px}
+  .coach-panel{margin-top:0}
+  .coach-panel summary{min-height:0;padding:4px .45rem}
+  .in-game>.rules>summary{padding:4px 0}
+  .hand-heading{margin-bottom:3px}.operation{padding:4px 0}
+}
+/* 有建議卡時，牌局主區最矮只縮到「標題＋牌桌最小 220px＋手牌區」：內容比視窗高（如 320×720）就在正常文件流往下長、整頁捲動，
+   「決策紀錄與保存」「桌規與操作」永遠排在手牌區下方，不再浮到建議卡或按鈕上。
+   牌桌用 contain:size，讓它的最小貢獻只算 min-height，長牌河仍在牌桌內捲動；內容夠放時（桌面、390×844）版面不變。
+   極矮視窗（≤600 高）牌桌本來就依內容高度、整頁捲動，不加 contain。 */
+.in-game:has(.coach-hint) .game-main{min-height:min-content}
+@media(min-height:601px){.in-game:has(.coach-hint) .table-grid{contain:size}}
+@media(min-width:961px) and (max-height:820px){.coach-metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr))}}
 @media(forced-colors:active){
   .coach-hint{border:2px solid CanvasText}
+  .coach-metric{border:1px solid CanvasText}
   .hand-tile.coach-pick .tile{outline:3px dashed CanvasText;outline-offset:3px}
   .action-buttons .coach-pick{border:3px double ButtonText}
   .coach-pick-arrow,.coach-pick-tag{forced-color-adjust:none;color:CanvasText;background:Canvas}
@@ -368,3 +440,182 @@ body:has(.home-shell){background:radial-gradient(ellipse 80% 50% at 85% 0,#efe3c
 [data-theme=dark] .review-panel .muted{color:#b3c1b2}
 [data-theme=dark] .review-panel .button-secondary{color:#efe8d4;background:#1f3d34;border-color:#7d9a88}
 [data-theme=dark] .review-picker select{color:#efe8d4;background:#10261f;border-color:#86a391}
+
+/* ===== 夜竹牌桌（只作用於對戰畫面 .in-game）=====
+   真正對稱的四方桌：對家在上、自家在下、左右席在兩側，四條牌河圍著桌心；桌框一層、牌河區一層、桌心一層，不再框中框。
+   深淺模式下牌桌同為墨綠（底色皆不透明、亮度低），牌面維持象牙色。DOM 順序不變，鍵盤與朗讀順序照舊。 */
+
+/* 頁面骨架：頁首、牌局主區各佔整列；底部兩個收合入口（決策記錄、桌規）收合時並排同一列，展開的那個自己佔整列。
+   主區那一列是 1fr（最小值依內容），和原本 flex:1 一樣：放得下時牌桌填滿剩餘高度，放不下時整頁往下長。 */
+/* 主區列最小值是主區的內容高度（牌桌用 contain:size，只算最小高度），所以內容比視窗高時整頁往下長，
+   底部收合入口永遠排在手牌區之後；長牌河仍在牌桌內捲動。 */
+.in-game{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(min-content,1fr);column-gap:14px;align-content:stretch}
+.in-game:has(>.notice){grid-template-rows:auto auto minmax(min-content,1fr)}
+.in-game .game-main{min-height:min-content}
+@media(min-height:601px){.in-game .table-grid{contain:size}}
+.in-game>*{grid-column:1/-1}
+.in-game>.rules:not([open]){grid-column:auto}
+.in-game>.rules{border-top:1px solid #e3c06c24;border-bottom:0}
+.in-game>.rules>summary{padding:7px 2px;color:#d5dfcf}
+
+/* 頁首：工具收成一條細工具列，和牌桌同一套墨綠＋柔金。 */
+.in-game .site-header{min-height:56px;gap:14px;border-bottom-color:#e3c06c26}
+.in-game .header-tools{gap:2px;padding:3px;border:1px solid #e3c06c24;border-radius:11px;background:#0a2822}
+.in-game .header-tools .button{min-height:38px;padding:7px 11px}
+.in-game .header-tools .button:hover:not(:disabled){background:#ffffff10}
+.in-game .header-tools .speed-label{padding-inline:6px 2px}
+.in-game .header-tools .speed-label select{min-height:36px;padding:6px 5px}
+.in-game .fair-pill{border-color:#e3c06c3d;color:#e6d6a6}
+.game-main{padding-top:8px}
+
+/* 桌框：深色漆邊（內陰影）＋墨綠桌絨；整桌一層細金線。 */
+.in-game .table-grid{border:1px solid #e3c06c33;border-radius:20px;
+  background:repeating-linear-gradient(45deg,#ffffff05 0 2px,#0000 2px 5px),radial-gradient(ellipse 75% 65% at 50% 48%,#17503f 0,#0f3a2f 62%,#0b2c25 100%),#0b2c25;
+  box-shadow:inset 0 0 0 4px #08231d,inset 0 0 0 5px #e3c06c1f,inset 0 18px 36px -24px #000b,0 14px 30px -22px #000d}
+/* 座位名牌：去掉表單感的實框，改成柔和的深色名牌；輪到的人金邊發光、風位圓章點亮。 */
+.in-game .player{border:1px solid #e3c06c1c;border-radius:12px;background:linear-gradient(180deg,#103b31,#0c3028);box-shadow:inset 0 1px 0 #ffffff0d,0 6px 14px -10px #000c;transition:box-shadow .2s,border-color .2s}
+.in-game .player.is-turn{border-color:#e7c880;box-shadow:0 0 0 1px #e7c88059,0 0 18px -3px #e7c8806b,inset 0 1px 0 #ffffff12}
+.in-game .wind-mark{background:#0a2822;border-color:#e3c06c66}
+.in-game .player.is-turn .wind-mark{background:#ecca7c;border-color:#ecca7c;color:#0d3a2f;font-weight:700}
+.in-game .player-score{color:#f1e8cf}
+/* 牌河區：桌心外一圈淺一階的絨面，只有一條細金線。 */
+.in-game .discard-table{border-radius:18px}
+.in-game .river-label{color:#cfdfca;letter-spacing:1px}
+.in-game .river-area.is-turn .river-label{color:#f6d98f;font-weight:700}
+.in-game .river-empty{color:#a9c4b2}
+/* 桌心：局況牌。剩牌數最大，圈局在上、莊家與桌規在下；四邊小字風位朝向各家，輪到的那家點亮。 */
+.in-game .table-center{position:relative;border:1px solid #e3c06c66;border-radius:16px;background:radial-gradient(circle at 50% 38%,#134335 0,#0b2c25 100%),#0b2c25;box-shadow:inset 0 0 0 3px #0b2c25,inset 0 0 0 4px #e3c06c24,0 10px 22px -14px #000d}
+.center-compass{display:none}
+.in-game .center-round{color:#edcf87;letter-spacing:1px}
+.in-game .remaining strong{color:#f6e2b0;text-shadow:0 0 18px #e3c06c40}
+.in-game .remaining span,.in-game .center-meta{color:#bfd0bb}
+.center-meta{display:flex;flex-wrap:wrap;justify-content:center;gap:0 8px;font-size:10px;line-height:1.5}
+.center-meta .center-rule{font-size:inherit;color:inherit}
+.center-meta .center-rule::before{content:"·";margin-right:8px}
+.in-game .latest-offer{font-size:12px;color:#e5ecdd}
+/* 手牌區：和牌桌同色系的托盤，頂端一條細金線，與上方牌桌、下方收合入口連成一體。 */
+.in-game .hand-panel{border-top:1px solid #e3c06c38;background:linear-gradient(180deg,#0e372e,#0b3029 70%),#0b3029}
+.in-game .coach-panel{border-top-color:#e3c06c2e}
+
+@media(min-width:761px){
+  /* 中欄最少容得下整個牌河方陣（六張一列，寬度固定），側席才往 210px 長；兩者都到下限時仍不溢出桌身。 */
+  .in-game .table-grid{grid-template-columns:minmax(min-content,190px) minmax(min-content,1fr) minmax(min-content,190px);grid-template-rows:auto auto auto;
+    grid-template-areas:'west np east' 'west board east' 'west sp east';gap:8px 14px;padding:12px 14px;justify-content:stretch;align-content:safe center;align-items:center}
+  .in-game .player-north{grid-area:np;justify-self:center;justify-content:center}
+  .in-game .player-south{grid-area:sp;justify-self:center;justify-content:center}
+  .in-game .player-west{grid-area:west;align-self:center}
+  .in-game .player-east{grid-area:east;align-self:center}
+  .in-game .player-north,.in-game .player-south{padding:5px 14px}
+  .in-game .player-title h3{font-size:13px}.in-game .player-title p{font-size:10px}
+  .in-game .hand-count{font-size:10px}
+  /* 牌河區是一個真正的方陣：上下牌河在中欄，左右牌河貼著桌心。 */
+  .in-game .discard-table{grid-area:board;display:grid;grid-template-columns:auto auto auto;grid-template-areas:'. north .' 'west center east' '. south .';
+    justify-content:center;align-items:center;justify-items:center;gap:8px 16px;justify-self:center;width:auto;max-width:100%;padding:10px 16px;
+    border:1px solid #e3c06c29;background:radial-gradient(ellipse at 50% 45%,#1b5844 0,#14493a 55%,#0f3d31 100%);box-shadow:inset 0 10px 26px -16px #000a}
+  /* 牌河與牌河方陣的最小寬度就是「六張＋間距＋名稱」：不會被擠到牌溢出；空間不夠時讓側席縮到內容寬、桌心文字換行。 */
+  .in-game .discard-table,.in-game .river-area{min-width:min-content;max-width:none}
+  .in-game .river-north{grid-area:north}.in-game .river-south{grid-area:south}.in-game .river-west{grid-area:west;justify-self:end}.in-game .river-east{grid-area:east;justify-self:start}
+  .in-game .river-west,.in-game .river-east,.in-game .table-center{margin-block:0}
+  .in-game .river-label{font-size:12px;margin-bottom:4px}
+  /* 牌河名稱朝向自己的座位：上家的寫在上方、自己的寫在下方，左右席直書貼在外側。 */
+  .in-game .river-south{display:flex;flex-direction:column-reverse}
+  .in-game .river-south .river-label{margin:4px 0 0}
+  .in-game .river-west,.in-game .river-east{display:flex;align-items:center;gap:6px}
+  .in-game .river-east{flex-direction:row-reverse}
+  .in-game .river-west .river-label,.in-game .river-east .river-label{writing-mode:vertical-rl;margin:0;letter-spacing:3px}
+  .in-game .river{gap:3px}
+  .in-game .table-center{display:grid;grid-template-columns:auto auto;grid-template-areas:'round round' 'count offer' 'meta meta';align-items:center;justify-content:center;gap:3px 16px;
+    width:auto;min-width:172px;padding:20px 30px}
+  .in-game .center-compass{display:block;position:absolute;inset:0;pointer-events:none}
+  .center-compass>span{position:absolute;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;font:600 12px/1 "Noto Serif TC","PMingLiU",serif;color:#a9bfae}
+  .center-compass>.compass-north{top:2px;left:calc(50% - 9px)}.center-compass>.compass-south{bottom:2px;left:calc(50% - 9px)}
+  .center-compass>.compass-west{left:6px;top:calc(50% - 9px)}.center-compass>.compass-east{right:6px;top:calc(50% - 9px)}
+  .center-compass>.is-turn{color:#0d3a2f;background:#f1d38a;box-shadow:0 0 10px #f1d38a88}
+  .in-game .center-round{font-size:12px}
+  .in-game .remaining strong{font-size:36px;line-height:1}
+  .in-game .remaining span{font-size:11px}
+  .in-game .center-meta{grid-area:meta;font-size:11px}
+  .in-game .latest-offer{gap:6px}
+  .in-game .tile-offer{--tile-width:30px;--tile-height:42px}
+  .in-game .center-round,.in-game .river-label{line-height:1.35}
+  .in-game .center-meta{line-height:1.45}
+  .in-game .center-turn{font-size:12px;color:#d5e2cf}
+  /* 手牌托盤：圓角上緣，和桌框同寬對齊。 */
+  .in-game .hand-panel{margin-top:8px;padding:8px 14px 0;border:1px solid #e3c06c2e;border-bottom:0;border-radius:16px 16px 0 0}
+}
+/* 寬而高的桌面（如 1440×900）：空間夠，牌河牌放大到約 30px 寬，字更好認。 */
+@media(min-width:1200px) and (min-height:821px){
+  .in-game .discard-table{--river-tile:clamp(24px,2.1vw,31px);gap:10px 20px;padding:14px 22px}
+  .in-game .table-grid{row-gap:12px}
+  .in-game .table-center{min-width:190px}
+  .in-game .remaining strong{font-size:40px}
+}
+@media(min-width:761px) and (max-width:1100px){
+  .in-game .table-grid{grid-template-columns:minmax(min-content,130px) minmax(min-content,1fr) minmax(min-content,130px);column-gap:10px}
+  .in-game .player-west,.in-game .player-east{padding-inline:6px}
+}
+@media(min-width:761px) and (max-width:1000px){
+  .in-game .discard-table{gap:6px 10px;padding:8px 10px}
+  .in-game .table-center{min-width:150px;padding:18px 22px;column-gap:10px}
+  .in-game .remaining strong{font-size:26px}
+  .in-game .river{gap:2px}
+  /* 761–1000：左右牌河名稱改回橫書放在上方，省下直書的寬度，側席放得下明槓時牌河方陣仍不溢出。 */
+  .in-game .river-west,.in-game .river-east{display:block}
+  .in-game .river-west .river-label,.in-game .river-east .river-label{writing-mode:horizontal-tb;margin:0 0 2px;letter-spacing:1px}
+}
+/* 短桌面（1280×720、1366×768、1024×768）：同一對稱佈局，只收緊間距與桌心，讓回報局面的四家與牌河整桌放得下、不必捲動。 */
+@media(min-width:761px) and (max-height:820px){
+  .in-game .table-grid{padding:8px 12px;row-gap:4px}
+  .in-game .player-north,.in-game .player-south{padding-block:3px}
+  .in-game .discard-table{gap:4px 14px;padding:6px 14px}
+  .in-game .river-label{margin-bottom:2px}
+  .in-game .river-south .river-label{margin-top:2px}
+  /* 上下內距 17px 正好容下 16px 的風位圓章，不壓到圈局字。 */
+  .in-game .table-center{padding-block:17px;row-gap:1px}
+  .center-compass>span{width:16px;height:16px;font-size:11px}
+  .center-compass>.compass-north{top:1px;left:calc(50% - 8px)}.center-compass>.compass-south{bottom:1px;left:calc(50% - 8px)}
+  .center-compass>.compass-west{left:6px;top:calc(50% - 8px)}.center-compass>.compass-east{right:6px;top:calc(50% - 8px)}
+  .in-game .remaining strong{font-size:30px}
+  .in-game .tile-offer{--tile-width:28px;--tile-height:39px}
+  .in-game .hand-panel{margin-top:5px;padding-top:6px}
+  .in-game>.rules>summary{padding:4px 2px}
+}
+/* 窄版（390×844 等）：頁首壓成一列細工具列（品牌名只留給輔助科技），工具放不下時在列內橫向捲動，
+   右緣有柔金陰影提示還有更多；牌桌因此多出約 60px，第一眼就看得到桌心與自家。 */
+@media(max-width:760px){
+  .in-game{column-gap:10px}
+  .in-game .site-header{min-height:0;flex-wrap:nowrap;gap:6px;padding:4px 0}
+  .in-game .brand{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+  .in-game .header-tools{flex:1 1 auto;min-width:0;margin-left:0;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;gap:0;padding:2px;
+    background:linear-gradient(270deg,#0a2822 40%,#0a282200) right/22px 100% no-repeat local,radial-gradient(farthest-side at 100% 50%,#e3c06c66,#e3c06c00) right/12px 100% no-repeat scroll,#0a2822}
+  .in-game .header-tools::-webkit-scrollbar{display:none}
+  .in-game .header-tools>*{flex-shrink:0}
+  .in-game .header-tools .button{min-height:36px;padding:6px 8px;font-size:12px;white-space:nowrap}
+  .in-game .header-tools :focus-visible{outline-offset:-3px}
+  .in-game .header-tools .speed-label{padding-inline:4px 2px}
+  .in-game .header-tools .speed-label select{min-height:34px;padding:5px 2px}
+  .game-main{padding-top:5px}
+  .in-game .table-grid{padding:6px;gap:4px;border-radius:14px;box-shadow:inset 0 0 0 2px #08231d,inset 0 0 0 3px #e3c06c1f}
+  /* 座位名牌與副露、花牌併在同一列，放不下才換行；上方對家與自家通常只佔一列。 */
+  .in-game .player{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;padding:3px 7px;border-radius:9px}
+  .in-game .player>.exposed{margin:0}
+  .in-game .player-header{gap:4px}
+  .in-game .wind-mark{width:20px;height:20px;font-size:14px}
+  .in-game .discard-table{padding:5px;border-radius:12px;border:1px solid #e3c06c24;background:radial-gradient(ellipse at 50% 45%,#1b5844 0,#14493a 55%,#0f3d31 100%)}
+  .in-game .table-center{padding:4px 8px;gap:2px 10px;border-radius:10px}
+  .in-game .center-meta{font-size:10px}
+  .in-game .center-meta .center-rule{display:none}
+  .in-game .hand-panel{padding-top:6px}
+  .in-game>.rules>summary{padding:6px 2px;font-size:12px}
+}
+@media(max-width:360px){
+  .in-game .header-tools .button{padding:6px 6px;font-size:11px}
+}
+/* 窄而不高（如 320×720）：手牌與建議卡本來就超過一屏、整頁會捲，牌桌給足 340px，第一眼看得到桌心與自家；390×844 不受影響。 */
+@media(max-width:760px) and (min-height:601px) and (max-height:780px){
+  .in-game .table-grid{min-height:340px}
+}
+@media(forced-colors:active){
+  .in-game .header-tools,.in-game .discard-table,.in-game .table-center{border:1px solid CanvasText}
+  .center-compass>.is-turn{forced-color-adjust:none;color:Canvas;background:CanvasText}
+}

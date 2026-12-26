@@ -5,8 +5,8 @@ import type { Intent, Seat, ScoreResult } from './model.js';
 import type { getObservation } from './engine.js';
 import { kindOf, seatWind } from './tiles.js';
 import { tileFace } from './tile-face.js';
-import { evaluateStrategy, type StrategyReport } from './strategy.js';
-import { percent, stanceNames, strategyActionName, strategyGap, strategyGapShort, strategyReason, strategySection } from './strategy-view.js';
+import { SAME_SCORE, evaluateStrategy, type Option, type StrategyReport } from './strategy.js';
+import { dealInText, percent, strategyActionName, strategyGap, strategyGapShort, strategyReason, strategyScore, strategySection } from './strategy-view.js';
 import type { PlayFeedback } from './feedback.js';
 import type { ReviewStatus } from './review-recorder.js';
 import { themeControl } from './theme.js';
@@ -254,7 +254,7 @@ function publicPlayer(game: Game, seat: Seat): HTMLElement {
 }
 
 function river(game: Game, seat: Seat): HTMLElement {
-  const section = node('section', `river-area river-${['south', 'east', 'north', 'west'][seat]}`);
+  const section = node('section', `river-area river-${['south', 'east', 'north', 'west'][seat]}${game.turn === seat && !game.settlement ? ' is-turn' : ''}`);
   section.setAttribute('aria-label', `${names[seat]}的海底`);
   section.append(node('span', 'river-label', `${names[seat]} · ${wind(game, seat)}`));
   const river = node('div', 'river');
@@ -273,9 +273,15 @@ function river(game: Game, seat: Seat): HTMLElement {
 function tableCenter(model: ViewModel): HTMLElement {
   const game = model.game!;
   const center = node('section', 'table-center'); center.setAttribute('aria-label', '牌局資訊');
-  center.append(node('p', 'center-round', `${tileName(game.roundWind)}圈 · 第 ${game.handId} 局`));
+  // 四邊風位朝向各自座位，輪到的那家點亮；座位名牌已有同樣資訊，這裡只是視覺指引。
+  const compass = node('span', 'center-compass'); compass.setAttribute('aria-hidden', 'true');
+  for (const seat of [2, 3, 1, 0] as Seat[]) compass.append(node('span', `compass-${['south', 'east', 'north', 'west'][seat]}${game.turn === seat && !game.settlement ? ' is-turn' : ''}`, wind(game, seat)));
+  center.append(compass, node('p', 'center-round', `${tileName(game.roundWind)}圈 · 第 ${game.handId} 局`));
   const remaining = node('div', 'remaining'); remaining.append(node('strong', '', String(game.available)), node('span', '', '可用牌'));
-  center.append(remaining, node('p', 'center-rule', '固定留 16 · 底 30 台 10'));
+  // 原本在牌桌上方的「莊家・連莊」標題併入桌心，和桌規同一行。
+  const meta = node('p', 'center-meta');
+  meta.append(node('span', 'center-dealer', game.phase === 'matchResult' ? `一將完成 · 最後莊家 ${names[tableDealer(game)]}` : `莊家 ${names[game.dealer]}${game.streak ? ` · 連 ${game.streak}` : ''}`), node('span', 'center-rule', '固定留 16 · 底 30 台 10'));
+  center.append(remaining, meta);
   const offering = game.offeredKong ?? game.lastDiscard;
   if (offering) {
     const latest = node('div', 'latest-offer'); latest.append(node('span', '', `${names[offering.seat]}${game.offeredKong ? '加槓' : '打出'}`), tile(offering.tileId, 'tile-offer'));
@@ -302,34 +308,83 @@ type CoachPick = { tiles: Set<string>; intent: Intent | null };
 const byNumber = (a: string, b: string) => Number(kindOf(a)[0]) - Number(kindOf(b)[0]);
 const claimEffects: Record<string, string> = { unavailable: '無合法打牌', closer: '更接近聽牌', worse: '牌效下降', moreOptions: '進牌變多', same: '牌效相同' };
 
-/** 即時輔助的短提示：只重用教練面板已算好的報告與合法動作，不另做判斷。 */
+/** 攻守立場的白話說法；只換措辭，判斷仍是模型的 stance。 */
+const plainStance: Record<StrategyReport['stance'], string> = { attack: '這手適合拚胡', balance: '邊拚胡邊防守', defend: '這手先求不放槍', aligned: '好胡與安全不衝突' };
+type Metric = [label: string, value: string, help: string];
+/** 離聽牌只說「至少」：shanten 是最少還要進幾張有效牌，不是保證的回合數。 */
+const distanceValue = (shanten: number) => shanten < 0 ? '已成胡型' : shanten === 0 ? '已聽牌' : `至少 ${shanten} 張`;
+const distancePhrase = (shanten: number) => shanten > 0 ? `離聽牌${distanceValue(shanten)}` : distanceValue(shanten);
+/** 建議卡直接列出的數據；全部取自既有模型輸出，不另算。 */
+function optionMetrics(o: Option): Metric[] {
+  return [
+    ['離聽牌', distanceValue(o.shanten), '最少還要再進幾張有效牌才聽牌'],
+    ['有效進牌', `${o.improving} 張`, '公開未知牌中，能讓牌型更接近胡牌的張數'],
+    ['估放槍率', dealInText(o), o.kind ? '這一張被別家胡的機率（模型估計）' : '這一輪不用打牌'],
+    ['估胡牌率', percent(o.winRate), '這手之後由你胡牌的機率（模型估計）'],
+    ['胡了約拿', `${Math.round(o.winPoints)} 分`, '如果胡牌，平均約能拿到的分數'],
+    ['淨期望分', strategyScore(o.net), '平均能贏回的分減去平均會賠出的分，越大越好'],
+  ];
+}
+/** 打法名稱；多種吃法吃完打同一張時，寫出用哪兩張吃，避免「吃後打東比吃後打東多幾分」這種分不出來的說法。 */
+function optionName(r: StrategyReport, o: Option): string {
+  const name = strategyActionName(o);
+  if (o.type !== 'CHI' || !('ownTiles' in o.intent) || !r.options.some(x => x.id !== o.id && strategyActionName(x) === name)) return name;
+  return `用${o.intent.ownTiles.map(kindOf).sort().map(tileName).join('・')}吃、打${tileName(o.kind!)}`;
+}
+/** 白話理由，至多兩句：只陳述數字比得出來的事（胡牌率是否最高、放槍率是否最低、和次佳差幾分）。 */
+function plainWhy(r: StrategyReport, b: Option): string {
+  if (!r.attacker.winRate) return '這手估計已胡不了，這樣打之後賠得最少。';
+  const parts: string[] = [], eps = 1e-9;
+  const topWin = Math.max(...r.options.map(o => o.winRate));
+  const minDeal = Math.min(...r.options.filter(o => o.kind).map(o => o.dealIn));
+  const bestWin = b.winRate >= topWin - eps;
+  if (bestWin) parts.push('最容易胡');
+  else if (b.id !== r.defender.id && b.winRate > r.defender.winRate + eps) parts.push('比最安全的打法好胡');
+  if (!b.kind) parts.push('這輪不打牌，不會放槍');
+  else if (b.dealIn <= minDeal + eps) parts.push(bestWin ? '放槍風險也最低' : '放槍風險最低');
+  else if (b.id !== r.attacker.id && b.dealIn < r.attacker.dealIn - eps) parts.push('比最拚的打法安全');
+  if (!parts.length) parts.push('胡牌與放槍風險合計最划算');
+  const runner = r.options.filter(o => o.id !== b.id).sort((x, y) => y.net - x.net)[0];
+  let tail = '';
+  if (runner && b.net >= runner.net) {
+    const gap = b.net - runner.net, name = optionName(r, runner);
+    // 次佳和建議名稱相同（例如兩種吃法都吃後打東）且分不出時，不重複命名。
+    const label = name === optionName(r, b) ? '次佳打法' : name === '過' ? '選過' : name;
+    tail = gap < SAME_SCORE ? `${label}只差不到 ${SAME_SCORE} 分。` : `比${label}多 ${gap.toFixed(1)} 分。`;
+  }
+  return `${parts.join('，')}。${tail}`;
+}
+
+/** 即時輔助的建議卡：只重用教練面板已算好的報告與合法動作，不另做判斷。數據直接可見，進階推算留在下方明細。 */
 function coachHint(game: Game, report: CoachReport, strategy: StrategyReport | null) {
   const win = game.legalActions.find(a => a.type === 'WIN');
   const kan = game.legalActions.some(a => a.type.startsWith('KAN'));
   const pick: CoachPick = { tiles: new Set(), intent: null };
   const faces: string[] = [];
-  let mark = '', title = '', reason = '', note = '';
+  let mark = '', title = '', reason = '', note = '', stance = '', metrics: Metric[] = [];
   if (win) {
     const label = actionLabel(win), offered = win.type === 'WIN' && win.source === 'selfDraw' ? null : (game.offeredKong ?? game.lastDiscard)?.tileId;
     pick.intent = win; if (offered) faces.push(offered); else mark = '胡';
-    title = `建議${label}`; reason = `此刻有合法${label}，胡牌優先；放棄這次胡牌會過水。`;
+    title = `建議${label}`; reason = '現在就能胡，胡牌優先；放棄這次胡牌會進入過水。';
   } else if (strategy) {
-    const b = strategy.balanced, stance = stanceNames[strategy.stance];
-    const after = `${listeningDistance(b.shanten)}，有效進牌 ${b.improving} 張`;
+    const b = strategy.balanced;
+    stance = plainStance[strategy.stance]; metrics = optionMetrics(b);
+    const why = plainWhy(strategy, b);
     if (b.type === 'DISCARD' && b.intent.type === 'DISCARD' && b.kind) {
       pick.tiles.add(b.intent.tileId); faces.push(b.kind);
-      title = `建議打${tileName(b.kind)}`; reason = `${stance}：打完後${after}；這張放槍率約 ${percent(b.dealIn)}。`;
+      title = `建議打${tileName(b.kind)}`; reason = why;
     } else if (b.type === 'PASS') {
       pick.intent = b.intent; mark = '過';
-      title = '建議過'; reason = `${stance}：不吃不碰，維持${after}${b.closed ? '，保住門清' : ''}。`;
+      title = '建議過'; reason = `${why}${b.closed ? '保住門清。' : ''}`;
     } else {
       pick.intent = b.intent;
       const own = 'ownTiles' in b.intent ? b.intent.ownTiles : [];
       faces.push(...(b.type === 'CHI' ? [...own, game.lastDiscard!.tileId].sort(byNumber) : [...own, game.lastDiscard!.tileId]));
       const losesClosed = strategy.options.some(o => o.type === 'PASS' && o.closed) && !b.closed;
-      title = `建議${actionLabel(b.intent)}`; reason = `${stance}：${strategyActionName(b)}，${after}${losesClosed ? '；會失去門清' : ''}。`;
+      // 標題已寫出用哪兩張吃／碰，理由開頭只補「吃後打哪張」。
+      title = `建議${actionLabel(b.intent)}`; reason = `${strategyActionName(b)}：${why}${losesClosed ? '會失去門清（台數已算入）。' : ''}`;
     }
-    if (kan) note = '此刻也可以槓；槓還沒有攻守模型，這個建議沒有和槓比較。';
+    if (kan) note = '也能槓：槓未納入比較，由你判斷。';
   } else if (report.discards.length && report.best.length) {
     const a = report.best[0].analysis;
     for (const d of report.best) {
@@ -338,25 +393,46 @@ function coachHint(game: Game, report: CoachReport, strategy: StrategyReport | n
     }
     faces.push(...report.best.slice(0, 3).map(d => d.kind));
     title = `牌效建議打${report.best.map(d => tileName(d.kind)).join('或')}`;
-    reason = `攻守模型這手算不出來，只看牌效：打完後${listeningDistance(a.shanten)}，有效進牌 ${a.improving} 張；未計防守與台數。`;
-    if (kan) note = '此刻也可以槓；槓沒有模型，未和槓比較。';
+    reason = '攻守模型算不出這手，只比牌效，未估放槍與台數。';
+    metrics = [['離聽牌', distanceValue(a.shanten), '最少還要再進幾張有效牌才聽牌'], ['有效進牌', `${a.improving} 張`, '公開未知牌中，能讓牌型更接近胡牌的張數'],
+      ['估放槍率', '算不出', '這手沒有攻守模型'], ['估胡牌率', '算不出', '這手沒有攻守模型']];
+    if (kan) note = '也能槓：槓未納入比較，由你判斷。';
   } else if (report.claims.length) {
     mark = '？'; title = '吃碰請自行判斷';
-    reason = `攻守模型這手算不出來，只看牌效：${report.claims.map(c => `${actionLabel(c.intent)}→${claimEffects[c.effect]}`).join('；')}。${kan ? '槓沒有模型，未比較。' : ''}`;
+    reason = `攻守模型算不出這手${kan ? '，槓也未比較' : ''}；牌效比較在下方明細。`;
   } else if (kan) {
     mark = '槓'; title = '可以槓，由你判斷'; reason = '槓還沒有攻守模型，教練不比較槓與不槓。';
   } else return null;
+  // 區塊以 aria-label 標示「即時輔助」，建議本身是最大的字；理由、立場、數據依序在下方。
   const element = node('section', 'coach-hint'); element.setAttribute('aria-label', '即時輔助');
   const visual = node('div', 'coach-hint-visual'); visual.setAttribute('aria-hidden', 'true');
   if (faces.length) faces.forEach(id => visual.append(tile(id, 'tile-hint'))); else visual.append(node('span', 'coach-hint-mark', mark));
   const text = node('div', 'coach-hint-text'), heading = node('p', 'coach-hint-title');
-  heading.id = 'coach-hint-title'; heading.append(node('span', 'coach-hint-kicker', '即時輔助'), node('strong', '', title));
+  heading.id = 'coach-hint-title'; heading.append(node('strong', '', title));
+  if (stance) heading.append(node('span', 'coach-hint-stance', stance));
   text.append(heading, node('p', 'coach-hint-reason', reason));
   if (note) text.append(node('p', 'coach-hint-note', note));
   element.append(visual, text);
-  // 比較列固定佔位，選牌時只換字，手牌與按鈕不會被推動。
+  // 數據欄：上排是「建議」的數字，下方比較列只講「你選的」那張；兩者分開標示，不混在同一格。
   const compare = !win && report.discards.length ? node('p', 'coach-hint-compare') : null;
-  if (compare) { compare.setAttribute('aria-live', 'polite'); element.append(compare); }
+  if (metrics.length || compare) {
+    const data = node('div', 'coach-hint-data');
+    if (metrics.length) {
+      const list = node('dl', 'coach-metrics'); list.setAttribute('aria-label', `${title}的估計數據`);
+      list.title = '數字來自本站電腦對打模型的估計，不保證這一局的結果';
+      for (const [label, value, help] of metrics) {
+        const item = node('div', 'coach-metric'), dd = node('dd'); item.title = help;
+        // 「至少」縮成小字前綴，窄格也放得下，但保留在文字裡，不會讀成保證。
+        const [, prefix, rest] = /^(至少) (.+)$/.exec(value) ?? [, '', value];
+        if (prefix) dd.append(node('small', '', prefix), ` ${rest}`); else dd.textContent = value;
+        item.append(node('dt', '', label), dd); list.append(item);
+      }
+      data.append(list);
+    }
+    // 比較列固定佔位，選牌時只換字，手牌與按鈕不會被推動。
+    if (compare) { compare.setAttribute('aria-live', 'polite'); data.append(compare); }
+    element.append(data);
+  }
   return { element, pick, compare };
 }
 
@@ -397,22 +473,26 @@ function coachPanel(model: ViewModel) {
     const choice = report!.discards.find(d => d.kind === (id ? kindOf(id) : ''));
     const option = strategy?.options.find(o => o.type === 'DISCARD' && o.kind === choice?.kind);
     if (strategy) {
-      choiceGap.textContent = option ? `你選的${strategyGap(strategy, option.id)}` : '單擊手牌，先看那張和均衡建議差幾分；雙擊才打出。';
+      choiceGap.textContent = option ? `你選的${strategyGap(strategy, option.id)}` : '點選手牌，可看那張和均衡建議差幾分。';
       choiceReasons.replaceChildren(...(option && option.id !== strategy.balanced.id ? strategyReason(strategy, option, game.seat).map(text => node('li', '', text)) : []));
     }
     if (hint?.compare) {
       const best = report!.best[0]?.analysis;
-      hint.compare.textContent = !choice ? '單擊別張可和建議比較；雙擊才打出。'
-        : strategy && option ? `你選${strategyActionName(option)}：${option.id === strategy.balanced.id ? '就是建議' : strategyGapShort(strategy, option.id) === '同樣好' ? '和建議同樣好（模型誤差內）' : `比建議${strategyGapShort(strategy, option.id)}`}。`
+      const gap = strategy && option && option.id !== strategy.balanced.id ? strategyGapShort(strategy, option.id) : '';
+      hint.compare.classList.toggle('is-choice', !!choice);
+      // 你選的數字放在比較句裡、以「你選」開頭，和上排建議的數字分開。
+      // 濃縮成一行：差幾分＋你選那張的數字；離聽牌只在和建議不同時才列。
+      const b = strategy?.balanced;
+      hint.compare.textContent = !choice ? '點選其他牌可比較'
+        : strategy && option && b ? option.id === b.id ? `你選${strategyActionName(option)}：就是建議。`
+          : `你選${strategyActionName(option)}：${gap === '同樣好' ? '和建議差不多（誤差內）' : `比建議${gap}`}・胡牌率 ${percent(option.winRate)}・放槍率 ${dealInText(option)}・進牌 ${option.improving} 張${option.shanten !== b.shanten ? `・${distancePhrase(option.shanten)}` : ''}`
         : !best || report!.best.some(d => d.kind === choice.kind) ? `你選打${tileName(choice.kind)}：同為牌效最佳。`
-        : `你選打${tileName(choice.kind)}：${choice.analysis.shanten > best.shanten ? '離聽牌更遠' : `有效進牌少 ${best.improving - choice.analysis.improving} 張`}。`;
+        : `你選打${tileName(choice.kind)}：${choice.analysis.shanten > best.shanten ? `離聽牌更遠（${distanceValue(choice.analysis.shanten)}）` : `進牌少 ${best.improving - choice.analysis.improving} 張`}`;
     }
-    // 即時提示已攤開建議，摘要只標示這裡是詳細推敲，不再要人「先自己想」。
-    summary.textContent = `教練 · ${report!.canWin ? '此刻可以胡牌' : strategy ? '詳細推敲（攻守比較、牌效）' : choice ? `打出${tileName(choice.kind)}後：${shape(choice.analysis)}` : report!.best.length ? `打牌後最佳 ${shape(report!.best[0].analysis)}` : shape(report!.current)}`;
-    // 收合時只認得選了哪張，不給差距，否則逐張點就能試出答案；固定占同一行，雙擊之間手牌才不會移位。
-    if (strategy && report!.discards.length) summary.append(node('span', 'strategy-summary-choice', option ? `${strategyActionName(option)}：展開看差幾分` : '選好牌再展開對照'));
-    preview.replaceChildren(choice ? describe(choice.analysis, `打出${tileName(choice.kind)}後`) : report!.discards.length ? node('p', '', '單擊手牌預覽，雙擊才打出。') : describe(report!.current, '目前牌型'));
+    preview.replaceChildren(choice ? describe(choice.analysis, `打出${tileName(choice.kind)}後`) : report!.discards.length ? node('p', '', '點選手牌，可預覽打出後的牌型。') : describe(report!.current, '目前牌型'));
   }
+  // 建議與重點數據已在上方建議卡；這裡只放完整候選表與推算過程。摘要固定一行，選牌不改摘要，手牌不移位。
+  summary.textContent = '進階明細：完整候選表與推算';
   select(model.selectedTile);
   if (report.canWin) body.append(node('p', 'coach-claim', '此刻有合法胡牌，先考慮胡牌；放棄會過水。以下吃碰比較是假設你放棄本次胡牌。'));
   else if (report.current.shanten < 0) body.append(node('p', '', '牌型已完成，但此刻沒有合法胡牌。吃碰後與明槓補牌不可自摸，過水亦會限制胡牌；請以合法胡牌按鈕為準。'));
@@ -441,8 +521,11 @@ function handAndActions(model: ViewModel, send: Send): HTMLElement {
   const game = model.game!;
   const section = node('section', 'hand-panel'); section.setAttribute('aria-label', '你的手牌與操作');
   const head = node('div', 'hand-heading');
-  const handTitle = node('h2', '', '你的手牌'); handTitle.tabIndex = -1; handTitle.dataset.focus = 'hand-heading'; handTitle.setAttribute('aria-describedby', 'operation-status');
-  head.append(handTitle, node('span', 'hand-tip', '單擊／Tab 選牌 · 雙擊打出'));
+  const handTitle = node('h2', '', '你的手牌'); handTitle.tabIndex = -1; handTitle.dataset.focus = 'hand-heading';
+  // 操作說明只在這裡出現一次；鍵盤用法隨手牌標題朗讀，完整說明仍在「如何操作」。
+  const handTip = node('span', 'hand-tip', '點選／Tab 預覽 · 雙擊或 Enter 打出'); handTip.id = 'hand-tip';
+  handTitle.setAttribute('aria-describedby', 'operation-status hand-tip');
+  head.append(handTitle, handTip);
   if (game.self.restrictions.passedWin) head.append(pill('過水中', 'restriction-pill'));
   section.append(head);
   const hand = node('div', 'hand'); hand.setAttribute('role', 'group'); hand.setAttribute('aria-label', '選擇要打出的手牌');
@@ -494,10 +577,11 @@ function handAndActions(model: ViewModel, send: Send): HTMLElement {
     const idle = node('section', 'coach-hint is-idle'); idle.setAttribute('aria-label', '即時輔助');
     const mark = node('span', 'coach-hint-mark', '…'), text = node('div', 'coach-hint-text'), title = node('p', 'coach-hint-title');
     mark.setAttribute('aria-hidden', 'true');
-    title.append(node('span', 'coach-hint-kicker', '即時輔助'), node('strong', '', model.paused ? '牌局暫停中，繼續後再給建議' : '輪到你決定時，建議會出現在這裡'));
+    title.append(node('strong', '', model.paused ? '牌局暫停中，繼續後再給建議' : '輪到你時，建議會出現在這裡'));
     text.append(title); idle.append(mark, text); section.append(idle);
   }
-  const operation = node('div', 'operation');
+  // 輪到你（有合法動作且未暫停）時，狀態列改用醒目樣式。
+  const operation = node('div', `operation${game.legalActions.length && !model.busy && !model.paused ? ' is-your-turn' : ''}`);
   const hint = node('div', 'operation-hint'); hint.setAttribute('role', 'status'); hint.setAttribute('aria-live', 'polite'); hint.append(node('span', 'turn-indicator'), node('p', '', model.status || (game.settlement ? '請查看本局結算' : '等待行牌')));
   const actions = node('div', 'action-buttons');
   const disabled = model.busy || model.paused;
@@ -692,12 +776,12 @@ export function render(root: HTMLElement, model: ViewModel, send: Send): void {
       const mark = node('span', 'feedback-mark', feedback.kind === 'ready' ? '聽' : feedback.kind === 'action' ? '成' : '進'); mark.setAttribute('aria-hidden', 'true');
       const text = node('div'); text.append(node('strong', '', feedback.title), node('p', '', feedback.detail)); card.append(mark, text); main.append(card);
     }
-    const heading = node('div', 'table-heading'); heading.append(node('p', 'eyebrow', '你的私人牌桌'), node('p', 'table-subtitle', model.game.phase === 'matchResult' ? `一將完成 · 最後莊家 ${names[tableDealer(model.game)]}` : `${tileName(model.game.roundWind)}圈 · 莊家 ${names[model.game.dealer]}${model.game.streak ? ` · 連 ${model.game.streak}` : ''}`));
-    const table = node('div', 'table-grid');
+    // 圈風、局數與莊家都在桌心顯示，牌桌上方不再另佔一行標題；牌桌本身仍有名稱供輔助科技辨識。
+    const table = node('div', 'table-grid'); table.setAttribute('role', 'region'); table.setAttribute('aria-label', '你的私人牌桌');
     for (const seat of [2, 3, 1, 0] as Seat[]) table.append(publicPlayer(model.game, seat));
     const sea = node('div', 'discard-table'); sea.setAttribute('aria-label', '中央海底');
     for (const seat of [2, 3, 1, 0] as Seat[]) sea.append(river(model.game, seat));
-    sea.append(tableCenter(model)); table.append(sea); main.append(heading, table, handAndActions(model, send));
+    sea.append(tableCenter(model)); table.append(sea); main.append(table, handAndActions(model, send));
     if (model.game.settlement) {
       resultDialog = result(model, send);
       const dialog = resultDialog;
