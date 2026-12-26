@@ -47,7 +47,7 @@ export const SECTIONS: Section[] = [
     { caption: '聽牌那一刻，外面還剩幾張能胡，最後自己胡了幾成', unit: 'percent', first: '還剩', groups: [{ name: '', rows: rows(LIVE, i => `live|${i}`) }] },
     { caption: '剩下的張數一樣時，聽幾種差多少', unit: 'percent', first: '聽幾種', groups: groups(LIVE.map((name, i) => ({ name: `還剩 ${name}`, rows: rows(['聽一種', '聽兩種', '聽三種以上'], k => `kinds|${k + 1}|${i}`) }))) },
     { caption: '只聽一種牌、還剩 3 張以上時，聽哪種牌比較好胡', unit: 'percent', first: '聽什麼', groups: [{ name: '', rows: rows(['字牌', '一、九', '二、八', '三～七'], k => `single|${k}|3`) }] },
-  ], across: { note: 'TODO', chart: across('聽牌那一刻還剩幾張，最後自己胡了幾成', 'percent', [['live|1', '還剩 3～4 張'], ['live|3', '還剩 7～8 張']]) } },
+  ], across: { note: '剩越多張越好胡，三種對手都一樣。另外兩種對手比較難胡，胡牌率低 2～8 個百分點。', chart: across('聽牌那一刻還剩幾張，最後自己胡了幾成', 'percent', [['live|1', '還剩 3～4 張'], ['live|3', '還剩 7～8 張']]) } },
   { id: 'speed', title: '第幾巡聽牌', lesson: `越早聽牌越好：第 4 手以前聽牌胡 ${rate('ready|0|win')}，第 13 手以後只剩 ${rate('ready|5|win')}，平均只多賺 ${points('ready|5|score')} 分。`, notes: [`有 ${Math.round(EXPERT.cells.never![0] / HANDS * 100)}% 的局整局都沒聽牌，平均輸 ${points('never')} 分。`, '早聽牌的手通常本來就比較好，所以這張圖不代表硬拚早聽就能拿到同樣的分數。'], charts: [
     { caption: '打出第幾張牌時聽牌，最後自己胡了幾成', unit: 'percent', first: '聽牌時間', groups: [{ name: '', rows: rows(TURN, i => `ready|${i}|win`) }] },
     { caption: '同一批牌局，平均每局得幾分', unit: 'points', first: '聽牌時間', groups: [{ name: '', rows: [...rows(TURN, i => `ready|${i}|score`), ...rows(['整局沒聽牌'], () => 'never')] }] },
@@ -55,21 +55,21 @@ export const SECTIONS: Section[] = [
   { id: 'push', title: '衝或退', lesson: '聽牌了就衝。差一張聽牌，放槍率 10% 以下才衝。差兩張以上，放槍率 5% 以下衝也只多 1 分左右，10% 以上就虧。', notes: [`「衝」是打進攻最好的那張，「退」是打最安全的那張，之後都照均衡打法。${whole(PUSH.hands)} 局裡遇到要冒險的一手，就用同一副牌兩種各打到底。`, '放槍率可以用「各種牌的危險度」估：三家各查一次再加起來。', `剩下的摸牌機會越少，衝的好處越小。差一張聽牌、放槍率不到 10% 時，還能摸 9 次以上衝多 ${points('time|1|3|0')} 分，只剩 3～4 次就只多 ${points('time|1|1|0')} 分。`], charts: [
     { caption: '衝比退平均多幾分（橫列是衝的那張放槍率）', unit: 'gap', sides: PUSHED, first: '放槍率', groups: AWAY.map((name, i) => ({ name: `打完${name}`, rows: PUSH.cells[i].map((c, j) => gapRow(RISK[j], c)) })) },
     ...['放槍率不到 10%', '放槍率 10% 以上'].map((name, r) => gridOf(`還能摸幾次牌，會不會改變答案（${name}）`, '還能摸', AWAY.map(a => `打完${a}`), LEFT, (row, c) => [`time|${c}|${row}|${r}`])),
-  ], across: { note: 'TODO', chart: across('衝比退平均多幾分', 'gap', [['risk|0|2', '聽牌，放槍率 10～20%'], ['risk|1|1', '差一張，放槍率 5～10%'], ['risk|1|2', '差一張，放槍率 10～20%'], ['risk|2|0', '差兩張以上，放槍率 2～5%']], PUSHED) } },
-  { id: 'tenpai', title: '對手聽牌了沒', lesson: `對手亮兩組又打過 9 張，有 ${rate('tenpai|1|2')} 已經聽牌；亮到四組，打過 5 張就有 ${rate('tenpai|3|1')}。`, notes: [`只亮 0～1 組的對手慢很多，打過 13 張以上也才 ${rate('tenpai|0|3')}。`, `打過 9 張以後，亮兩組和亮三組差不多（${rate('tenpai|1|2')} 和 ${rate('tenpai|2|2')}），別因為他只亮兩組就放心。`, '有沒有聽牌，是統計時看四家的牌算出來的；牌室裡的電腦和建議都看不到。'], charts: [
+  ], across: { note: '三種對手的答案都一樣：聽牌就衝；差一張，放槍率 5～10% 還是衝，10～20% 分不出；差兩張以上，放槍率 5% 以下衝也只多 2 分左右。', chart: across('衝比退平均多幾分', 'gap', [['risk|0|2', '聽牌，放槍率 10～20%'], ['risk|1|1', '差一張，放槍率 5～10%'], ['risk|1|2', '差一張，放槍率 10～20%'], ['risk|2|0', '差兩張以上，放槍率 2～5%']], PUSHED) } },
+  { id: 'tenpai', title: '對手聽牌了沒', lesson: `對手亮兩組又打過 9 張，有 ${rate('tenpai|1|2')} 已經聽牌；亮到四組，打過 5 張就有 ${rate('tenpai|3|1')}。`, notes: [`只亮 0～1 組的對手慢很多，打過 13 張以上也才 ${rate('tenpai|0|3')}。`, '有沒有聽牌，是統計時看四家的牌算出來的；牌室裡的電腦和建議都看不到。'], charts: [
     { caption: '對手亮出幾組、打過幾張牌時，真的已經聽牌的比例', first: '他打過', columns: MELDS.map(m => `亮 ${m}`), rows: ['1～4 張', '5～8 張', '9～12 張', '13 張以上'].map((label, r) => ({ label, cells: MELDS.map((_, m) => cellOf(`tenpai|${m}|${r}`)) })) },
-  ], across: { note: 'TODO', chart: across('對手真的已經聽牌的比例', 'percent', [['tenpai|0|2', '亮 0～1 組、打過 9～12 張'], ['tenpai|1|2', '亮 2 組、打過 9～12 張'], ['tenpai|2|1', '亮 3 組、打過 5～8 張']]) } },
+  ], across: { note: '亮三組的，三種對手都約七成聽牌。亮兩組的要看對手：牌室的電腦約三分之二，另外兩種只有一半左右。', chart: across('對手真的已經聽牌的比例', 'percent', [['tenpai|0|2', '亮 0～1 組、打過 9～12 張'], ['tenpai|1|2', '亮 2 組、打過 9～12 張'], ['tenpai|2|2', '亮 3 組、打過 9～12 張']]) } },
   { id: 'danger', title: '各種牌的危險度', lesson: `他打過的牌和快打完的字牌最安全。三～七最危險，他亮四組以上時，一張就有 ${Math.round(PUSH.danger.middle[3]!.rate! * 100)}% 會放槍給他。`, notes: ['筋牌是他打過同花色差三號的牌，例如他打過四萬，一萬和七萬就是筋牌。筋牌比二、八和三～七安全，但離「安全」還很遠。', '他亮兩組以上的那門花色，沒有比其他花色危險。對手是電腦才這樣；真人刻意收同花色時可能不同。', '本站桌規沒有振聽，所以他打過的牌還是可能放槍，只是很少。'], charts: [
     { caption: '對手打過 8 張以後，這種牌真的會放槍給他的比例', first: '這張牌', columns: MELDS.map(m => `亮 ${m}`), rows: DANGER.map(([key, label]) => ({ label, cells: PUSH.danger[key].map(c => c.rate === null ? null : { label, count: c.count, value: c.rate, margin: 0 }) })) },
   ] },
   { id: 'claims', title: '吃碰或門清', lesson: '吃碰後更近聽牌一步才值得。還門清時也值得，只是比已經亮過牌時少賺 3～7 分。', notes: [`第一張圖另外打了 ${whole(CLAIM.hands)} 局，共 ${whole(CLAIM.count)} 次比較。`, '沒有更近、只是換一組牌的吃碰，每一種都是放過比較好。', '還沒亮牌時賺得比較少，可能是因為吃碰會失去門清的台數，也少了換牌的空間（推論）。'], charts: [
     { caption: '吃碰比過平均多幾分（橫列是吃碰後離聽牌多遠）', unit: 'gap', sides: TAKEN, first: '吃碰後', groups: ['比過更近聽牌一步', '沒有更近'].map((name, j) => ({ name, rows: ['就聽牌', '差一張', '差兩張', '差三張以上'].map((label, i) => gapRow(label, CLAIM.cells[i][j])) })) },
     { caption: '只看吃碰會更近聽牌的情況：還門清和已經亮牌，差在哪', unit: 'gap', sides: TAKEN, first: '時間', groups: groups(['還沒亮牌', '已經亮過牌'].map((name, o) => ({ name, rows: rows(['前 4 手', '第 5～8 手', '第 9 手以後'], t => `claim|${o}|${t}`) }))) },
-  ], across: { note: 'TODO', chart: across('吃碰比過平均多幾分', 'gap', [['take|1|1', '更近一步，吃碰後差一張'], ['take|2|1', '更近一步，吃碰後差兩張'], ['take|2|0', '沒有更近，吃碰後差兩張']], TAKEN) } },
+  ], across: { note: '三種對手的答案都一樣：更近聽牌一步就吃碰，沒有更近就過。', chart: across('吃碰比過平均多幾分', 'gap', [['take|1|1', '更近一步，吃碰後差一張'], ['take|2|1', '更近一步，吃碰後差兩張'], ['take|2|0', '沒有更近，吃碰後差兩張']], TAKEN) } },
   { id: 'value', title: '為大牌放慢', lesson: `別為了多一台放慢太多：胡牌率少 15 個百分點以上就虧，平均少 ${points('big|2')}～${points('big|3')} 分。少不到 15 個，分不出哪個好。`, notes: ['「大牌」是預估至少多 1 台、放槍率又和打最快那張差不多的選擇；胡牌率是當下的估計。', '同一副牌兩種各打到底，之後都照均衡打法。多 2 台以上的機會太少，沒有另外分。'], charts: [
     { caption: '打大牌比打最快平均多幾分（橫列是大牌的胡牌率低多少）', unit: 'gap', sides: BIG, first: '胡牌率低', groups: [{ name: '', rows: rows(SLOWER, i => `big|${i}`) }] },
     { caption: '兩種打法實際各胡了幾成', unit: 'percent', first: '打法', groups: groups(SLOWER.map((name, i) => ({ name: `胡牌率低 ${name}`, rows: rows(['打大牌', '打最快'], k => `big|${i}|${'ab'[k]}`) }))) },
-  ], across: { note: 'TODO', chart: across('打大牌比打最快平均多幾分', 'gap', [['big|0', '胡牌率低 10 個百分點以內'], ['big|2', '胡牌率低 15～20 個'], ['big|3', '胡牌率低 20 個以上']], BIG) } },
+  ], across: { note: '胡牌率低 20 個百分點以上，對哪種對手都虧。低 15～20 個時，對會防守的對手分不出好壞。低不到 10 個時，只有對只顧進攻的對手，做大牌看起來較好。後兩種對手各只有幾百次比較，誤差較大。', chart: across('打大牌比打最快平均多幾分', 'gap', [['big|0', '胡牌率低 10 個百分點以內'], ['big|2', '胡牌率低 15～20 個'], ['big|3', '胡牌率低 20 個以上']], BIG) } },
   { id: 'dealer', title: '莊家與連莊', lesson: `當莊平均 ${EXPERT.cells['role|1|score']![1].toFixed(1)} 分，當閒 ${EXPERT.cells['role|0|score']![1].toFixed(1)} 分。連莊越多，同一副牌得分越高，連三平均多 ${points('streakGain|3')} 分。`, notes: ['當莊胡牌率高一點，放槍率分不出差別。', '只算當下這一局。胡了可以繼續當莊的好處沒有算進去，所以莊家真正的好處應該更大（推論）。'], charts: [
     { caption: '當莊和當閒，平均每局得幾分', unit: 'points', first: '身分', groups: [{ name: '', rows: rows(['莊家', '閒家'], i => `role|${1 - i}|score`) }] },
     { caption: '胡牌率與放槍率', unit: 'percent', first: '身分', groups: [['win', '自己胡'], ['dealIn', '自己放槍']].map(([k, name]) => ({ name, rows: rows(['莊家', '閒家'], i => `role|${1 - i}|${k}`) })) },

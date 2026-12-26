@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { EXPERT } from '../dist/expert-data.js';
-import { RIVALS, SECTIONS, cellOf, span, verdict } from '../dist/expert.js';
+import { RIVALS, SECTIONS, acrossOf, cellOf, span, verdict } from '../dist/expert.js';
 import { QUIZ, drawQuiz, leaning } from '../dist/expert-quiz.js';
 import { CLAIM } from '../dist/strategy-claim.js';
 import { PUSH } from '../dist/strategy-push.js';
@@ -35,8 +35,8 @@ test('老手數據：聽口、聽牌時間的結論由數字撐得住', () => {
 });
 
 test('老手數據：對手聽牌、危險牌、吃碰的結論由數字撐得住', () => {
-  for (const r of [1, 2, 3]) { for (const m of [1, 3]) assert.ok(above(at(`tenpai|${m}|${r}`), at(`tenpai|${m - 1}|${r}`))); assert.ok(!above(at(`tenpai|1|${r}`), at(`tenpai|2|${r}`))); } // 亮三組不比兩組低；打過 9 張以後兩者差不多。
-  for (const r of [2, 3]) assert.ok(Math.abs(at(`tenpai|2|${r}`).value - at(`tenpai|1|${r}`).value) < 0.05); assert.ok(at('tenpai|0|3').value < 0.5 && at('tenpai|3|1').value > 0.8);
+  for (const r of [1, 2, 3]) { for (const m of [1, 3]) assert.ok(above(at(`tenpai|${m}|${r}`), at(`tenpai|${m - 1}|${r}`))); assert.ok(!above(at(`tenpai|1|${r}`), at(`tenpai|2|${r}`))); } // 亮三組不比兩組低。
+  assert.ok(at('tenpai|0|3').value < 0.5 && at('tenpai|3|1').value > 0.8);
   const [low, mid, high, top] = PUSH.cells[2]; // 差兩張以上：5% 以下小賺、5～10% 分不出、10% 以上虧。
   assert.ok(low.gain - low.margin > 0 && low.gain < 1.5); assert.ok(Math.abs(mid.gain) < mid.margin); for (const c of [high, top]) assert.ok(c.gain + c.margin < 0);
   const { middle, plain, suji, sameSuit, ownDiscard, fewLeft } = PUSH.danger;
@@ -52,6 +52,17 @@ test('老手數據：牌桌速查與剩餘巡數的結論由數字撐得住', ()
   assert.ok([0, 1].every(m => column(2, m).includes('is-better') && !column(2, m).includes('is-worse')) && column(2, 2).length && column(2, 2).every(v => v === 'is-even')); // 差兩張以上：亮三組就沒有好處。
   for (const row of SECTIONS.find(s => s.id === 'table').charts[2].rows) for (const c of row.cells) if (c) assert.ok(c.value < 7);
   for (const i of [2, 3]) assert.ok(at(`time|1|${i}|0`).value > at(`time|1|${i - 1}|0`).value); assert.ok(above(at('time|1|3|0'), at('time|1|1|0'))); assert.equal(verdict(at('time|1|1|0')), 'is-better');
+});
+
+test('老手數據：「換個對手」的說明由三種對手的數字撐得住', () => {
+  const signs = key => acrossOf(key).map(verdict), all = (key, v) => assert.deepEqual(signs(key), [v, v, v], key);
+  const [few, many] = ['live|1', 'live|3'].map(acrossOf); many.forEach((r, i) => assert.ok(above(r, few[i])));
+  for (const list of [few, many]) for (const r of list.slice(1)) { const drop = Math.round((list[0].value - r.value) * 100); assert.ok(drop >= 2 && drop <= 8, String(drop)); }
+  for (const key of ['risk|0|2', 'risk|1|1', 'risk|2|0', 'take|1|1', 'take|2|1']) all(key, 'is-better'); all('risk|1|2', 'is-even'); all('take|2|0', 'is-worse'); all('big|3', 'is-worse');
+  for (const r of acrossOf('risk|2|0')) assert.ok(r.value > 1.5 && r.value <= 2.5);
+  for (const r of acrossOf('tenpai|2|2')) assert.ok(Math.abs(r.value - 0.7) < 0.03);
+  const [room, ...others] = acrossOf('tenpai|1|2'); assert.ok(Math.abs(room.value - 2 / 3) < 0.03); for (const r of others) assert.ok(Math.abs(r.value - 0.5) < 0.03);
+  assert.deepEqual(signs('big|2'), ['is-worse', 'is-even', 'is-worse']); assert.deepEqual(signs('big|0'), ['is-even', 'is-even', 'is-better']);
 });
 
 test('老手數據：大牌、莊家與台數的結論由數字撐得住', () => {
