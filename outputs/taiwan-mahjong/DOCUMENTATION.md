@@ -7,11 +7,12 @@
 | 文件 | 用途 |
 |---|---|
 | [README.md](README.md) | 使用與本機開發 |
+| [鍵盤選牌與提示延遲](docs/coach-evidence.md) | 短視窗問題、前後畫面與可重跑的本機量測 |
 | [HANDOFF.md](HANDOFF.md) | 現況及接手順序 |
 | [ROADMAP.md](ROADMAP.md) | v1.0完成條件與未來方向 |
 | [BACKLOG.md](BACKLOG.md) | 只有使用者能啟動的候選 |
 | [MAINTENANCE.md](MAINTENANCE.md) | 模組、規則及保存契約 |
-| [STRATEGY-MODEL.md](STRATEGY-MODEL.md) | 攻守量化的算法、準度、強度與限制 |
+| [STRATEGY-MODEL.md](STRATEGY-MODEL.md) | 模型版本、調校比較、樣本條件、重現方式與限制 |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | 部署與回復 |
 
 [作品介紹](../../README.md) · [工作規範](../../AGENTS.md)

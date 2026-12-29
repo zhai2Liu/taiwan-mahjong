@@ -1,5 +1,27 @@
 # 目前狀態與維護交接
 
+## 2026-12-29 調校前唯讀核對候選
+
+Claude Code 實作[六檔比對](docs/check-model.mjs)，Codex 驗收。[用法與限制](STRATEGY-MODEL.md)包含基準、結束碼與報告來源界線。
+尚未提交或發布。未執行擬合與模擬，未寫入模型與報告。待本人審閱。
+
+## 2026-12-29 模型與發布紀錄
+
+已核實的正式基準為 #58（c8443f5），攻守採 tw16-balance-3。讀牌 tw16-read-2 與分析頁仍屬另一份本機候選，未納入本次交付。
+Codex 整理[版本與實驗結果](STRATEGY-MODEL.md)，未調參、未重跑模型、未發布。新實驗追加比較條件、反例和採用決定，正式上線後才補部署紀錄。
+
+## 2026-12-29 鍵盤選牌短視窗候選
+
+Claude Code 實作比較列捲動與量測腳本，Codex 以 #58 重建驗收。[工程附錄](docs/coach-evidence.md)保留操作、數據及限制。
+尚未提交、開 PR 或部署。極矮視窗優先維持焦點，未驗手機實機或真人讀屏。下一步待本人審閱。
+
+## 2026-12-29 GitHub 作品入口候選
+
+[作品介紹](../../README.md)與[入口檢查](../taiwan-mahjong-showcase/check-pages.mjs)僅在本機驗收，未部署。基準 c8443f5 的 [Pages 工作流程](https://github.com/zhai2Liu/taiwan-mahjong/actions/runs/52023668574) 已成功。乾淨副本建置後，執行 `npm run verify:release -- https://zhai2liu.github.io/taiwan-mahjong/`，六頁與 16 個 JS／CSS 資源均與正式站一致。新檢查比對 README 行內網址與建置結果，需手動執行，未接入 CI。
+
+三組 Node 測試共 66 項、首頁與推敲三個情境各跑桌面及窄版共 6 項，皆通過。僅驗指定範圍。教練使用 tw16-balance-3，精選實戰沿用第一版牌譜，詳見[模型說明](STRATEGY-MODEL.md)。此次沒有重跑模擬。讀牌估算與分析頁屬另一份未發布候選，未納入本次作品入口。
+
+
 ## 2026-12-26 對戰牌桌排版
 
 桌面版讓對家與自家座位各自貼近牌河，左右兩席保留明槓寬度。內容過高時由頂端開始捲動。新增 `test/e2e/table-layout.spec.js` 覆蓋教練、吃碰、長牌河、側席副露和窄視窗。以 #54 為基準，獨立重建後通過 537 項程式測試、164 項 Chrome 端對端測試及 755 個版面案例。發布狀態以 GitHub Pages 部署紀錄為準。
