@@ -74,6 +74,7 @@ S1.2b：`test/e2e/core.spec.js`與`playwright.config.js`管理真實瀏覽器核
 | 純練習流程與預覽 | src/practice.ts、practice-view.ts、main.ts | practice、controller；不放回牌池、重播、模式切換與焦點 |
 | 對戰新手教練 | src/coach.ts、view.ts、main.ts | coach、controller；遮罩資訊、合法決策、偏好保存及預覽同步 |
 | 攻守量化、每手推敲頁 | src/strategy.ts、strategy-policy.ts、strategy-weights.ts、strategy-view.ts、strategy-drill.ts、strategy-watch.ts、strategy-showcase.ts（產生檔）、strategy-page.ts | strategy、strategy-view、strategy-drill、strategy-watch、strategy-showcase、hand-review-view、coach；瀏覽器strategy.spec；改特徵、桌規、計台或ai.ts後重跑下方攻守校準 |
+| 麻將數據分析 | analytics.html、src/analytics-page.ts、analytics.ts、center.ts、tenpai-read.ts | analytics、center、strategy-view、analytics.spec。研究腳本與種子見[實驗紀錄](STRATEGY-MODEL.md)，research-local/ 不入站。 |
 | 正向回饋、進步里程碑與得分／牌型卡 | src/feedback.ts、main.ts、view.ts、practice-view.ts、style.css | feedback、controller、score-display；仲裁成立、耗盡等待、錯過WIN、分析失敗保存、計台替代及窄畫面；見POSITIVE-FEEDBACK-VALIDATION |
 
 ## 資料流與責任

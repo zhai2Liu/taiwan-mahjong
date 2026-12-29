@@ -139,6 +139,23 @@ test('尾盤已無胡牌機會：不列最攻，改說只比誰賠得少', () =>
   assert.doesNotMatch(section.textContent, /最攻/); assert.match(section.textContent, /已經沒有胡牌機會，只比誰賠得少/);
 });
 
+test('三家威脅：新版讀牌生效時寫出新版數字並說明攻守用原估計；回退格說明沿用；沒係數時只寫攻守算式用的那個', () => {
+  const threats = r => strategySection(r, 0).querySelector('.strategy-threats').textContent;
+  const o = getObservation(fixture(), 0), plain = evaluateStrategy(o, undefined, null);
+  assert.doesNotMatch(threats(plain), /新版|原估計/);
+  for (const p of plain.opponents) assert.match(threats(plain), new RegExp(`聽牌機率約 ${percent(p.tenpai).replace('.', '\\.')}`));
+  const expected = p => p.read === p.tenpai ? `聽牌機率約 ${percent(p.read)}（這種組數與張數新版沿用原估計，攻守算式也用這個數字）`
+    : `聽牌機率約 ${percent(p.read)}（新版讀牌；攻守算式用原估計 ${percent(p.tenpai)}）`;
+  // 預設係數（已通過驗收）與全零係數、兩種牌桌；新版格與回退格兩種寫法都要出現（最後一行檢查）。
+  const mixed = getObservation(fixture({ melds: { 1: [{ tiles: '999m' }, { tiles: '111p' }], 2: [{ tiles: '999s' }, { tiles: '111s' }] } }), 0);
+  const seen = new Set();
+  for (const obs of [o, mixed]) for (const weights of [undefined, Array(29).fill(0)]) {
+    const r = evaluateStrategy(obs, undefined, weights);
+    for (const p of r.opponents) { assert.equal(typeof p.read, 'number'); assert.ok(threats(r).includes(expected(p)), expected(p)); seen.add(p.read === p.tenpai); }
+  }
+  assert.deepEqual([...seen].sort(), [false, true], '新版格與回退格的說法都要測到');
+});
+
 const model = (game, selectedTile = null) => ({ game, selectedTile, drawnTile: null, busy: false, paused: false, coachEnabled: true, speed: 'normal', status: '', notice: '', hasSave: true });
 function rendered(game, selectedTile) { const root = new Element('div'); render(root, model(game, selectedTile), () => {}); return root; }
 function coach(game, selectedTile) { return rendered(game, selectedTile).querySelector('.coach-panel'); }

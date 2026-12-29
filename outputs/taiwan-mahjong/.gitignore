@@ -4,3 +4,4 @@ site/
 src/training-data.ts
 test-results/
 playwright-report/
+research-local/

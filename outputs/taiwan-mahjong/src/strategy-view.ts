@@ -160,8 +160,13 @@ function compareTable(report: StrategyReport): HTMLElement {
 function threats(report: StrategyReport, own: Seat): HTMLElement {
   const box = node('div', 'strategy-threats'), list = node('ul');
   for (const p of report.opponents) {
+    // 新版讀牌估計通過驗證才會有 read；攻守算式仍用舊版 tenpai，兩個都寫出來，數字才對得上下面的放槍率。
+    // 新版在部分組數與張數沿用舊版（分組回退），那時兩個數字相同，只寫一次。
+    const odds = p.read === undefined ? `聽牌機率約 ${percent(p.tenpai)}`
+      : p.read === p.tenpai ? `聽牌機率約 ${percent(p.read)}（這種組數與張數新版沿用原估計，攻守算式也用這個數字）`
+      : `聽牌機率約 ${percent(p.read)}（新版讀牌；攻守算式用原估計 ${percent(p.tenpai)}）`;
     const item = node('li'); item.append(node('strong', '', `${seatName(p.seat, own)}${p.dealer ? '（莊家）' : ''}`),
-      node('span', '', `聽牌機率約 ${percent(p.tenpai)}，放槍給他約賠 ${points(p.payment)}`)); list.append(item);
+      node('span', '', `${odds}，放槍給他約賠 ${points(p.payment)}`)); list.append(item);
   }
   box.append(node('p', 'strategy-label', `三家威脅（每家約還能摸 ${Math.round(report.turnsLeft)} 次牌）`), list); return box;
 }
