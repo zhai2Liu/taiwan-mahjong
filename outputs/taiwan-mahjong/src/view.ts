@@ -555,7 +555,19 @@ function handAndActions(model: ViewModel, send: Send): HTMLElement {
       coach?.select(id);
       send({ type: 'select', tileId: id });
     };
-    control.addEventListener('focus', () => { if (!control.disabled) { lastTap = null; select(); } });
+    // 鍵盤焦點時比較列若落在視窗下方，且焦點牌（含外框）與比較列放得下，才捲最少距離；放不下時焦點優先不捲。
+    const revealCompare = () => {
+      const focused = control.isConnected ? control : document.querySelector<HTMLElement>(`.hand [data-focus="tile-${id}"]`);
+      const compare = coach?.hint?.compare?.isConnected ? coach.hint.compare : document.querySelector<HTMLElement>('.hand-panel > .coach-hint .coach-hint-compare');
+      if (!focused || !compare || !focused.matches(':focus-visible')) return;
+      const c = compare.getBoundingClientRect();
+      if (c.height === 0 || c.bottom <= innerHeight) return;
+      const style = getComputedStyle(focused), t = focused.getBoundingClientRect();
+      const ring = (style.outlineStyle === 'none' ? 0 : parseFloat(style.outlineWidth) || 0) + Math.max(0, parseFloat(style.outlineOffset) || 0);
+      const top = Math.min(t.top - ring, c.top), bottom = Math.max(t.bottom + ring, c.bottom);
+      if (bottom - top <= innerHeight) scrollBy({ top: bottom - innerHeight, behavior: 'auto' });
+    };
+    control.addEventListener('focus', () => { if (!control.disabled) { lastTap = null; select(); revealCompare(); } });
     control.addEventListener('keydown', event => {
       if (event.key !== 'Enter' && event.key !== ' ') return;
       event.preventDefault();
