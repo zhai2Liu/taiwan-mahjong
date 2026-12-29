@@ -1,5 +1,7 @@
 # 從零到一百的麻將路
 
+**七頁候選，尚未發布。** 正式站為 #59（b323e968）六頁。候選版從首頁「數據分析」進入，能比較聽牌機率、歷次調校及同牌對戰。教練和每手推敲另外顯示 read2 估計，攻守與題庫仍用 tw16-balance-3。[實驗紀錄](outputs/taiwan-mahjong/STRATEGY-MODEL.md)說明未採用的調整與限制。
+
 **[立即遊玩](https://zhai2liu.github.io/taiwan-mahjong/) · [每手推敲](https://zhai2liu.github.io/taiwan-mahjong/strategy.html) · [新手八課](https://zhai2liu.github.io/taiwan-mahjong/learn.html)**
 
 一款免登入的台灣十六張麻將學習網站。跟三位電腦打一局，試著解釋自己為什麼打這張牌，再回看當時還有哪些選擇。

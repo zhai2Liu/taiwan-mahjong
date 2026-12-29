@@ -5,6 +5,8 @@ import { ordinaryRonSafety } from './safety.js';
 import { evaluateHand } from './scoring.js';
 import { KINDS, kindOf, seatWind } from './tiles.js';
 import { WEIGHTS, type Weights } from './strategy-weights.js';
+import { estimateTenpai, readInput } from './tenpai-read.js';
+import { TENPAI_READ } from './tenpai-read-weights.js';
 
 /** 攻守量化：把每個候選換算成同一單位（分），全部只讀自家手牌與公開資訊。
  * 係數由本專案引擎的電腦互打模擬校準（scripts/strategy-lab.mjs），不是真人牌局統計。 */
@@ -22,7 +24,9 @@ const dot = (w: number[], x: number[]) => {
 const flag = (v: boolean) => v ? 1 : 0;
 
 export type SafetyTag = 'passed' | 'exhausted' | 'ownDiscard' | 'suji' | 'fewLeft' | 'liveHonor' | 'middle' | 'edge' | 'sameSuit' | 'plain';
-export type Opponent = { seat: Seat; melds: number; discards: number; tenpai: number; tai: number; payment: number; selfDrawPayment: number; dealer: boolean };
+/** tenpai＝攻守算式用的聽牌機率（舊版，題庫、案例與實測都以它為準）。
+ * read＝新版讀牌估計（tenpai-read.ts，新舊分組混合），係數通過離線驗證才有；教練與推敲顯示這個數字，但不改變建議與放槍率。 */
+export type Opponent = { seat: Seat; melds: number; discards: number; tenpai: number; read?: number; tai: number; payment: number; selfDrawPayment: number; dealer: boolean };
 export type TileRisk = { seat: Seat; proven: boolean; tag: SafetyTag; wait: number; dealIn: number };
 export type Option = {
   id: string; type: 'DISCARD' | 'PASS' | 'CHI' | 'PON'; intent: Intent; kind: TileKind | null;
@@ -63,8 +67,9 @@ function flowerTai(flowers: string[], wind: TileKind): number {
 }
 const honorTai = (k: TileKind, wind: TileKind, round: TileKind) => /^[5-7]z$/.test(k) ? 1 : flag(k === wind) + flag(k === round);
 
-/** 五組全公開只剩單吊，必為聽牌，不經模型；所以特徵只到四組。 */
-export function tenpaiFeatures(r: Read): number[] {
+/** 五組全公開只剩單吊，必為聽牌，不經模型；所以特徵只到四組。
+ * 這是舊版聽牌估算，攻守算式、題庫與精選實戰都以它為準；新版見 tenpai-read.ts。 */
+export function tenpaiFeatures(r: Pick<Read, 'own' | 'melds'>): number[] {
   const n = r.own.length / 10, m = r.melds;
   return [1, flag(m === 1), flag(m === 2), flag(m === 3), flag(m === 4), n, n * n, n * m];
 }
@@ -175,7 +180,7 @@ export function capRetreats(list: Option[]): void {
   }
 }
 
-export function evaluateStrategy(o: Observation, weights: Weights | null = WEIGHTS): StrategyReport | null {
+export function evaluateStrategy(o: Observation, weights: Weights | null = WEIGHTS, readWeights: readonly number[] | null = TENPAI_READ): StrategyReport | null {
   const effective = o.self.concealed.length + 3 * o.self.melds.length;
   const discarding = o.phase === 'awaitDiscard' && effective === 17, claiming = o.phase === 'awaitClaims' && effective === 16;
   if (!weights || !discarding && !(claiming && o.legalActions.some(a => a.type === 'CHI' || a.type === 'PON'))) return null;
@@ -183,7 +188,8 @@ export function evaluateStrategy(o: Observation, weights: Weights | null = WEIGH
   const w = weights, summary = analyzeObservation(o, false), table = readTable(o), others = table.reads.map(r => r.seat);
   const opponents: Opponent[] = table.reads.map(r => {
     const [tai, selfTai] = [false, true].map(self => Math.max(0, dot(w.oppTai, oppTaiFeatures(o, r, self))));
-    return { seat: r.seat, melds: r.melds, discards: r.own.length, tenpai: r.melds >= 5 ? 1 : sigmoid(dot(w.tenpai, tenpaiFeatures(r))),
+    const tenpai = r.melds >= 5 ? 1 : sigmoid(dot(w.tenpai, tenpaiFeatures(r))), read = estimateTenpai(readInput(o, r.seat), tenpai, readWeights);
+    return { seat: r.seat, melds: r.melds, discards: r.own.length, tenpai, ...(read === null ? {} : { read }),
       tai, payment: payment(tai, r.seat, o.seat, o.dealer, o.streak), selfDrawPayment: payment(selfTai, r.seat, o.seat, o.dealer, o.streak), dealer: r.seat === o.dealer };
   });
   const threat = opponents.reduce((n, p) => n + p.tenpai, 0);

@@ -210,7 +210,8 @@ function home(model: ViewModel, send: Send): HTMLElement {
   const strategyText = node('div'); strategyText.append(node('strong', '', '每一手都想清楚：該攻，還是該守？'), node('p', '', '完整牌局逐手練習，對照量化的攻守期望分；老手可直接看電腦互打的統計。'));
   const strategy = node('a', 'button home-action', '每手推敲'); strategy.href = './strategy.html'; strategy.dataset.focus = 'home-strategy';
   const expert = node('a', 'home-text-link', '老手數據'); expert.href = './expert.html'; expert.dataset.focus = 'home-expert';
-  const strategyLinks = node('div'); strategyLinks.append(strategy, expert); strategyBand.append(strategyText, strategyLinks);
+  const analytics = node('a', 'home-text-link', '數據分析'); analytics.href = './analytics.html'; analytics.dataset.focus = 'home-analytics';
+  const strategyLinks = node('div'); strategyLinks.append(strategy, expert, analytics); strategyBand.append(strategyText, strategyLinks);
   cards.append(learnCard, practiceCard, playCard, strategyBand); routes.append(cards);
   const note = node('div', 'home-assurances');
   note.append(node('p', '', '不需登入・純積分遊玩'), node('p', '', '電腦只看自己的牌與公開資訊'), node('p', '', '進度留在此瀏覽器，請留意保存提示'));
